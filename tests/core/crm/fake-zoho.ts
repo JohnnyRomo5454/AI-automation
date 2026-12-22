@@ -57,7 +57,7 @@ export class FakeZoho extends FakeServer {
 
     this.on("GET", /^\/crm\/v8\/(Contacts)\/search$/, ({ query }) => {
       const email = query.get("email")?.toLowerCase();
-      return page(all("Contacts").filter((row) => String((row.Email ?? "")).toLowerCase() === email), query);
+      return page(all("Contacts").filter((row) => typeof row.Email === "string" && row.Email.toLowerCase() === email), query);
     });
     this.on("GET", /^\/crm\/v8\/(Contacts|Leads|Deals|Tasks|Events)$/, ({ query }, [, module]) => {
       const rows = all(module as Module);
