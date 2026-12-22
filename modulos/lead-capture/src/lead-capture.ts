@@ -236,12 +236,14 @@ export class LeadCapture {
     return { contact: byEmail, ...(byPhone && byPhone.id !== byEmail.id && { other: byPhone }) };
   }
 
+  async #isActiveUser(id: string | undefined): Promise<boolean> {
+    if (id === undefined) return false;
+    return (await this.#crm.listUsers({ active: true })).some((user) => user.id === id);
+  }
+
   /** A returning person stays with their salesperson, unless that user is no longer active. */
   async #chooseOwner(currentId: string | undefined): Promise<string | undefined> {
-    if (currentId !== undefined) {
-      const active = await this.#crm.listUsers({ active: true });
-      if (active.some((user) => user.id === currentId)) return currentId;
-    }
+    if (await this.#isActiveUser(currentId)) return currentId;
     const user = await this.#roundRobin.next();
     if (!user) this.#logger.warn("No active user can take the lead", { ...this.#config.assignment });
     return user?.id;
@@ -260,7 +262,7 @@ export class LeadCapture {
   }
 
   /** Fills empty fields only. Different values are not overwritten: they go to the note for a person to decide. */
-  #completeContact(contact: Contact, entry: CleanLead, ownerId: string | undefined): Promise<Contact> {
+  async #completeContact(contact: Contact, entry: CleanLead, ownerId: string | undefined): Promise<Contact> {
     const changes: UpdateContact = {};
     for (const field of ["lastName", "email", "phone", "company"] as const) {
       const value = entry[field];
@@ -272,7 +274,8 @@ export class LeadCapture {
       }
     }
     if (contact.firstName === "Unknown" && entry.firstName) changes.firstName = entry.firstName;
-    if (ownerId !== undefined) changes.ownerId = ownerId;
+    // Someone may have reassigned the contact by hand: an active salesperson is never replaced.
+    if (ownerId !== undefined && !(await this.#isActiveUser(contact.ownerId))) changes.ownerId = ownerId;
     return this.#crm.updateContact(contact.id, changes);
   }
 

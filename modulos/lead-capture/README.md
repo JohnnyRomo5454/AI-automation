@@ -27,7 +27,8 @@ flowchart LR
 - **Nothing gets overwritten.** Empty fields are filled. If a value is different, the note shows both and a person decides.
 - **Fair turns.** Round-robin among active users, and the turn survives a restart. Returning customers keep their salesperson.
 - **Safe to repeat.** A Facebook lead sent twice is written once. Web forms get the same protection if they send a `submission_id`.
-- **No lost leads.** The lead is saved before the AI runs. If the AI is down, it stays in the CRM with a note asking for a review.
+- **AI never costs you a lead.** The lead is saved before the AI runs. If the AI is down, it stays in the CRM with a note asking for a review.
+- **Unreachable entries are refused.** With no usable email or phone, `capture()` returns `rejected`: answer the form with an error so the person can fix it.
 
 ## AI features
 
@@ -77,7 +78,7 @@ No accounts or keys. Six entries arrive: a hot lead, a Facebook lead in Spanish,
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and adjust it.
-2. Copy `.env.example` to `.env` and choose `CRM_PROVIDER` and `AI_PROVIDER`.
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
 3. Connect it to your web server or serverless function:
 
 ```ts

@@ -259,3 +259,21 @@ it("a CRM error reaches the caller, and sending the entry again completes it", a
     tasks: { length: 1 },
   });
 });
+
+describe("a contact reassigned by hand", () => {
+  it("keeps the salesperson a person chose", async () => {
+    const { crm, capture } = setup();
+    const first = captured(await capture.captureWebForm(laura));
+    await crm.updateContact(first.contactId, { ownerId: "user_maria" });
+    await capture.captureWebForm(laura);
+    await expect(crm.getContact(first.contactId)).resolves.toMatchObject({ ownerId: "user_maria" });
+  });
+
+  it("replaces an owner who is no longer active", async () => {
+    const { crm, capture } = setup();
+    const first = captured(await capture.captureWebForm(laura));
+    await crm.updateContact(first.contactId, { ownerId: "user_dan" });
+    const second = captured(await capture.captureWebForm(laura));
+    await expect(crm.getContact(first.contactId)).resolves.toMatchObject({ ownerId: second.ownerId });
+  });
+});

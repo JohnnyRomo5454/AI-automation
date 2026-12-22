@@ -6,7 +6,8 @@ Cada lead de tu web y de Facebook entra al CRM en segundos: sin duplicados, con 
 - **Reparto justo:** asigna por turnos entre los vendedores activos. Quien vuelve conserva su vendedor.
 - **IA:** califica el mensaje como hot, warm o cold y explica por qué. Solo califica: no escribe a clientes ni descarta leads. Se apaga con `ai.enabled: false`.
 - **Leads urgentes:** un lead hot crea una tarea para su vendedor, con 15 minutos de plazo.
-- **Nada se pierde:** el lead se guarda antes de usar la IA.
+- **La IA nunca hace perder un lead:** el lead se guarda antes de usarla.
+- **Sin forma de contacto, se rechaza:** si no hay email ni teléfono válidos, el formulario debe mostrar un error.
 
 ## Demo
 
