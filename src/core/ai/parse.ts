@@ -1,5 +1,5 @@
 import { normalizeEmail, normalizePhone } from "../crm/normalize.ts";
-import { fold, phrasePattern } from "./text.ts";
+import { fold, phrasePattern, splitSentences } from "./text.ts";
 import type { FieldSpec } from "./types.ts";
 
 /**
@@ -106,6 +106,17 @@ function parsePhone(text: string): string | null {
   return null;
 }
 
+/** Sentences that contain one of the phrases, keeping who said them: "Ana: I will send it." */
+export function findItems(text: string, phrases: readonly string[]): string[] {
+  const items = text.split("\n").flatMap((line) => {
+    const [, speaker = "", said = line] = /^\s*([\p{Lu}][\p{L} .'-]{0,30}:)\s*(.*)$/u.exec(line) ?? [];
+    return splitSentences(said)
+      .filter((sentence) => phrases.some((phrase) => phrasePattern(phrase).test(fold(sentence))))
+      .map((sentence) => `${speaker} ${sentence}`.trim());
+  });
+  return [...new Set(items)];
+}
+
 /** Finds one field: first by its label, then by its shape. Text and plain numbers need a label. */
 export function findField(text: string, name: string, spec: FieldSpec): string | number | null {
   const names = [name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "), ...(spec.aliases ?? [])];
@@ -124,6 +135,8 @@ export function findField(text: string, name: string, spec: FieldSpec): string |
       return parseAmount(labeled ?? AMOUNT.exec(text)?.[0] ?? "");
     case "date":
       return parseDate(source);
+    case "list":
+      return findItems(text, spec.examples ?? []).join("\n") || null;
     case "email":
       return normalizeEmail(EMAIL.exec(source)?.[0]) ?? null;
     case "phone":

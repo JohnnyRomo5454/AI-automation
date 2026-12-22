@@ -25,7 +25,7 @@
 - [x] 11. Bot de WhatsApp con IA que responde, califica y agenda
 - [x] 12. Limpieza del CRM con IA (duplicados, teléfonos y campos)
 - [x] 13. Reactivación de leads fríos con mensajes personalizados por IA
-- [ ] 14. Pedido de reseñas de Google y respuesta a reseñas con IA
+- [x] 14. Pedido de reseñas de Google y respuesta a reseñas con IA
 - [ ] 15. Resumen de llamadas y correos en el CRM
 
 ## Fase 4: Adaptadores reales (solo con respuestas grabadas, sin cuentas)

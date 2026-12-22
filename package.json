@@ -26,7 +26,8 @@
     "demo:ai-lead-agent": "tsx modulos/ai-lead-agent/demo.ts",
     "demo:whatsapp-ai-bot": "tsx modulos/whatsapp-ai-bot/demo.ts",
     "demo:crm-cleanup": "tsx modulos/crm-cleanup/demo.ts",
-    "demo:cold-reactivation": "tsx modulos/cold-reactivation/demo.ts"
+    "demo:cold-reactivation": "tsx modulos/cold-reactivation/demo.ts",
+    "demo:google-reviews": "tsx modulos/google-reviews/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

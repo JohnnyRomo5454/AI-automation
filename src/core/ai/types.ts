@@ -23,10 +23,11 @@ export interface Classification<L extends string = string> {
 /**
  * - `amount`: number, without currency symbols
  * - `date`: YYYY-MM-DD
+ * - `list`: every item found, one per line. A real adapter asks the model for that.
  * - `email` / `phone`: normalized like the CRM does
  */
 /** `hours` is a number of hours worked: "8h", "8 horas", "8h30". */
-export type FieldType = "text" | "number" | "amount" | "date" | "email" | "phone" | "hours";
+export type FieldType = "text" | "number" | "amount" | "date" | "email" | "phone" | "hours" | "list";
 
 export interface FieldSpec {
   type: FieldType;
@@ -34,6 +35,8 @@ export interface FieldSpec {
   description?: string;
   /** Other names the text may use for it: ["ref", "referencia"]. */
   aliases?: readonly string[];
+  /** For `list`: typical phrases of an item. */
+  examples?: readonly string[];
 }
 
 /** A picture or scan to read. Real adapters send it to a model that can see. */

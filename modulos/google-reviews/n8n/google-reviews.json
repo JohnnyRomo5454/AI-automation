@@ -1,0 +1,239 @@
+{
+  "name": "Google review requests (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google review requests\nEvery weekday: the review link after a finished job, once per job. Unhappy customers are invited to reply. Answering reviews with AI and approval is only in the TypeScript module.\n\nIt runs without credentials: CRM and email are demo Code nodes.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "reviews-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "reviews-2",
+      "name": "Every weekday at 11:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "reviews-3",
+      "name": "Run sample data",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Invented jobs finished two days ago. DEMO CRM: replace with the \"deal won\" trigger of the client's CRM.\nconst job = (id, firstName, email, language, doNotContact) => ({ json: { id, firstName, email, language, doNotContact, doneDaysAgo: 2 } });\nreturn [\n  job('j1', 'Laura', 'laura@example.test', 'en', false),\n  job('j2', 'Carlos', 'carlos@example.test', 'es', false),\n  job('j3', 'Nina', 'nina@example.test', 'en', true),\n];\n"
+      },
+      "id": "reviews-4",
+      "name": "Finished jobs (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One request per job, 1 to 14 days after it is done. Never to who asked not to be contacted.\n// DEMO CRM. For a client, keep what was asked on the contact in their CRM.\nconst store = $getWorkflowStaticData('global');\nconst asked = store.asked || {};\nconst chosen = $input.all().filter(({ json }) => !json.doNotContact && json.doneDaysAgo >= 1 && json.doneDaysAgo <= 14 && !asked[json.id]);\nchosen.forEach(({ json }) => { asked[json.id] = true; });\nstore.asked = { ...asked };\nreturn chosen;\n"
+      },
+      "id": "reviews-5",
+      "name": "Choose who to ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Put the client's review link here. Every customer gets it: Google forbids asking only the happy ones.\nconst LINK = 'https://reviews.acme-roofing.test/write';\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  return { json: { ...json, approved: 'yes',\n    subject: es ? '¿Cómo te fue?' : 'How did it go?',\n    body: (es ? 'Hola ' : 'Hi ') + json.firstName + ',\\n\\n' + (es ? '¿Compartirías tu experiencia en una reseña de Google? Si algo salió mal, responde y lo resolvemos.\\n' : 'Would you share your experience in a Google review? If anything went wrong, reply and we will fix it.\\n') + LINK +\n      '\\n\\n' + (es ? 'Responde BAJA si prefieres no recibir estos mensajes.' : 'Reply STOP if you prefer not to get these messages.') } };\n});\n"
+      },
+      "id": "reviews-6",
+      "name": "Write the request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reviews-if",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "reviews-7",
+      "name": "Send now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO email. Replace with a Gmail, Outlook or SMTP node.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, to: json.email, subject: json.subject, body: json.body, sent: true } }));\n"
+      },
+      "id": "reviews-8",
+      "name": "Send the email (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create task\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, sent: false, task: 'Review the request to ' + json.firstName } }));\n"
+      },
+      "id": "reviews-9",
+      "name": "Task to review (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday at 11:00": {
+      "main": [
+        [
+          {
+            "node": "Finished jobs (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample data": {
+      "main": [
+        [
+          {
+            "node": "Finished jobs (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished jobs (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Choose who to ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose who to ask": {
+      "main": [
+        [
+          {
+            "node": "Write the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the request": {
+      "main": [
+        [
+          {
+            "node": "Send now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send now?": {
+      "main": [
+        [
+          {
+            "node": "Send the email (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Task to review (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

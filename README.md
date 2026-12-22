@@ -35,6 +35,7 @@ npm run demo:ai-lead-agent
 npm run demo:whatsapp-ai-bot
 npm run demo:crm-cleanup
 npm run demo:cold-reactivation
+npm run demo:google-reviews
 ```
 
 ## Modules
@@ -54,7 +55,7 @@ npm run demo:cold-reactivation
 | 11 | [WhatsApp AI bot](modulos/whatsapp-ai-bot/README.md) | Answers from your FAQ, qualifies, books, and knows when to call a person | ✅ Ready |
 | 12 | [CRM cleanup](modulos/crm-cleanup/README.md) | Duplicates, phones and missing fields, with a dry run | ✅ Ready |
 | 13 | [Cold reactivation](modulos/cold-reactivation/README.md) | Personal messages to bring old leads back, with a daily limit | ✅ Ready |
-| 14 | Google reviews | Review requests and AI-drafted answers | 🔜 Planned |
+| 14 | [Google reviews](modulos/google-reviews/README.md) | Review requests after the job, AI-drafted answers for approval | ✅ Ready |
 | 15 | Conversation summaries | Calls and emails summarized into notes and tasks | 🔜 Planned |
 
 ✅ Ready: tests, demo and docs · 🔜 Planned

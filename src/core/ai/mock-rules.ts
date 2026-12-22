@@ -78,6 +78,26 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|de nuevo}},\n\nHace un tiempo nos preguntaste por {{service|tu proyecto}}.{{#angle}} {{angle}}{{/angle}} Si sigue pendiente, responde y lo retomamos desde ahí.\n\n{{agent|El equipo}} de {{company}}",
     },
   },
+  review_reply_positive: {
+    en: {
+      subject: "Reply to a review",
+      body: "Thank you {{firstName|so much}} for your kind words!{{#point}} {{point}}{{/point}} We are glad you chose {{company}}.",
+    },
+    es: {
+      subject: "Respuesta a una reseña",
+      body: "¡Muchas gracias{{#firstName}}, {{firstName}},{{/firstName}} por tus palabras!{{#point}} {{point}}{{/point}} Nos alegra que hayas elegido a {{company}}.",
+    },
+  },
+  review_reply_negative: {
+    en: {
+      subject: "Reply to a review",
+      body: "{{firstName|Hello}}, we are sorry your experience was not what you expected.{{#point}} {{point}}{{/point}} Please contact us at {{contact}} so we can make it right. {{company}}",
+    },
+    es: {
+      subject: "Respuesta a una reseña",
+      body: "{{firstName|Hola}}, lamentamos que tu experiencia no fuera la que esperabas.{{#point}} {{point}}{{/point}} Escríbenos a {{contact}} para resolverlo. {{company}}",
+    },
+  },
   invoice_email: {
     en: {
       subject: "Invoice {{number}} from {{company}}",
