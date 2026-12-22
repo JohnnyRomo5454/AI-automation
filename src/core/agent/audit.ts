@@ -44,6 +44,8 @@ const BROKEN: AuditEntry = { seq: -1, at: "", runId: "", event: "run_finished", 
 /** One JSON object per line. */
 export class FileAuditStore implements AuditStore {
   readonly #path: string;
+  /** The file is known to end in a whole line, so it is not read again on every entry. */
+  #whole = false;
 
   constructor(path: string) {
     this.#path = path;
@@ -59,11 +61,16 @@ export class FileAuditStore implements AuditStore {
   }
 
   async append(entry: AuditEntry): Promise<void> {
-    await mkdir(dirname(this.#path), { recursive: true });
-    const text = await this.#read();
-    // A crash can leave half a line: it stays as it is, and the next entry starts on its own.
-    const separator = text === "" || text.endsWith("\n") ? "" : "\n";
+    let separator = "";
+    if (!this.#whole) {
+      await mkdir(dirname(this.#path), { recursive: true });
+      const text = await this.#read();
+      // A crash can leave half a line: it stays as it is, and the next entry starts on its own.
+      separator = text === "" || text.endsWith("\n") ? "" : "\n";
+    }
+    this.#whole = false;
     await appendFile(this.#path, `${separator}${JSON.stringify(entry)}\n`, "utf8");
+    this.#whole = true;
   }
 
   /** A line that cannot be read comes back as an entry that never verifies. */

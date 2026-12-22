@@ -8,6 +8,9 @@ import {
   defineTool,
   fold,
   hasUnknownNumber,
+  isReplyNote,
+  parseDate,
+  repliesIn,
   ToolRefusal,
   type AgentTool,
   type Contact,
@@ -40,11 +43,19 @@ export async function notesAbout(crm: CrmAdapter, contactId: string): Promise<No
   return notes.filter((note) => !note.body.startsWith(PRIVATE_NOTE)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
+/** Emails and phones people type inside a text. The model does not need them to do its job. */
+export const withoutContactData = (text: string): string =>
+  text
+    .replace(/[^\s@,;<>()"']+@[^\s@,;<>()"']+\.\p{L}{2,}/gu, "[email]")
+    .replace(/(?<![\p{L}\d])\+?\(?\d[\d\s().-]{7,}\d(?![\p{L}\d])/gu, (found) => (found.replace(/\D/g, "").length < 9 || parseDate(found) !== null ? found : "[phone]"));
+
 export interface Scope {
   /** The only person this run can read or change. Set from the start, or by the first search. */
   contactId?: string;
   /** Everything the agent has read: numbers and links in its notes must come from here. */
   read: string[];
+  /** The score of this run and its proof, for the note. */
+  scored?: string;
 }
 
 export interface CrmToolsOptions {
@@ -131,7 +142,7 @@ export function crmTools({ crm, config, scope, runId, origin, now }: CrmToolsOpt
           status: lead.status,
           score: lead.score,
           service: lead.service,
-          message: lead.message?.slice(0, 1000),
+          message: lead.message === undefined ? undefined : withoutContactData(lead.message.slice(0, 1000)),
           source: lead.source,
           createdAt: lead.createdAt,
         })),
@@ -150,8 +161,8 @@ export function crmTools({ crm, config, scope, runId, origin, now }: CrmToolsOpt
       return see({
         notes: notes.slice(-MAX_NOTES).map((note) => ({
           at: note.createdAt.slice(0, 10),
-          by: note.body.startsWith(AGENT_NOTE) ? "ai agent" : note.authorId !== undefined ? "team" : "automation",
-          text: note.body.slice(0, MAX_NOTE_LENGTH),
+          by: note.body.startsWith(AGENT_NOTE) ? "ai agent" : note.authorId !== undefined ? "team" : isReplyNote(note) ? "customer" : "automation",
+          text: withoutContactData((repliesIn([note])[0] ?? note.body).slice(0, MAX_NOTE_LENGTH)),
         })),
         ...(notes.length > MAX_NOTES && { older: notes.length - MAX_NOTES }),
       });
@@ -174,12 +185,13 @@ export function crmTools({ crm, config, scope, runId, origin, now }: CrmToolsOpt
       const quote = fold(evidence).replace(/^["'“«]+|["'”».…!?\s]+$/g, "");
       if (quote.length < 6) throw new ToolRefusal("The evidence is too short. Copy the whole sentence");
       const said = (await notesAbout(crm, lead.contactId)).filter((note) => !note.body.startsWith(AGENT_NOTE)).map((note) => note.body);
-      if (![lead.message ?? "", ...said].some((text) => fold(text).includes(quote))) {
+      if (![lead.message ?? "", ...said].some((text) => fold(text).includes(quote) || fold(withoutContactData(text)).includes(quote))) {
         throw new ToolRefusal("Nobody wrote that evidence. Copy it word for word from the message or a note");
       }
     },
-    run: async ({ leadId, score }) => {
+    run: async ({ leadId, score, evidence }) => {
       const before = (await ownLead(leadId)).score;
+      scope.scored = `Score: ${before !== undefined && before !== score ? `${before} → ` : ""}${score} · "${evidence.trim().replace(/\s+/g, " ")}"`;
       if (before === score) return { content: { saved: true, note: "It already had that score" } };
       await crm.updateLead(leadId, { score });
       return { content: { saved: true }, changes: { leadId, score: [before ?? null, score] } };
@@ -239,7 +251,7 @@ export function crmTools({ crm, config, scope, runId, origin, now }: CrmToolsOpt
       if (problem !== undefined) throw new ToolRefusal(problem);
     },
     run: async ({ leadId, text }) => {
-      const created = await crm.createNote({ target: { type: "lead", id: leadId }, body: `${AGENT_NOTE}${text}\n${signature}` });
+      const created = await crm.createNote({ target: { type: "lead", id: leadId }, body: [`${AGENT_NOTE}${text}`, ...(scope.scored ? [scope.scored] : []), signature].join("\n") });
       return { content: { saved: true }, changes: { noteId: created.id, leadId } };
     },
   });

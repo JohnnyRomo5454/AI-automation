@@ -16,6 +16,7 @@ import {
   type LeadScore,
   type Logger,
   type StopReason,
+  type Task,
 } from "../../../src/core/index.ts";
 import { parseConfig, type AgentConfig } from "./config.ts";
 import { AGENT_NOTE, crmTools, fullName, isOpen, notesAbout, type Scope } from "./tools.ts";
@@ -71,6 +72,8 @@ const STOPPED: Record<StopReason, string> = {
   cost: "it reached the cost limit",
   ai_error: "the AI did not answer",
 };
+
+const reviewTitle = (contact: Contact): string => `Review lead: ${fullName(contact)}`;
 
 const describe = ({ tool, input }: AgentAction): string => {
   const details = Object.entries(input as Record<string, unknown>).filter(([name]) => name !== "leadId");
@@ -216,7 +219,15 @@ export class AiLeadAgent {
     if (score === undefined && this.#config.tools.includes("update_lead_score")) {
       return { ...result, status: "handed_over", reason: "no_score", taskId: await this.#handOver(lead, contact, "The AI agent found nothing clear enough to score this lead.") };
     }
+    // It could not finish before, and now it did.
+    const review = await this.#openReview(lead, contact);
+    if (review) await this.#crm.updateTask(review.id, { status: "done" });
     return { ...result, status: "done" };
+  }
+
+  async #openReview(lead: Lead, contact: Contact): Promise<Task | undefined> {
+    const open = await this.#crm.listTasks({ target: { type: "lead", id: lead.id }, status: "open" });
+    return open.find((task) => task.title === reviewTitle(contact));
   }
 
   async #remember(leadId: string, seen: string): Promise<void> {
@@ -225,17 +236,15 @@ export class AiLeadAgent {
 
   /** A lead is never left without anyone: one open task per lead, with the latest reason. */
   async #handOver(lead: Lead, contact: Contact, why: string): Promise<string> {
-    const title = `Review lead: ${fullName(contact)}`;
     const description = contact.doNotContact ? `${why}\n⚠ This person asked not to be contacted.` : why;
-    const target = { type: "lead", id: lead.id } as const;
-    const open = (await this.#crm.listTasks({ target, status: "open" })).find((task) => task.title === title);
+    const open = await this.#openReview(lead, contact);
     if (open) return (await this.#crm.updateTask(open.id, { description })).id;
     const owner = lead.ownerId ?? contact.ownerId;
     const active = owner !== undefined && (await this.#crm.listUsers({ active: true })).some((user) => user.id === owner);
     const task = await this.#crm.createTask({
-      title,
+      title: reviewTitle(contact),
       description,
-      target,
+      target: { type: "lead", id: lead.id },
       priority: "high",
       dueAt: new Date(this.#now().getTime() + 24 * 3_600_000).toISOString(),
       ...(active && { assigneeId: owner }),

@@ -25,10 +25,13 @@ function field(lead: Lead, name: string): string | undefined {
 export const lastReplyAt = (lead: Lead): string | undefined => field(lead, REPLIED_AT_FIELD);
 export const lastWhatsAppAt = (lead: Lead): string | undefined => field(lead, WHATSAPP_AT_FIELD);
 
+/** The person wrote this, not the automation. */
+export const isReplyNote = (note: Note): boolean => note.body.startsWith(REPLY_MARK);
+
 /** Text of the replies recorded in these notes, oldest first. */
 export function repliesIn(notes: readonly Note[]): string[] {
   return notes
-    .filter((note) => note.body.startsWith(REPLY_MARK))
+    .filter(isReplyNote)
     .map((note) => note.body.slice(note.body.indexOf("\n") + 1).trim())
     .filter(Boolean);
 }

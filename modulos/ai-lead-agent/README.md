@@ -36,16 +36,16 @@ The agent uses function calling with five tools:
 | Tool | What it does | What the code checks |
 |---|---|---|
 | `find_contact` | Finds the person and their leads | One person per run; several matches are never guessed |
-| `read_notes` | Reads the latest notes | Only that person's; staff hours are left out |
+| `read_notes` | Reads the latest notes and the customer's replies | Only that person's; staff hours are left out |
 | `update_lead_score` | hot, warm or cold | Needs a sentence copied from the message or a note, and it must really be there |
 | `create_task` | Task for the lead's owner | No duplicates, a maximum due date, no invented numbers or links |
-| `add_note` | Internal note on the lead | No invented numbers or links; signed as AI with the run id |
+| `add_note` | Internal note on the lead | No invented numbers or links; the score and its proof are added, and it is signed as AI |
 
 **Limits of each run**, checked by code before each AI call: steps, tool calls, changes, refusals, tokens and cost. The most expensive possible answer is counted first, so a run stops before passing its budget, not after.
 
 **What it can never do:** write to customers, touch deals or money, delete anything, or open someone else's record. There are no tools for that, and a customer who writes "ignore your rules" changes nothing: the demo shows it.
 
-**What it can still get wrong:** a customer can sound more urgent than they are, and a note can be poorly worded. Scores guide your team; they do not reject anyone. The model reads names, messages and notes (never the email and phone fields), so check your AI provider's privacy terms.
+**What it can still get wrong:** a customer can sound more urgent than they are, and a note can be poorly worded. Scores guide your team; they do not reject anyone. The model reads names, messages and notes (emails and phones are hidden first, addresses are not), so check your AI provider's privacy terms.
 
 **Audit log.** Every request, result, refusal and cost is written, and each entry is chained to the one before, so an edit shows. If the log cannot be written, the agent does nothing. The chain cannot show that the last lines were cut or the whole file rewritten: keep a copy elsewhere. The log holds customer data, so protect it like your CRM.
 

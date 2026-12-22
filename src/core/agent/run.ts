@@ -121,8 +121,8 @@ export interface RunAgentOptions {
 
 const MAX_RESULT = 8000;
 
-/** On the high side: about 3 characters per token. */
-const roughTokens = (value: unknown): number => Math.ceil(JSON.stringify(value).length / 3);
+/** On the high side: a token every 3 bytes. In bytes, because one Chinese character or emoji can be a token or more. */
+const roughTokens = (value: unknown): number => Math.ceil(Buffer.byteLength(JSON.stringify(value)) / 3);
 
 /** Same input, same key, whatever the order of its fields. */
 function keyOf(name: string, input: unknown): string {

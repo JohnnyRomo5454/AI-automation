@@ -88,7 +88,7 @@ export const crmAgent: MockAgent = ({ system, messages, tools }, { classify }) =
   }
   if (can("read_notes")) return call("read_notes", { contactId: found.contact.id });
 
-  const notes = (json<ReadNotes>(last("read_notes"))?.notes ?? []).filter((note) => note.by === "team");
+  const notes = (json<ReadNotes>(last("read_notes"))?.notes ?? []).filter((note) => note.by === "team" || note.by === "customer");
   const labels = ["hot", "warm", "cold"] as const;
   const sources = [message, ...notes.map((note) => note.text)];
   const score = classify({ text: sources.join("\n"), labels, fallback: "warm" });
@@ -135,8 +135,7 @@ export const crmAgent: MockAgent = ({ system, messages, tools }, { classify }) =
     }[score.label];
     const text = [
       `${es ? "Busca" : "Wants"}: ${wants}.`,
-      ...(evidence !== undefined ? [`${es ? "Lo más claro" : "Key words"}: "${evidence}"`] : []),
-      ...(latest !== undefined && !latest.includes(evidence ?? "\n") ? [`${es ? "El equipo anotó" : "The team wrote"}: "${latest}"`] : []),
+      ...(latest !== undefined && !latest.includes(evidence ?? "\n") ? [`${es ? "Lo último" : "Latest"}: "${latest}"`] : []),
       `${es ? "Siguiente paso" : "Next step"}: ${next}.`,
     ].join("\n");
     return call("add_note", { leadId: lead.id, text });

@@ -5,6 +5,7 @@ import {
   MockAi,
   MockAlertChannel,
   MockCrm,
+  recordReply,
   type AiAdapter,
   type CreateContact,
   type CreateLead,
@@ -69,6 +70,18 @@ describe("qualifying a lead", () => {
     await t.crm.createNote({ target: { type: "lead", id }, authorId: "user_ana", body: "She has no budget now, maybe later." });
     expect(await t.agent.qualifyLead(id)).toMatchObject({ status: "done", score: "cold" });
     expect(await t.tasks(id)).toEqual([]);
+  });
+
+  it("listens to what the customer answers later", async () => {
+    const t = await setup();
+    const { id } = await t.lead({ message: "How much is a new roof?" });
+    expect((await t.agent.qualifyLead(id)).score).toBe("warm");
+    await recordReply(t.crm, id, { channel: "whatsapp", text: "I am ready to sign today. Write me at me@example.test or (512) 555-0199" }, t.now());
+    const result = await t.agent.qualifyLead(id);
+    expect(result.score).toBe("hot");
+    expect(result.run?.seen.join("")).toContain('"by":"customer"');
+    expect(result.run?.seen.join("")).not.toMatch(/me@example|555-0199/);
+    expect((await t.notes(id)).at(-1)).toContain('Score: warm → hot · "I am ready to sign today."');
   });
 
   it("writes in Spanish when asked", async () => {
@@ -154,6 +167,8 @@ describe("handing over to a person", () => {
     const broken = new AiLeadAgent({ crm: t.crm, ai, config: example, logger: silent, now: t.now });
     expect(await broken.qualifyLead(id)).toMatchObject({ status: "handed_over", reason: "ai_error" });
     expect((await t.agent.qualifyLead(id)).status).toBe("done");
+    // The review task is not needed any more.
+    expect((await t.tasks(id)).filter((task) => task.status === "open").map((task) => task.title)).toEqual(["Call Laura Smith"]);
   });
 
   it("when the AI is off, without any call", async () => {

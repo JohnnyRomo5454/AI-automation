@@ -163,6 +163,12 @@ describe("runAgent", () => {
     expect(ai.usage().calls).toBe(0);
   });
 
+  it("counts languages that use more tokens per letter", async () => {
+    const { ai } = scripted();
+    const { run } = await setup(ai, { goal: "屋顶漏水".repeat(1500), limits: { ...LIMITS, maxTokens: 6000 } });
+    expect(run).toMatchObject({ stop: "tokens", steps: 0 });
+  });
+
   it("limits changes, and stops after several refusals", async () => {
     const many = scripted([save("1"), save("2"), save("3"), save("4")]);
     const writes = await setup(many.ai);
