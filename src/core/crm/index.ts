@@ -1,4 +1,5 @@
 export * from "./activity.ts";
+export { GHL_FIELDS, GHL_LOST_STAGE, GHL_WON_STAGE, GoHighLevelCrm, type GoHighLevelOptions } from "./adapters/gohighlevel.ts";
 export { HostedCrm, type HostedCrmOptions, type New } from "./adapters/hosted.ts";
 export { RateLimiter, type Clock, type HttpOptions } from "./adapters/http.ts";
 export { HubSpotCrm, type HubSpotOptions } from "./adapters/hubspot.ts";

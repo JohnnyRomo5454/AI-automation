@@ -149,7 +149,7 @@ export abstract class HostedCrm implements CrmAdapter {
 
   async createLead(input: CreateLead): Promise<Lead> {
     await this.#checkUser(input.ownerId);
-    const record = await this.#locked(`leads:${input.contactId}`, async () => {
+    const record = await this.locked(`leads:${input.contactId}`, async () => {
       const leads = await this.readLeads(input.contactId);
       const number = Math.max(0, ...leads.map((lead) => Number(LEAD_ID.exec(lead.id)?.[2] ?? 0))) + 1;
       const at = this.now().toISOString();
@@ -171,7 +171,7 @@ export abstract class HostedCrm implements CrmAdapter {
   async updateLead(id: string, changes: UpdateLead): Promise<Lead> {
     await this.#checkUser(changes.ownerId);
     const contactId = this.contactOfLead(id);
-    const result = await this.#locked(`leads:${contactId}`, async () => {
+    const result = await this.locked(`leads:${contactId}`, async () => {
       const leads = await orMissing("lead", id, this.readLeads(contactId));
       const previous = leads.find((item) => item.id === id);
       if (!previous) throw new CrmNotFoundError("lead", id);
@@ -435,7 +435,7 @@ export abstract class HostedCrm implements CrmAdapter {
     change: (previous: T) => T,
     write: (next: T, previous: T) => Promise<T>,
   ): Promise<T> {
-    const result = await this.#locked(`${kind}:${id}`, async () => {
+    const result = await this.locked(`${kind}:${id}`, async () => {
       const previous = await read();
       const next = change(previous);
       return isDeepStrictEqual(previous, next) ? { previous } : { previous, record: await write(next, previous) };
@@ -445,7 +445,8 @@ export abstract class HostedCrm implements CrmAdapter {
     return result.record;
   }
 
-  #locked<T>(key: string, work: () => Promise<T>): Promise<T> {
+  /** One at a time per key, for read-change-write of a shared field. */
+  protected locked<T>(key: string, work: () => Promise<T>): Promise<T> {
     const run = (this.#locks.get(key) ?? Promise.resolve()).then(work, work);
     const settled = run.catch(() => undefined);
     this.#locks.set(key, settled);

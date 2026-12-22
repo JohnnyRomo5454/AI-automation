@@ -6,6 +6,7 @@ afterEach(() => vi.unstubAllEnvs());
 /** Built adapters, with the keys each one needs. */
 const CRM_KEYS: Record<string, Record<string, string>> = {
   hubspot: { HUBSPOT_ACCESS_TOKEN: "test-token" },
+  gohighlevel: { GOHIGHLEVEL_ACCESS_TOKEN: "test-token", GOHIGHLEVEL_LOCATION_ID: "loc1" },
 };
 
 describe.each([

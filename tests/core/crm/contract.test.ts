@@ -1,5 +1,6 @@
-import { createLogger, HubSpotCrm, MockCrm } from "../../../src/core/index.ts";
+import { createLogger, GoHighLevelCrm, HubSpotCrm, MockCrm } from "../../../src/core/index.ts";
 import { crmContract } from "./contract.ts";
+import { FakeGoHighLevel } from "./fake-gohighlevel.ts";
 import { FakeHubSpot } from "./fake-hubspot.ts";
 import { fakeClock } from "./fake-server.ts";
 
@@ -19,4 +20,11 @@ crmContract("hubspot", () => {
   const { now, advance } = clock();
   const server = new FakeHubSpot(now);
   return { crm: new HubSpotCrm({ accessToken: "test-token", fetch: server.fetch, clock: fakeClock(), now, logger }), advance, missing: "999999" };
+});
+
+crmContract("gohighlevel", () => {
+  const { now, advance } = clock();
+  const server = new FakeGoHighLevel(now);
+  const crm = new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", calendarId: "cal1", fetch: server.fetch, clock: fakeClock(), now, logger });
+  return { crm, advance, missing: "999999" };
 });

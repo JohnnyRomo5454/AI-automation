@@ -55,7 +55,8 @@ On WhatsApp a cold lead is always outside the 24-hour window, so only a template
 |---|---|
 | Mock (in memory) | ✅ |
 | [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 ## Demo
 

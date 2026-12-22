@@ -54,7 +54,10 @@ On WhatsApp, messages the business starts use templates that Meta must approve f
 |---|---|
 | Mock (in memory) | ✅ |
 | [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+
+On GoHighLevel, set `GOHIGHLEVEL_INBOX_CONTACT_ID`: the tasks to approve a reply are about no contact.
 
 Reviews come from a `ReviewSource`. Only a mock is included: reading and answering through the Google Business Profile API needs your own access `[VERIFICAR requirements and endpoints]`.
 

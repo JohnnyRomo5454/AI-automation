@@ -63,7 +63,8 @@ Fields it does not recognize are kept in the note. Another source (chat, landing
 |---|---|
 | Mock (in memory) | ✅ |
 | [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 The module only uses the common `CrmAdapter` interface, so it does not change when an adapter is added.
 

@@ -1,0 +1,12 @@
+{
+  "pipelines": [
+    {
+      "id": "pipeSales01",
+      "name": "Sales",
+      "stages": [
+        { "id": "stageNew01", "name": "New", "position": 0 },
+        { "id": "stageQuote02", "name": "Quote sent", "position": 1 }
+      ]
+    }
+  ]
+}

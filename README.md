@@ -73,7 +73,8 @@ flowchart LR
   Modules --> Utils["Retry · Queue · Alerts · Logs"]
   Modules --> Msg["MessageChannel<br/>Email · WhatsApp"]
   Crm --> MockCrm["Mock CRM ✅"]
-  Crm -.-> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets 🔜"]
+  Crm --> RealCrm["HubSpot · GoHighLevel ✅"]
+  Crm -.-> NextCrm["Pipedrive · Zoho<br/>Salesforce · Airtable · Sheets 🔜"]
   Ai --> MockAi["Mock AI ✅"]
   Ai -.-> RealAi["Claude · OpenAI · Gemini 🔜"]
 ```
@@ -84,12 +85,23 @@ flowchart LR
 
 | Path | Content |
 |---|---|
-| `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM |
+| `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM, HubSpot and GoHighLevel adapters |
 | `src/core/ai` | `AiAdapter`, mock AI, token usage |
 | `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |
 | `modulos/` | The modules, one folder each, added as they are finished |
+
+## Supported CRMs
+
+| CRM | Status |
+|---|---|
+| Mock (in memory) | ✅ |
+| [HubSpot](docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+
+Both adapters pass the same contract tests as the mock CRM, and modules run on them unchanged. Neither has been run against a real account yet: each guide lists what to check first.
 
 ## Development
 

@@ -1,0 +1,7 @@
+{
+  "users": [
+    { "id": "usrAna01", "name": "Ana Torres", "email": "ana@acme-roofing.test", "roles": { "type": "account", "role": "user" }, "deleted": false },
+    { "id": "usrBen02", "firstName": "Ben", "lastName": "Carter", "email": "ben@acme-roofing.test", "roles": { "type": "account", "role": "admin" }, "deleted": false },
+    { "id": "usrDiego03", "name": "Diego Luna", "email": "diego@acme-roofing.test", "roles": { "type": "account", "role": "user" }, "deleted": true }
+  ]
+}

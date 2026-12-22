@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { ConversationSummaries } from "../../../modulos/conversation-summaries/src/index.ts";
 import { LeadCapture } from "../../../modulos/lead-capture/src/index.ts";
-import { createLogger, HubSpotCrm, MockAi, MockCrm, type CrmAdapter } from "../../../src/core/index.ts";
+import { createLogger, GoHighLevelCrm, HubSpotCrm, MockAi, MockCrm, type CrmAdapter } from "../../../src/core/index.ts";
+import { FakeGoHighLevel } from "./fake-gohighlevel.ts";
 import { FakeHubSpot } from "./fake-hubspot.ts";
 import { fakeClock } from "./fake-server.ts";
 
@@ -12,6 +13,7 @@ const now = () => new Date("2026-01-12T16:00:00Z");
 describe.each<[string, () => CrmAdapter]>([
   ["mock", () => new MockCrm({ now, logger })],
   ["hubspot", () => new HubSpotCrm({ accessToken: "test-token", fetch: new FakeHubSpot(now).fetch, clock: fakeClock(), now, logger })],
+  ["gohighlevel", () => new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", fetch: new FakeGoHighLevel(now).fetch, clock: fakeClock(), now, logger })],
 ])("modules on %s", (_name, make) => {
   it("captures a hot lead once and summarizes a call about it", async () => {
     const crm = make();

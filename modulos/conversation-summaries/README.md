@@ -53,7 +53,8 @@ Start from [`config.example.json`](config.example.json).
 |---|---|
 | Mock (in memory) | ✅ |
 | [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 ## Demo
 

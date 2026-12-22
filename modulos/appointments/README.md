@@ -61,7 +61,10 @@ Reminders go out at their time, any day. Messages after a no-show wait for busin
 |---|---|
 | Mock (in memory) | ✅ |
 | [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+
+On GoHighLevel, set `GOHIGHLEVEL_CALENDAR_ID`.
 
 Each appointment keeps its booking id and progress in custom fields (`booking_id`, `reminders_done`, …).
 

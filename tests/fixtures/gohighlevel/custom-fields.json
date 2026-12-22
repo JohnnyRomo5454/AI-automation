@@ -1,0 +1,10 @@
+{
+  "customFields": [
+    { "id": "cfLang0001", "name": "aa_language", "fieldKey": "contact.aa_language", "model": "contact", "dataType": "TEXT" },
+    { "id": "cfData0002", "name": "aa_custom_fields", "fieldKey": "contact.aa_custom_fields", "model": "contact", "dataType": "LARGE_TEXT" },
+    { "id": "cfLead0003", "name": "aa_leads", "fieldKey": "contact.aa_leads", "model": "contact", "dataType": "LARGE_TEXT" },
+    { "id": "cfAppt0004", "name": "aa_appointments", "fieldKey": "contact.aa_appointments", "model": "contact", "dataType": "LARGE_TEXT" },
+    { "id": "cfOpLd0005", "name": "aa_lead_id", "fieldKey": "opportunity.aa_lead_id", "model": "opportunity", "dataType": "TEXT" },
+    { "id": "cfOpDt0006", "name": "aa_custom_fields", "fieldKey": "opportunity.aa_custom_fields", "model": "opportunity", "dataType": "LARGE_TEXT" }
+  ]
+}

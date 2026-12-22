@@ -1,5 +1,5 @@
 import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
-import { HubSpotCrm, MockCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
+import { GoHighLevelCrm, HubSpotCrm, MockCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
 
 export const CRM_PROVIDERS = [
   "mock",
@@ -58,6 +58,17 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
       accessToken: required(env, "HUBSPOT_ACCESS_TOKEN"),
       ...optional("pipelineId", "HUBSPOT_PIPELINE_ID"),
       ...optional("currency", "HUBSPOT_CURRENCY"),
+    });
+  }
+  if (provider === "gohighlevel") {
+    return new GoHighLevelCrm({
+      ...options.hosted,
+      accessToken: required(env, "GOHIGHLEVEL_ACCESS_TOKEN"),
+      locationId: required(env, "GOHIGHLEVEL_LOCATION_ID"),
+      ...optional("pipelineId", "GOHIGHLEVEL_PIPELINE_ID"),
+      ...optional("calendarId", "GOHIGHLEVEL_CALENDAR_ID"),
+      ...optional("inboxContactId", "GOHIGHLEVEL_INBOX_CONTACT_ID"),
+      ...optional("currency", "GOHIGHLEVEL_CURRENCY"),
     });
   }
   throw new Error(`CRM adapter "${provider}" is not implemented yet`);
