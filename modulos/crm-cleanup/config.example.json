@@ -1,0 +1,15 @@
+{
+  "phone": { "countryCode": "1", "nationalLength": 10 },
+  "fixNameCase": true,
+  "duplicates": {
+    "enabled": true,
+    "similarNames": true,
+    "roleEmailNames": ["info", "office", "sales", "contact", "admin", "hello", "support", "billing", "ventas", "contacto", "hola", "facturas"],
+    "tag": "duplicate"
+  },
+  "suggestions": {
+    "enabled": true,
+    "freeEmailDomains": ["gmail.com", "hotmail.com", "outlook.com", "live.com", "yahoo.com", "icloud.com", "aol.com", "proton.me", "freemail.test", "example.test"]
+  },
+  "ai": { "enabled": true, "timeoutMs": 20000 }
+}

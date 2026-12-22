@@ -35,3 +35,4 @@ jobs:
       - run: npm run demo:staff-hours
       - run: npm run demo:ai-lead-agent
       - run: npm run demo:whatsapp-ai-bot
+      - run: npm run demo:crm-cleanup

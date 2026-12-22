@@ -1,0 +1,291 @@
+{
+  "name": "CRM cleanup (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## CRM cleanup\nEvery Monday: a report of phones, emails, capitals, duplicates and empty fields. **Nothing is saved** until you set APPROVED to 'yes' in the report node.\n\nIt runs without credentials: CRM and AI are demo Code nodes. Replace them with the client's nodes.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "cleanup-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "cleanup-2",
+      "name": "Every Monday at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "cleanup-3",
+      "name": "Run sample data",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Invented contacts for the \"Run sample data\" button.\n// DEMO CRM. Replace with the \"get all contacts\" node of the client's CRM.\nconst contact = (id, firstName, lastName, email, phone, company) => ({ json: { id, firstName, lastName, email, phone, company } });\nreturn [\n  contact('c1', 'LAURA', 'SMITH', ' Laura.Smith@Example.test ', '(512) 555-0101', ''),\n  contact('c2', 'laura', 'smith', 'laura.smith@example.test', '', 'Smith Family Homes'),\n  contact('c3', 'Sofia', 'Reyes', 'sofia@blue-peak.test', '512 555 0133', ''),\n  contact('c4', 'Peter', 'Brown', '', '555-19', 'Brown LLC'),\n];\n"
+      },
+      "id": "cleanup-4",
+      "name": "Contacts (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Phones to E.164 (change the country code here), emails and capitals. Nothing is saved yet.\nconst COUNTRY = '1';\nconst phone = (value) => {\n  const text = String(value || '');\n  const digits = text.replace(/\\D/g, '');\n  if (text.trim().startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? '+' + digits : text;\n  if (digits.length === 10) return '+' + COUNTRY + digits;\n  return digits.length === 11 && digits.startsWith(COUNTRY) ? '+' + digits : text;\n};\nconst name = (value) => {\n  const text = String(value || '').replace(/\\s+/g, ' ').trim();\n  if (text !== text.toLowerCase() && text !== text.toUpperCase()) return text;\n  return text.toLowerCase().replace(/(^|[ -])(\\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase());\n};\nreturn $input.all().map(({ json }) => {\n  const cleaned = { ...json, firstName: name(json.firstName), lastName: name(json.lastName),\n    email: String(json.email || '').trim().toLowerCase(), phone: phone(json.phone) };\n  const changes = ['firstName', 'lastName', 'email', 'phone']\n    .filter((field) => cleaned[field] !== (json[field] || ''))\n    .map((field) => field + ': ' + json[field] + ' → ' + cleaned[field]);\n  return { json: { ...cleaned, changes } };\n});\n"
+      },
+      "id": "cleanup-5",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Same email or phone and the same first name: proposed as one person. Anything else is left alone.\nconst rows = $input.all().map(({ json }) => ({ ...json }));\nconst same = (a, b) => a && a === b;\nrows.forEach((row, i) => {\n  const first = rows.slice(0, i).find((other) => !other.duplicateOf &&\n    (same(other.email, row.email) || same(other.phone, row.phone)) && other.firstName.toLowerCase() === row.firstName.toLowerCase());\n  if (first) row.duplicateOf = first.id;\n});\nreturn rows.map((json) => ({ json }));\n"
+      },
+      "id": "cleanup-6",
+      "name": "Find duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with a \"Basic LLM Chain\" node that reads their notes.\n// Suggestions are only written in the report: the demo never saves them.\nconst FREE = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'example.test'];\nreturn $input.all().map(({ json }) => {\n  const domain = json.email.split('@')[1];\n  const suggestions = [];\n  if (!json.company && domain && !FREE.includes(domain)) {\n    const company = domain.split('.')[0].split(/[-_]/).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');\n    suggestions.push('company: ' + company + ' (from the email domain)');\n  }\n  return { json: { ...json, suggestions } };\n});\n"
+      },
+      "id": "cleanup-7",
+      "name": "Suggest (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The dry run. Set APPROVED to 'yes' only after somebody reads it.\nconst APPROVED = 'no';\nreturn $input.all()\n  .filter(({ json }) => json.changes.length || json.suggestions.length || json.duplicateOf)\n  .map(({ json }) => ({ json: { ...json, approved: APPROVED,\n    report: [...json.changes, ...json.suggestions.map((item) => 'suggestion · ' + item),\n      ...(json.duplicateOf ? ['duplicate of ' + json.duplicateOf] : [])].join('\\n') } }));\n"
+      },
+      "id": "cleanup-8",
+      "name": "Dry run report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cleanup-if",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cleanup-9",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"update contact\" node of the client's CRM. Format fixes only.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, firstName: json.firstName, lastName: json.lastName, email: json.email, phone: json.phone, saved: true } }));\n"
+      },
+      "id": "cleanup-10",
+      "name": "Save (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Dry run: nothing is written. Send this report by email or Slack.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, report: json.report, saved: false } }));\n"
+      },
+      "id": "cleanup-11",
+      "name": "Report only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Contacts (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample data": {
+      "main": [
+        [
+          {
+            "node": "Contacts (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contacts (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Find duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find duplicates": {
+      "main": [
+        [
+          {
+            "node": "Suggest (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suggest (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Dry run report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry run report": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Save (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
