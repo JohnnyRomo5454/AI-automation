@@ -56,8 +56,10 @@ describe("redact", () => {
     const input = {
       headers: { Authorization: "x", "X-Api-Key": "x", cookie: "x" },
       list: [{ client_secret: "x" }, { accessToken: "x" }, { password: 1234 }],
+      pwd: "x",
+      tokens: ["x"],
     };
-    expect(JSON.stringify(redact(input)).match(/\[REDACTED\]/g)).toHaveLength(6);
+    expect(JSON.stringify(redact(input)).match(/\[REDACTED\]/g)).toHaveLength(8);
   });
 
   it("keeps harmless keys that only look similar", () => {
@@ -69,6 +71,7 @@ describe("redact", () => {
     ["Authorization failed for Bearer abcdef123456", "abcdef123456"],
     ["key sk-demo-1234567890abcdef", "1234567890abcdef"],
     ["GET https://api.test/v1?api_key=abc123&page=2", "abc123"],
+    ["login failed, password=hunter2", "hunter2"],
     ["postgres://app:hunter2@db.test/crm", "hunter2"],
   ])("hides secrets inside text: %s", (text, secret) => {
     expect(redact(text)).not.toContain(secret);

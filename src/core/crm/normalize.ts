@@ -1,6 +1,6 @@
 /** Lowercases and trims. Returns undefined when it does not look like an email. */
 export function normalizeEmail(raw: string | null | undefined): string | undefined {
-  const email = raw?.trim().toLowerCase();
+  const email = raw?.trim().toLowerCase().replace(/^mailto:/, "");
   return email && /^[^\s@,;<>()"]+@[^\s@,;<>()".]+(\.[^\s@,;<>()".]+)+$/.test(email) ? email : undefined;
 }
 
@@ -22,6 +22,7 @@ export function normalizePhone(raw: string | null | undefined, options: PhoneOpt
   const text = raw
     .trim()
     .replace(/^(?:tel|whatsapp):/i, "")
+    .replace(/\([^\d()]*\)/g, "") // "(cell)", "(casa)"
     .replace(/\s*(?:ext\.?|extension|x|#)\s*\d+$/i, "");
   // Letters mean this is not just a phone ("call me at...", "n/a").
   if (/\p{L}/u.test(text)) return undefined;
@@ -30,7 +31,9 @@ export function normalizePhone(raw: string | null | undefined, options: PhoneOpt
   if (international) {
     // "+44 (0)20 ..." writes a trunk zero that is never dialed from abroad.
     const digits = text.replace(/\(0\)/g, "").replace(/\D/g, "").replace(/^00/, "");
-    return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : undefined;
+    // +1 numbers always have 10 more digits; other countries vary.
+    const valid = digits.startsWith("1") ? /^1\d{10}$/ : /^[2-9]\d{7,14}$/;
+    return valid.test(digits) ? `+${digits}` : undefined;
   }
 
   const digits = text.replace(/\D/g, "");

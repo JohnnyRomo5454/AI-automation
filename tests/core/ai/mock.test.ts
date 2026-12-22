@@ -15,6 +15,8 @@ describe("classify", () => {
     ["I'm not interested", "cold"],
     ["No es urgente, sin apuro", "cold"],
     ["No me interesa", "cold"],
+    ["Quotes and costs, please", "warm"],
+    ["No water at home, please come today", "hot"],
   ])("%s -> %s", async (text, label) => {
     await expect(new MockAi().classify({ text, labels })).resolves.toMatchObject({ label });
   });
@@ -34,6 +36,14 @@ describe("classify", () => {
     await expect(ai.classify({ text: "", labels })).resolves.toMatchObject({ label: "cold", confidence: 0.3 });
     await expect(ai.classify({ text: "ok", labels, fallback: "warm" })).resolves.toMatchObject({ label: "warm" });
   });
+
+  it.each(["I don't need it today", "We are not ready to start until 2027", "No necesito que vengan hoy"])(
+    "a negated signal does not count: %s",
+    async (text) => {
+      const result = await new MockAi().classify({ text, labels, fallback: "warm" });
+      expect(result).toMatchObject({ label: "warm", confidence: 0.3 });
+    },
+  );
 
   it("only matches whole words", async () => {
     // "cost" is inside "Costa", "hoy" inside "hoyo".
@@ -97,6 +107,13 @@ describe("extract", () => {
       day: "2026-01-05",
       windows: null,
     });
+  });
+
+  it("reads amounts grouped with spaces, and stops at the next number", async () => {
+    const fields = { total: { type: "amount" } } as const;
+    const ai = new MockAi();
+    await expect(ai.extract({ text: "Paid 1 250,00 EUR", fields })).resolves.toEqual({ total: 1250 });
+    await expect(ai.extract({ text: "Paid $300 2026 season", fields })).resolves.toEqual({ total: 300 });
   });
 
   it("does not take a date for a phone, and returns null instead of guessing", async () => {

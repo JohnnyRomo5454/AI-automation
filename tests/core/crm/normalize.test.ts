@@ -5,6 +5,7 @@ describe("normalizeEmail", () => {
   it.each([
     ["  Laura.Smith@Example.TEST ", "laura.smith@example.test"],
     ["a+b@mail.demo.test", "a+b@mail.demo.test"],
+    ["mailto:a@b.test", "a@b.test"],
     ["no-at.test", undefined],
     ["a@b", undefined],
     ["a@b..test", undefined],
@@ -29,6 +30,9 @@ describe("normalizePhone", () => {
     ["+52 55 5555 0102", "+525555550102"],
     ["0052 55 5555 0102", "+525555550102"],
     ["+44 (0)20 7946 0000", "+442079460000"],
+    ["+1 (512) 555-0101 (cell)", "+15125550101"],
+    ["5125550101 / 5125550102", undefined],
+    ["+1-512-555-01", undefined],
     ["555-0101", undefined],
     ["+123", undefined],
     ["+1234567890123456", undefined],

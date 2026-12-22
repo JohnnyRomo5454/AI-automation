@@ -24,7 +24,7 @@ export const DEFAULT_RULES: readonly KeywordRule[] = [
   {
     label: "warm",
     keywords: [
-      "price", "prices", "pricing", "quote", "estimate", "how much", "cost", "interested", "more information",
+      "price", "prices", "pricing", "quote", "quotes", "estimate", "how much", "cost", "costs", "interested", "more information",
       "more info", "next month", "available", "demo",
       "precio", "precios", "cotización", "presupuesto", "cuánto cuesta", "cuánto cobran", "costo", "me interesa",
       "interesado", "interesada", "más información", "próximo mes", "disponible", "disponibilidad",
@@ -37,6 +37,7 @@ export const DEFAULT_RULES: readonly KeywordRule[] = [
       "just looking", "just browsing", "just curious", "no rush", "not urgent", "not interested", "not ready",
       "no budget", "next year", "maybe later", "someday", "unsubscribe",
       "solo estoy mirando", "solo mirando", "solo curiosidad", "por curiosidad", "sin apuro", "sin prisa",
+      "no tengo prisa", "no tengo apuro", "no hay prisa",
       "no es urgente", "no me interesa", "no estoy interesado", "no estoy interesada", "sin presupuesto",
       "próximo año", "tal vez después", "más adelante", "algún día",
     ],

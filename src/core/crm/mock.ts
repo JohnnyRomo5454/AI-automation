@@ -78,8 +78,9 @@ function matches<T extends object>(record: T, filter: Partial<T>): boolean {
   );
 }
 
-function requireText(value: string, field: string): void {
-  if (value.trim() === "") throw new CrmValidationError(`${field} is required`);
+/** Accepts undefined because webhook data can skip the type check. */
+function requireText(value: string | undefined, field: string): void {
+  if (!value?.trim()) throw new CrmValidationError(`${field} is required`);
 }
 
 /** Dates become UTC ISO strings, so they can be compared as text. */

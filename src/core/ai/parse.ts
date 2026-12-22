@@ -7,8 +7,11 @@ import type { FieldSpec } from "./types.ts";
  * follow it, so "1.250" is one thousand two hundred fifty. Returns null when the grouping makes no sense.
  */
 export function parseAmount(raw: string): number | null {
-  const digits = /\d[\d.,]*/.exec(raw)?.[0].replace(/[.,]+$/, "");
-  if (digits === undefined) return null;
+  // Some countries group thousands with a space: "1 250,00". Any other digit after a space is ambiguous.
+  const written = /\d[\d.,]*(?:[ \u00a0\u202f]\d[\d.,]*)*/.exec(raw)?.[0].replace(/[.,]+$/, "");
+  if (written === undefined) return null;
+  if (/\s/.test(written) && !/^\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?$/.test(written)) return null;
+  const digits = written.replace(/\s/g, "");
   const [, whole = "", decimals] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(digits) ?? [];
   const separators = new Set(whole.match(/[.,]/g));
   const validWhole = /^\d+$/.test(whole) || (separators.size === 1 && /^\d{1,3}(?:[.,]\d{3})+$/.test(whole));
@@ -16,7 +19,7 @@ export function parseAmount(raw: string): number | null {
   // "1,250,50": the same mark cannot separate both thousands and decimals.
   if (decimals !== undefined && separators.has(digits.charAt(whole.length))) return null;
   const value = Number(`${whole.replace(/[.,]/g, "")}.${decimals ?? "0"}`);
-  return /-\s*[^\d\s]?\s*$/.test(raw.slice(0, raw.indexOf(digits))) ? -value : value;
+  return /-\s*[^\d\s]?\s*$/.test(raw.slice(0, raw.indexOf(written))) ? -value : value;
 }
 
 const MONTHS = [
@@ -80,7 +83,8 @@ function labeledValue(text: string, names: readonly string[]): string | undefine
 const EMAIL = /[^\s@,;<>()"']+@[^\s@,;<>()"']+\.\p{L}{2,}/u;
 const PHONE = /(?:\+|\b)\d[\d\s().-]{6,}\d\b/g;
 const CURRENCY = String.raw`(?:US\$|\$|€|£|\b(?:USD|EUR|GBP|MXN|COP|CAD))`;
-const AMOUNT = new RegExp(String.raw`-?\s?${CURRENCY}\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:€|£|(?:USD|EUR|GBP|MXN|COP|CAD|dollars|dolares|dólares)\b)`, "i");
+const NUMBER = String.raw`\d[\d.,]*(?:[ \u00a0\u202f]\d{3}(?!\d)[\d.,]*)*`;
+const AMOUNT = new RegExp(String.raw`-?\s?${CURRENCY}\s?${NUMBER}|\b${NUMBER}\s?(?:€|£|(?:USD|EUR|GBP|MXN|COP|CAD|dollars|dolares|dólares)\b)`, "i");
 
 function parsePhone(text: string): string | null {
   for (const [candidate] of text.matchAll(PHONE)) {

@@ -99,6 +99,7 @@ describe("contacts", () => {
   it("requires a name and an existing owner", async () => {
     const { crm, events } = setup();
     await expect(newContact(crm, { firstName: " " })).rejects.toThrow(CrmValidationError);
+    await expect(newContact(crm, { firstName: undefined })).rejects.toThrow(CrmValidationError);
     await expect(newContact(crm, { ownerId: "user_x" })).rejects.toThrow(CrmNotFoundError);
     expect(events).toEqual([]);
     expect(crm.snapshot().contacts).toEqual([]);

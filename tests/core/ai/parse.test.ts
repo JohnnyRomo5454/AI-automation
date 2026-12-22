@@ -14,6 +14,10 @@ describe("parseAmount", () => {
     ["12,34,567", null],
     ["1,250,50", null],
     ["1.2.3", null],
+    ["1 250,00 EUR", 1250],
+    ["$1 250", 1250],
+    ["1\u00a0250\u00a0000", 1_250_000],
+    ["12 5", null],
     ["none", null],
   ])("%s", (raw, expected) => {
     expect(parseAmount(raw)).toBe(expected);

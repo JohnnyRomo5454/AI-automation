@@ -31,6 +31,10 @@ interface Vote {
   weight: number;
 }
 
+/** "I don't need it today": a negation shortly before the keyword, in the same clause, cancels it. */
+const NEGATION_BEFORE =
+  /(?<![\p{L}\p{N}])(?:not|never|don't|dont|doesn't|isn't|aren't|won't|no (?:necesito|quiero|es|esta|estoy|estamos|hace falta)|nunca)(?: [\p{L}\p{N}']+){0,3} $/u;
+
 /** Rough size, about 4 characters per token. Real adapters report the provider's own count. */
 function estimateTokens(value: unknown): number {
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -135,7 +139,7 @@ export class MockAi implements AiAdapter {
 
   /**
    * Finds the keywords of the requested labels, longest first. Matched text is blanked out,
-   * so "not urgent" does not count again as "urgent".
+   * so "not urgent" does not count again as "urgent". Negated keywords do not vote.
    */
   #vote(text: string, labels: readonly string[]): Vote[] {
     const candidates = this.#rules
@@ -145,10 +149,12 @@ export class MockAi implements AiAdapter {
     let rest = fold(text);
     const votes: Vote[] = [];
     for (const candidate of candidates) {
-      const next = rest.replace(phrasePattern(candidate.keyword), " | ");
-      if (next === rest) continue;
-      rest = next;
-      if (labels.includes(candidate.label)) votes.push(candidate);
+      let asserted = false;
+      rest = rest.replace(phrasePattern(candidate.keyword), (match: string, offset: number, whole: string) => {
+        asserted ||= !NEGATION_BEFORE.test(whole.slice(0, offset));
+        return "#".repeat(match.length);
+      });
+      if (asserted && labels.includes(candidate.label)) votes.push(candidate);
     }
     return votes;
   }

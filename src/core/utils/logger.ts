@@ -26,13 +26,17 @@ const LEVELS: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error:
 const REDACTED = "[REDACTED]";
 
 const SENSITIVE_KEY =
-  /(password|passwd|passphrase|secret|apikey|accesskey|privatekey|authorization|cookie|credential|jwt)|token$/;
+  /(password|passwd|pwd|passphrase|secret|apikey|accesskey|privatekey|authorization|cookie|credential|jwt)/;
+/** Counters such as `inputTokens: 120` are numbers and stay visible. */
+const TOKEN_KEY = /tokens?$/;
 
 const SENSITIVE_VALUES: readonly RegExp[] = [
   /\b(?:Bearer|Basic)\s+[\w.~+/=-]{8,}/gi,
   /\b(?:sk|pk|pat|xox[abprs]|ghp|github_pat)[-_][\w-]{10,}/g,
   /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g,
   /\bAIza[\w-]{20,}/g,
+  // password=... or "token: ..." written inside a sentence
+  /(?<=\b(?:password|passwd|pwd|secret|api[-_ ]?key|token)\s?[=:]\s?)[^\s"',;&]+/gi,
   // Credentials in URLs: ?api_key=... and user:password@host
   /(?<=[?&](?:api_?key|access_token|token|key|secret|signature)=)[^&\s"]+/gi,
   /(?<=:\/\/[^\s/:@]*:)[^\s/@]+(?=@)/g,
@@ -41,12 +45,14 @@ const SENSITIVE_VALUES: readonly RegExp[] = [
 /** Too short to replace safely: it would blank out unrelated text. */
 const MIN_SECRET_LENGTH = 8;
 
-function isSensitiveKey(key: string): boolean {
-  return SENSITIVE_KEY.test(key.toLowerCase().replace(/[-_\s.]/g, ""));
+function isSensitive(key: string, value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  const name = key.toLowerCase().replace(/[-_\s.]/g, "");
+  return SENSITIVE_KEY.test(name) || (TOKEN_KEY.test(name) && typeof value !== "number");
 }
 
 function secretsFromEnv(env: NodeJS.ProcessEnv): string[] {
-  return Object.entries(env).flatMap(([key, value]) => (value && isSensitiveKey(key) ? [value] : []));
+  return Object.entries(env).flatMap(([key, value]) => (value && isSensitive(key, value) ? [value] : []));
 }
 
 function redactText(text: string, secrets: readonly string[]): string {
@@ -85,7 +91,7 @@ export function redact(value: unknown, secrets: readonly string[] = []): unknown
       return Object.fromEntries(
         entries.map(([key, item]) => [
           key,
-          isSensitiveKey(key) && item !== undefined && item !== null ? REDACTED : visit(item),
+          isSensitive(key, item) ? REDACTED : visit(item),
         ]),
       );
     } finally {
