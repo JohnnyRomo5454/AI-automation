@@ -29,7 +29,8 @@
 - [x] 15. Resumen de llamadas y correos en el CRM
 
 ## Fase 4: Adaptadores reales (solo con respuestas grabadas, sin cuentas)
-- [ ] HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce y Airtable/Sheets
+- [x] HubSpot y GoHighLevel
+- [ ] Pipedrive, Zoho, Salesforce y Airtable/Sheets
 - [ ] Claude, OpenAI y Gemini
 
 ## Fase 5: Formatos

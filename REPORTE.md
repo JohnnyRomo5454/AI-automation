@@ -1,29 +1,32 @@
-# Reporte: Cola 10 (reseñas de Google + resúmenes de llamadas y correos)
+# Reporte: Cola 11 (adaptadores HubSpot + GoHighLevel)
 
-Estado: **terminada**. Revisión de la Cola 09: **CORREGIR**, ya corregida (`REVISIONES/cola-09.md`). Con esta cola quedan listos los 15 módulos.
+Estado: **terminada**. Revisión de la Cola 10: **CORREGIR**, ya corregida (`REVISIONES/cola-10.md`).
 
 ## Qué se hizo
-- **Corrección de la Cola 09:** unir duplicados ya no pasa el permiso de WhatsApp a otro número, y una respuesta que llega por otro lead de la misma persona sí avisa al vendedor.
-- **Módulo `modulos/google-reviews/`:** pide la reseña tras un trato ganado o una cita completada, lleva las malas experiencias primero al equipo y redacta respuestas que solo se publican con aprobación.
-- **Módulo `modulos/conversation-summaries/`:** resumen, próximos pasos, objeciones y fecha comprometida como nota y tareas; alerta si el cliente está molesto.
-- Demos `demo:google-reviews` y `demo:conversation-summaries` (también en el CI), flujos de n8n y READMEs en inglés y español.
+- **Corrección de la Cola 10:** una reseña podía reemplazar la respuesta que se publica. También se corrigieron avisos que no llegaban y mensajes a clientes "no contactar".
+- **HubSpot** (`src/core/crm/adapters/hubspot.ts`): contactos, tratos, notas, tareas, reuniones (citas) y owners. Guía en `docs/adapters/hubspot.md`.
+- **GoHighLevel** (`src/core/crm/adapters/gohighlevel.ts`): contactos, oportunidades, pipelines, notas, tareas, calendarios y usuarios. Guía en `docs/adapters/gohighlevel.md`.
+- **Base común** (`adapters/hosted.ts`, `adapters/http.ts`): validación, eventos, límites de tasa, reintentos y leads guardados en el contacto.
+- **Pruebas:** el mismo contrato corre contra el mock, HubSpot y GoHighLevel; captura de leads y resúmenes corren sin cambios sobre los tres.
+- Registrados en `createCrm()`, `.env.example` y los README.
 
 ## Pruebas
-- `npm run check` en verde (Node 22). Corren todas las demos.
+- `npm run check` en verde: 944 tests (Node 22). Corren todas las demos.
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- **Política de reseñas de Google:** no permite pedir reseñas solo a clientes contentos. Por eso, por defecto, el cliente molesto recibe el link cuando el equipo resuelve su problema. Demorarlo aún podría verse como filtro `[VERIFICAR]`; lo más seguro es `mode: "link_to_everyone"`.
-- La API de Google Business Profile no está conectada: las reseñas son mock `[VERIFICAR]`.
-- Los flujos de n8n nuevos **no se importaron en un n8n real** `[VERIFICAR]`. Son versiones reducidas.
-- La IA es falsa: la calidad de resúmenes y respuestas se ve en la Cola 13.
-- El módulo de resúmenes recibe texto; no transcribe audio.
-- Falta un canal real de email y WhatsApp. Un proceso a la vez.
+- **Ningún adaptador se probó contra una cuenta real** `[VERIFICAR]`. Las respuestas de los tests están armadas según la documentación pública, no grabadas. Antes de usarlos con un cliente, revisar la lista "To check with a real account" de cada guía.
+- Lo primero a comprobar en GoHighLevel: que actualizar un campo personalizado no borre los demás.
+- Los cambios hechos a mano dentro del CRM no disparan eventos: hace falta un webhook o workflow del CRM.
+- Un lead solo existe si entra por la automatización; un contacto creado a mano no tiene lead.
+- Permisos (scopes) de HubSpot sin confirmar en la documentación `[VERIFICAR]`.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CORE DE IA: TIPO DE CAMPO NUEVO `list` EN `extract` (Y `examples` EN `FieldSpec`).** LOS ADAPTADORES REALES (COLA 13) DEBEN PEDIR AL MODELO UN ELEMENTO POR LÍNEA.
-- **CORE DE IA: PLANTILLAS MOCK NUEVAS `review_reply_positive` Y `review_reply_negative`;** SE EXPORTA `findItems`.
-- **CAMPOS RESERVADOS DE CONTACTO: `review_*`. ETIQUETA `bad_experience`.**
-- **LIMPIEZA DEL CRM: OPCIÓN NUEVA `duplicates.numberConsentTags`.**
+- **CORE DE CRM: LAS REGLAS Y LOS EVENTOS DEL MOCK AHORA VIVEN EN `rules.ts` Y `events.ts`.** MISMO COMPORTAMIENTO, TESTS EN VERDE.
+- **ERROR NUEVO `NotSupportedError`.** CON GOHIGHLEVEL, `google-reviews` NECESITA `GOHIGHLEVEL_INBOX_CONTACT_ID` Y LAS CITAS NECESITAN `GOHIGHLEVEL_CALENDAR_ID`.
+- **`createCrm()` ACEPTA `hosted` (roles, país del teléfono, logger) PARA LOS CRM REALES.**
+- **`google-reviews`: NO ENVÍA NADA A "NO CONTACTAR"; UNA QUEJA DESPUÉS DEL LINK CREA TAREA Y ALERTA.**
+- **`conversation-summaries`: LAS TAREAS CON FECHA VENCEN AL CIERRE DEL NEGOCIO, NO A LAS 23:00 UTC.**
+- **COLA 12:** EXTENDER `HostedCrm` Y CORRER `crmContract` (`tests/core/crm/contract.ts`) CON UN SERVIDOR FALSO.
