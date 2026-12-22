@@ -26,6 +26,7 @@ flowchart LR
 - **No duplicates.** Matches by email, then by phone, whatever the format: `(512) 555-0101` and `+1 512.555.0101` are the same person.
 - **Nothing gets overwritten.** Empty fields are filled. If a value is different, the note shows both and a person decides.
 - **Fair turns.** Round-robin among active users, and the turn survives a restart. Returning customers keep their salesperson.
+- **Writing again counts.** A new request on an open lead is marked as a reply, so [follow-ups](../follow-up/README.md) stop and the team is told someone is waiting.
 - **Safe to repeat.** A Facebook lead sent twice is written once. Web forms get the same protection if they send a `submission_id`.
 - **AI never costs you a lead.** The lead is saved before the AI runs. If the AI is down, it stays in the CRM with a note asking for a review.
 - **Unreachable entries are refused.** With no usable email or phone, `capture()` returns `rejected`: answer the form with an error so the person can fix it.

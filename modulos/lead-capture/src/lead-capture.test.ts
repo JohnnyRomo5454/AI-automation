@@ -277,3 +277,15 @@ describe("a contact reassigned by hand", () => {
     await expect(crm.getContact(first.contactId)).resolves.toMatchObject({ ownerId: second.ownerId });
   });
 });
+
+describe("a person who writes again", () => {
+  it("counts as a reply on the open lead, not on a new one", async () => {
+    const { crm, capture } = setup();
+    const first = captured(await capture.captureWebForm(laura));
+    await expect(crm.getLead(first.leadId)).resolves.not.toHaveProperty("customFields.lead_replied_at");
+    await capture.captureWebForm({ ...laura, message: "Still waiting" });
+    await expect(crm.getLead(first.leadId)).resolves.toMatchObject({
+      customFields: { lead_replied_at: now().toISOString() },
+    });
+  });
+});

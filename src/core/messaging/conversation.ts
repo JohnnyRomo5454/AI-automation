@@ -3,7 +3,7 @@
  * Notes written by the automation have no author; the ones about messages start with these marks.
  */
 import type { CrmAdapter, Lead, Note } from "../crm/types.ts";
-import { isOptOut } from "./guard.ts";
+import { isOptOut, newText } from "./guard.ts";
 import type { ChannelName } from "./types.ts";
 
 /** Custom field of the lead: when the person last wrote to us. */
@@ -55,7 +55,7 @@ export async function recordReply(crm: CrmAdapter, leadId: string, reply: Reply,
   const warning = optOut ? " · asked not to be contacted" : "";
   await crm.createNote({
     target: { type: "lead", id: leadId },
-    body: `${REPLY_MARK} by ${reply.channel}${warning}\n${reply.text.trim() || "(empty message)"}`,
+    body: `${REPLY_MARK} by ${reply.channel}${warning}\n${newText(reply.text) || "(empty message)"}`,
   });
   return { optOut };
 }

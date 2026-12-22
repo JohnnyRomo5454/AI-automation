@@ -97,6 +97,8 @@ const RECAP_LENGTH = 160;
 const latest = (...dates: (string | undefined)[]): string =>
   dates.reduce<string>((max, date) => (date !== undefined && date > max ? date : max), "");
 
+type Overtaken = "replied" | "do_not_contact" | "status_changed";
+
 /** Everything about one lead that a run needs. */
 interface Context {
   lead: Lead;
@@ -133,9 +135,12 @@ export class FollowUp {
     }
   }
 
-  /** Call it from the inbound email or WhatsApp webhook. It stops the sequence of that lead. */
+  /**
+   * Call it from the inbound email or WhatsApp webhook. It stops the sequence of that lead.
+   * It does not wait for a run in progress: the run checks again before each message.
+   */
   recordReply(leadId: string, reply: Reply): Promise<RecordedReply> {
-    return this.#queue.add(() => recordReply(this.#crm, leadId, reply, this.#now()));
+    return recordReply(this.#crm, leadId, reply, this.#now());
   }
 
   /** One run of the scheduler. Call it every 15 to 60 minutes. */
@@ -188,7 +193,8 @@ export class FollowUp {
       (appointment) => appointment.status === "scheduled" || appointment.status === "confirmed",
     );
     await this.#sequence(context, booked);
-    if (!booked) await this.#checkForgotten(context);
+    // Read again: sending takes a while, and the person may have written meanwhile.
+    if (!booked) await this.#checkForgotten({ ...context, lead: await this.#crm.getLead(leadId) });
   }
 
   async #save(leadId: string, changes: Partial<SequenceState>): Promise<Lead> {
@@ -254,17 +260,27 @@ export class FollowUp {
     await this.#save(lead.id, { step: index + 1, lastSentAt: now.toISOString() });
 
     const written = new Map<ChannelName, { writtenBy: WrittenBy; aiProblem?: string }>();
+    let overtaken: Overtaken | undefined;
     const { delivered, errors } = await deliver({
       channels,
       contact,
       retry: this.#retry,
       compose: async (channel) => {
         const { message, ...how } = await this.#compose(channel, lead, language, index, last, values);
+        // Drafting takes seconds: this is the last moment to hold the message back.
+        overtaken ??= await this.#overtaken(lead, state.since ?? lead.createdAt);
+        if (overtaken) throw new Error(`Not sent: ${overtaken}`);
         written.set(channel, how);
         return { ...message, idempotencyKey: `follow-up:${lead.id}:${state.since}:${index + 1}` };
       },
     });
 
+    if (!delivered && overtaken) {
+      await this.#save(lead.id, { step: state.step, lastSentAt: state.lastSentAt });
+      // A change of status is handled by the next run, which starts the right sequence.
+      if (overtaken !== "status_changed") await this.#stop(context, overtaken);
+      return;
+    }
     if (!delivered) {
       await this.#failed(context, index, errors.map(({ channel, error }) => `${channel}: ${String(error)}`).join("; "));
       report.failed.push({ leadId: lead.id, error: errors[0]?.error });
@@ -283,6 +299,14 @@ export class FollowUp {
       message: delivered.message,
       ...(how.aiProblem !== undefined && { aiProblem: how.aiProblem }),
     });
+  }
+
+  /** What happened to the lead since the run read it. */
+  async #overtaken(lead: Lead, since: string): Promise<Overtaken | undefined> {
+    const fresh = await this.#crm.getLead(lead.id);
+    if ((await this.#crm.getContact(fresh.contactId)).doNotContact) return "do_not_contact";
+    if ((lastReplyAt(fresh) ?? "") >= since) return "replied";
+    return fresh.status === lead.status ? undefined : "status_changed";
   }
 
   /** Puts the step back to try it on the next run, up to `maxAttempts`. */

@@ -39,7 +39,7 @@ export function draftProblem(body: string, allowed: readonly string[] = []): str
   return PROMISES.find(([pattern]) => pattern.test(text))?.[1];
 }
 
-const OPT_OUT_WORDS = new Set(["stop", "unsubscribe", "baja", "alto"]);
+const OPT_OUT_WORDS = new Set(["stop", "stopplease", "pleasestop", "unsubscribe", "baja", "alto"]);
 const OPT_OUT_PHRASES = [
   "unsubscribe",
   "stop messaging",
@@ -58,9 +58,33 @@ const OPT_OUT_PHRASES = [
   "dejen de escribir",
 ];
 
+/** Where an email program starts copying the earlier messages, or the signature. */
+const HISTORY = [
+  /^\s*On\b[^\n]*(?:\n[^\n]*)?\bwrote:\s*$/im,
+  /^\s*El\b[^\n]*(?:\n[^\n]*)?\bescribi[oó]:\s*$/im,
+  /^\s*-{2,}\s*(?:original message|mensaje original)\s*-{2,}/im,
+  /^\s*(?:from|de):[^\n]*@/im,
+  /^-- ?$/m,
+];
+
+/** Only what the person typed now: without the quoted history that email replies carry. */
+export function newText(text: string): string {
+  const unix = text.replace(/\r\n?/g, "\n");
+  const end = Math.min(unix.length, ...HISTORY.map((pattern) => unix.search(pattern)).filter((at) => at >= 0));
+  return unix
+    .slice(0, end)
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith(">"))
+    .join("\n")
+    .trim();
+}
+
 /** A fixed rule, not an AI guess: did the person ask not to be contacted? */
 export function isOptOut(text: string): boolean {
-  const clean = fold(text);
-  if (OPT_OUT_WORDS.has(clean.replace(/[^\p{L}]/gu, ""))) return true;
+  const clean = fold(newText(text));
+  const letters = (value: string): string => value.replace(/[^\p{L}]/gu, "");
+  // The first line alone counts too: phones add "Sent from my iPhone" under a bare "STOP".
+  const [first = ""] = newText(text).split("\n");
+  if (OPT_OUT_WORDS.has(letters(clean)) || OPT_OUT_WORDS.has(letters(fold(first)))) return true;
   return OPT_OUT_PHRASES.some((phrase) => phrasePattern(phrase).test(clean));
 }

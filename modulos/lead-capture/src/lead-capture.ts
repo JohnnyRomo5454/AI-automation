@@ -3,6 +3,7 @@ import {
   MemoryQueue,
   normalizeEmail,
   normalizePhone,
+  REPLIED_AT_FIELD,
   withTimeout,
   type AiAdapter,
   type Classification,
@@ -163,12 +164,15 @@ export class LeadCapture {
 
     // Last on purpose: if a step above fails, the source can send the entry again and it will be completed.
     const hotter = score && HEAT[score.label] > (lead.score ? HEAT[lead.score] : 0);
+    const customFields = {
+      ...(entryKey !== undefined && { [ENTRIES_FIELD]: [...this.#entries(lead), entryKey].join(" ") }),
+      // Writing again while the lead is open is an answer: follow-ups stop and somebody owes them a reply.
+      ...(openLead && { [REPLIED_AT_FIELD]: this.#now().toISOString() }),
+    };
     await this.#crm.updateLead(lead.id, {
       ...(ownerId !== undefined && { ownerId }),
       ...(hotter && { score: score.label }),
-      ...(entryKey !== undefined && {
-        customFields: { [ENTRIES_FIELD]: [...this.#entries(lead), entryKey].join(" ") },
-      }),
+      ...(Object.keys(customFields).length > 0 && { customFields }),
     });
 
     const status = known ? "updated" : "created";

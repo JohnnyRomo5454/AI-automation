@@ -9,6 +9,7 @@ import {
   lastReplyAt,
   MockChannel,
   MockCrm,
+  newText,
   recordReply,
   repliesIn,
   safeName,
@@ -80,6 +81,26 @@ describe("guard", () => {
     }
     for (const text of ["Can you stop by tomorrow?", "Cancelar", "Sí, me interesa", "The roof will not stop leaking"]) {
       expect(isOptOut(text), text).toBe(false);
+    }
+  });
+});
+
+describe("email replies", () => {
+  it("reads only what the person typed now", () => {
+    const quoted = "Yes please!\n\nOn Tue, Jan 6, 2026, Acme <hi@acme.test>\nwrote:\n> Click unsubscribe to leave";
+    expect(newText(quoted)).toBe("Yes please!");
+    expect(newText("Sí\r\n> Hola\r\nEl mar, 6 ene, Acme escribió:\r\n> baja")).toBe("Sí");
+    expect(isOptOut(quoted)).toBe(false);
+  });
+
+  it("finds a STOP on top of the history or of a phone signature", () => {
+    for (const text of [
+      "STOP\n\nOn Tue, Jan 6, Acme wrote:\n> Hi Laura",
+      "Stop\n\nSent from my iPhone",
+      "baja\n-----Original Message-----\nHola",
+      "Please stop.",
+    ]) {
+      expect(isOptOut(text), text).toBe(true);
     }
   });
 });

@@ -226,6 +226,39 @@ describe("sequences", () => {
   });
 });
 
+describe("a reply in the middle of a run", () => {
+  it("is recorded at once and holds the message back", async () => {
+    const ai = new MockAi();
+    const t = setup({ ai, config: noAlerts });
+    await t.lead();
+    const second = await t.lead({ email: "ben@example.test", phone: "+15125550102" });
+    const draft = ai.draft.bind(ai);
+    // While the first message is being written, the second lead answers.
+    vi.spyOn(ai, "draft").mockImplementationOnce(async (request) => {
+      await t.followUp.recordReply(second.id, { channel: "email", text: "I already booked" });
+      return draft(request);
+    });
+    const report = await t.tickAt(24);
+    expect(report.sent).toHaveLength(1);
+    expect(report.stopped).toEqual([{ leadId: second.id, reason: "replied" }]);
+    expect(t.email.sent.map((message) => message.to)).toEqual(["laura@example.test"]);
+  });
+
+  it("holds back the message being written for that same lead", async () => {
+    const ai = new MockAi();
+    const t = setup({ ai, config: noAlerts });
+    const lead = await t.lead();
+    const draft = ai.draft.bind(ai);
+    vi.spyOn(ai, "draft").mockImplementationOnce(async (request) => {
+      await t.followUp.recordReply(lead.id, { channel: "email", text: "STOP" });
+      return draft(request);
+    });
+    const report = await t.tickAt(24);
+    expect(report).toMatchObject({ sent: [], failed: [], stopped: [{ reason: "do_not_contact" }] });
+    expect(t.email.sent).toEqual([]);
+  });
+});
+
 describe("AI and failures", () => {
   it("uses the fixed template when AI is off", async () => {
     const t = setup({ config: { ...noAlerts, ai: { enabled: false } } });
