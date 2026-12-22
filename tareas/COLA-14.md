@@ -1,5 +1,5 @@
 # Cola 14: Formatos (n8n, Make, GHL) + portafolio web + material Upwork
-**Fase 5-6** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
+**Fase 5-6** · Modelo: Sonnet 5.6 · Esfuerzo: Alto
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
