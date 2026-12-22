@@ -1,29 +1,29 @@
-# Reporte: Cola 09 (limpieza del CRM + reactivación de leads fríos)
+# Reporte: Cola 10 (reseñas de Google + resúmenes de llamadas y correos)
 
-Estado: **terminada**. Revisión de la Cola 08: **CORREGIR**, ya corregida (`REVISIONES/cola-08.md`).
+Estado: **terminada**. Revisión de la Cola 09: **CORREGIR**, ya corregida (`REVISIONES/cola-09.md`). Con esta cola quedan listos los 15 módulos.
 
 ## Qué se hizo
-- **Corrección de la Cola 08:** una reserva nueva podía anunciarse como "Cambiada" si antes se había empezado a mover una cita que luego se canceló.
-- **Módulo `modulos/crm-cleanup/`:** duplicados por email, teléfono y nombre parecido; teléfonos en E.164, emails y mayúsculas; sugerencias de empresa, apellido e idioma; dry-run por defecto y aplicación solo con confirmación.
-- **Módulo `modulos/cold-reactivation/`:** elige leads sin actividad, excluye a quien no quiere mensajes, redacta según la objeción anterior, envía en tandas con límite diario, avisa al vendedor cuando responden y mide la tasa de respuesta.
-- Demos `demo:crm-cleanup` y `demo:cold-reactivation` (también en el CI), flujos de n8n y READMEs en inglés y español.
+- **Corrección de la Cola 09:** unir duplicados ya no pasa el permiso de WhatsApp a otro número, y una respuesta que llega por otro lead de la misma persona sí avisa al vendedor.
+- **Módulo `modulos/google-reviews/`:** pide la reseña tras un trato ganado o una cita completada, lleva las malas experiencias primero al equipo y redacta respuestas que solo se publican con aprobación.
+- **Módulo `modulos/conversation-summaries/`:** resumen, próximos pasos, objeciones y fecha comprometida como nota y tareas; alerta si el cliente está molesto.
+- Demos `demo:google-reviews` y `demo:conversation-summaries` (también en el CI), flujos de n8n y READMEs en inglés y español.
 
 ## Pruebas
-- `npm run check` en verde (Node 22): 833 tests. Corren todas las demos.
+- `npm run check` en verde (Node 22). Corren todas las demos.
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- Los dos flujos de n8n **no se importaron en un n8n real**: sus nodos de código se prueban con tests. `[VERIFICAR]` los nombres de nodos. Son versiones reducidas (lo dice cada README).
-- La IA es falsa: qué tan bien lee un modelo real las notas se ve en la Cola 13.
-- "Unir" duplicados no borra ni mueve tratos (la interfaz del CRM no lo permite): completa el principal, marca los otros y deja una tarea.
-- Falta un canal real de email y WhatsApp, igual que en los otros módulos.
-- Un proceso a la vez.
+- **Política de reseñas de Google:** no permite pedir reseñas solo a clientes contentos. Por eso, por defecto, el cliente molesto recibe el link cuando el equipo resuelve su problema. Demorarlo aún podría verse como filtro `[VERIFICAR]`; lo más seguro es `mode: "link_to_everyone"`.
+- La API de Google Business Profile no está conectada: las reseñas son mock `[VERIFICAR]`.
+- Los flujos de n8n nuevos **no se importaron en un n8n real** `[VERIFICAR]`. Son versiones reducidas.
+- La IA es falsa: la calidad de resúmenes y respuestas se ve en la Cola 13.
+- El módulo de resúmenes recibe texto; no transcribe audio.
+- Falta un canal real de email y WhatsApp. Un proceso a la vez.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CAMPO RESERVADO DE CONTACTO: `merged_into`, Y ETIQUETA `duplicate`.** UN FORMULARIO CON EL EMAIL VIEJO DE UN DUPLICADO PUEDE CAER TODAVÍA EN ÉL HASTA QUE SE BORRE EN EL CRM.
-- **CAMPOS RESERVADOS DE LEAD: `reactivation_*`.**
-- **SEGUIMIENTO: AHORA EXPORTA `stateFields` Y `readState`.** LA REACTIVACIÓN LOS USA PARA QUE UN LEAD QUE RESPONDIÓ NO RECIBA LA SECUENCIA.
-- **CORE DE IA: HAY UNA PLANTILLA MOCK NUEVA, `reactivation`.** LOS ADAPTADORES REALES (COLA 13) DEBEN CUBRIR ESE PROPÓSITO.
-- **BOT DE WHATSAPP: SE CORRIGIÓ EL AVISO DE "CAMBIADA"** DESCRITO ARRIBA.
+- **CORE DE IA: TIPO DE CAMPO NUEVO `list` EN `extract` (Y `examples` EN `FieldSpec`).** LOS ADAPTADORES REALES (COLA 13) DEBEN PEDIR AL MODELO UN ELEMENTO POR LÍNEA.
+- **CORE DE IA: PLANTILLAS MOCK NUEVAS `review_reply_positive` Y `review_reply_negative`;** SE EXPORTA `findItems`.
+- **CAMPOS RESERVADOS DE CONTACTO: `review_*`. ETIQUETA `bad_experience`.**
+- **LIMPIEZA DEL CRM: OPCIÓN NUEVA `duplicates.numberConsentTags`.**

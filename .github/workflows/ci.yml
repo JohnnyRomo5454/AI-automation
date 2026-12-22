@@ -38,3 +38,4 @@ jobs:
       - run: npm run demo:crm-cleanup
       - run: npm run demo:cold-reactivation
       - run: npm run demo:google-reviews
+      - run: npm run demo:conversation-summaries

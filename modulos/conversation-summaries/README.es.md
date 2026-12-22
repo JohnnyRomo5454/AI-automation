@@ -1,0 +1,22 @@
+# Resúmenes de llamadas y correos
+
+Una transcripción o un hilo de correo se convierte en nota, tareas y, si el cliente está molesto, alerta. Documentación completa en [inglés](README.md).
+
+- **La IA** resume, lista próximos pasos y objeciones, y detecta el ánimo del cliente.
+- **Reglas fijas** ponen la fecha ("viernes", "mañana") y el responsable de cada tarea.
+- **Nada se manda al cliente:** solo notas y tareas.
+- Recibe texto; no transcribe audio. Grabar llamadas suele requerir permiso.
+
+## Demo
+
+Sin cuentas ni llaves:
+
+```bash
+npm run demo:conversation-summaries
+```
+
+Flujo de n8n para importar (versión reducida): [`n8n/conversation-summaries.json`](n8n/conversation-summaries.json).
+
+## Configuración
+
+En [`config.example.json`](config.example.json): zona horaria, nombres de tu equipo, frases, tareas, alertas e IA (`ai.enabled: false` la apaga).

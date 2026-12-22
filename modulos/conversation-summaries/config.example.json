@@ -1,0 +1,14 @@
+{
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": []
+  },
+  "defaultLanguage": "en",
+  "teamSpeakers": ["agent", "asesor"],
+  "tasks": { "enabled": true, "max": 5, "defaultDueInDays": 2 },
+  "alerts": { "roles": ["manager"] },
+  "ai": { "enabled": true, "summarySentences": 3, "minConfidence": 0.6, "timeoutMs": 30000 }
+}

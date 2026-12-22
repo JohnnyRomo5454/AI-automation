@@ -1,0 +1,239 @@
+{
+  "name": "Conversation summaries (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Conversation summaries\nA call transcript or email thread becomes a note and one task per next step, with an alert when the customer is upset.\n\nIt runs without credentials: phone, AI and CRM are demo Code nodes.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "summaries-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "summaries-2",
+      "name": "Every hour (replace with a webhook)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "summaries-3",
+      "name": "Run sample data",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Invented call for the \"Run sample data\" button. DEMO: replace with the webhook of the phone or mail system.\nreturn [{ json: { id: 'call_88', type: 'call', target: 'lead_1', text: [\n  'Ana: Hi Laura, thanks for your time.',\n  'Laura: The price is too expensive for me.',\n  'Ana: I will send you a new quote by Friday.',\n  'Laura: Thank you. This wait is unacceptable, though.',\n].join('\\n') } }];\n"
+      },
+      "id": "summaries-4",
+      "name": "New conversations (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The same call or thread is saved once. DEMO memory: for a client, look for its id in the CRM notes.\nconst store = $getWorkflowStaticData('global');\nconst seen = store.seen || {};\nconst fresh = $input.all().filter(({ json }) => !seen[json.id]);\nfresh.forEach(({ json }) => { seen[json.id] = true; });\nstore.seen = { ...seen };\nreturn fresh;\n"
+      },
+      "id": "summaries-5",
+      "name": "Skip the saved ones",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with a \"Basic LLM Chain\" node that returns the same fields.\nconst STEP = /i'll|i will|we'll|send me|call me|te envio|te envío|te llamo|llamame|llámame/i;\nconst DOUBT = /expensive|not sure|think about|caro|lo tengo que pensar/i;\nconst UPSET = /unacceptable|ridiculous|furious|lawyer|inaceptable|molesto|estafa|nadie contesta/i;\nconst TEAM = ['ana', 'ben', 'carla', 'agent'];\nreturn $input.all().map(({ json }) => {\n  const lines = json.text.split('\\n');\n  const customer = lines.filter((line) => !TEAM.includes(line.split(':')[0].trim().toLowerCase()));\n  return { json: { ...json,\n    summary: lines.slice(0, 2).join(' '),\n    nextSteps: lines.filter((line) => STEP.test(line)),\n    objections: customer.filter((line) => DOUBT.test(line)),\n    upset: UPSET.test(customer.join(' ')) ? 'yes' : 'no' } };\n});\n"
+      },
+      "id": "summaries-6",
+      "name": "Read it (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "summaries-if",
+              "leftValue": "={{ $json.upset }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "summaries-7",
+      "name": "Upset?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM and alert. Replace with the \"create note\", \"create task\" and Slack or email nodes of the client.\nreturn $input.all().map(({ json }) => ({ json: { note: json.summary, objections: json.objections, tasks: [...json.nextSteps, 'Call an upset customer'], alert: true } }));\n"
+      },
+      "id": "summaries-8",
+      "name": "Save and alert (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create note\" and \"create task\" nodes of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { note: json.summary, objections: json.objections, tasks: json.nextSteps, alert: false } }));\n"
+      },
+      "id": "summaries-9",
+      "name": "Save note and tasks (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every hour (replace with a webhook)": {
+      "main": [
+        [
+          {
+            "node": "New conversations (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample data": {
+      "main": [
+        [
+          {
+            "node": "New conversations (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New conversations (demo)": {
+      "main": [
+        [
+          {
+            "node": "Skip the saved ones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip the saved ones": {
+      "main": [
+        [
+          {
+            "node": "Read it (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Upset?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upset?": {
+      "main": [
+        [
+          {
+            "node": "Save and alert (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save note and tasks (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

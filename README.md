@@ -36,6 +36,7 @@ npm run demo:whatsapp-ai-bot
 npm run demo:crm-cleanup
 npm run demo:cold-reactivation
 npm run demo:google-reviews
+npm run demo:conversation-summaries
 ```
 
 ## Modules
@@ -56,9 +57,9 @@ npm run demo:google-reviews
 | 12 | [CRM cleanup](modulos/crm-cleanup/README.md) | Duplicates, phones and missing fields, with a dry run | ✅ Ready |
 | 13 | [Cold reactivation](modulos/cold-reactivation/README.md) | Personal messages to bring old leads back, with a daily limit | ✅ Ready |
 | 14 | [Google reviews](modulos/google-reviews/README.md) | Review requests after the job, AI-drafted answers for approval | ✅ Ready |
-| 15 | Conversation summaries | Calls and emails summarized into notes and tasks | 🔜 Planned |
+| 15 | [Conversation summaries](modulos/conversation-summaries/README.md) | Calls and emails summarized into notes and tasks, with alerts | ✅ Ready |
 
-✅ Ready: tests, demo and docs · 🔜 Planned
+✅ Ready: tests, demo and docs
 
 The core that all modules share (CRM model, AI and messaging interfaces, retries, queue, alerts and logs) is ready and is what `npm run demo` shows.
 
