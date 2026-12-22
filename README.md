@@ -24,6 +24,7 @@ Each finished module has its own demo:
 ```bash
 npm run demo:lead-capture
 npm run demo:instant-reply
+npm run demo:follow-up
 ```
 
 ## Modules
@@ -32,7 +33,7 @@ npm run demo:instant-reply
 |---|---|---|---|
 | 1 | [Lead capture](modulos/lead-capture/README.md) | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | ✅ Ready |
 | 2 | [Instant reply](modulos/instant-reply/README.md) | Email or WhatsApp answer in under a minute, drafted by AI | ✅ Ready |
-| 3 | Follow-up | Automatic sequences and alerts for forgotten leads | 🔜 Planned |
+| 3 | [Follow-up](modulos/follow-up/README.md) | Automatic sequences and alerts for forgotten leads | ✅ Ready |
 | 4 | Appointments | Cal.com and Calendly bookings, reminders and no-shows | 🔜 Planned |
 | 5 | Weekly report | Sales numbers for the owner, summarized by AI | 🔜 Planned |
 | 6 | Payment verification | AI reads transfer receipts, fixed rules decide | 🔜 Planned |
@@ -48,7 +49,7 @@ npm run demo:instant-reply
 
 ✅ Ready: tests, demo and docs · 🔜 Planned
 
-The core that all modules share (CRM model, AI interface, retries, queue, alerts and logs) is ready and is what `npm run demo` shows.
+The core that all modules share (CRM model, AI and messaging interfaces, retries, queue, alerts and logs) is ready and is what `npm run demo` shows.
 
 ## Architecture
 
@@ -58,6 +59,7 @@ flowchart LR
   Modules --> Crm["CrmAdapter"]
   Modules --> Ai["AiAdapter"]
   Modules --> Utils["Retry · Queue · Alerts · Logs"]
+  Modules --> Msg["MessageChannel<br/>Email · WhatsApp"]
   Crm --> MockCrm["Mock CRM ✅"]
   Crm -.-> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets 🔜"]
   Ai --> MockAi["Mock AI ✅"]
@@ -72,7 +74,8 @@ flowchart LR
 |---|---|
 | `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM |
 | `src/core/ai` | `AiAdapter`, mock AI, token usage |
-| `src/core/utils` | Logger, retry, queue, alerts |
+| `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
+| `src/core/utils` | Logger, retry, queue, alerts, business hours |
 | `modulos/` | The modules, one folder each, added as they are finished |
 
 ## Development

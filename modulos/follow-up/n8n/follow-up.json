@@ -1,0 +1,327 @@
+{
+  "name": "Follow-up and forgotten leads (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Follow-up\nMessages on day 1, 3 and 7, stopping when the lead replies or changes status. Alerts the salesperson and the manager about forgotten leads.\n\nIt runs without credentials: the CRM, AI, sending and alerts are **demo Code nodes**. Press **Execute workflow** to try it. Activate it so it remembers what was already sent.",
+        "width": 660,
+        "height": 220
+      },
+      "id": "follow-up-note-1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "follow-up-schedule",
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "follow-up-manual",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. For a client, replace this node with the \"get leads\" node of their CRM.\n// The dates are relative to the first run, so there is always something to do.\nconst ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();\nconst base = { status: 'new', source: 'web_form', language: 'en', doNotContact: false, owner: 'Ana Torres', repliedAt: null, lastTeamActivityAt: null };\nconst store = $getWorkflowStaticData('global');\nstore.demoLeads = store.demoLeads ?? [\n  { ...base, id: 'lead_1', firstName: 'Laura', email: 'laura@example.test', service: 'Roof repair', enteredStatusAt: ago(25) },\n  { ...base, id: 'lead_2', firstName: 'Emma', email: 'emma@example.test', service: 'Gutter cleaning', enteredStatusAt: ago(5) },\n  { ...base, id: 'lead_3', firstName: 'Carlos', email: 'carlos@example.test', service: 'Techo nuevo', language: 'es', enteredStatusAt: ago(30), repliedAt: ago(6) },\n  { ...base, id: 'lead_4', firstName: 'Mark', email: 'mark@example.test', service: 'Siding', status: 'converted', enteredStatusAt: ago(30) },\n];\nreturn store.demoLeads.map((json) => ({ json }));\n"
+      },
+      "id": "follow-up-leads",
+      "name": "Get open leads (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Rules. Edit these values for your business.\nconst SEQUENCES = { new: [1, 3, 7], contacted: [2, 5] }; // days after the lead entered the status\nconst IDLE_HOURS = 4;\nconst ALERT_STATUSES = ['new', 'contacted', 'qualified'];\nconst MANAGER = 'Maria Gomez';\nconst ONLY_IN_BUSINESS_HOURS = true;\nconst TIME_ZONE = 'America/Chicago';\nconst MAX_DELAY_HOURS = 72;\n\nconst now = new Date();\nconst parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((part) => [part.type, part.value]));\nconst open = !['Sat', 'Sun'].includes(parts.weekday) && parts.hour >= '09' && parts.hour < '18';\n\nconst store = $getWorkflowStaticData('global'); // demo memory: kept only while the workflow is active\nstore.leads = store.leads ?? {};\nconst actions = [];\n\nfor (const { json: lead } of $input.all()) {\n  const state = store.leads[lead.id] ?? { status: lead.status, since: lead.enteredStatusAt, step: 0, alerted: null };\n  if (state.status !== lead.status) Object.assign(state, { status: lead.status, since: lead.enteredStatusAt, step: 0 });\n  store.leads[lead.id] = state;\n\n  const days = SEQUENCES[lead.status];\n  const replied = lead.repliedAt && lead.repliedAt >= state.since;\n  if (days && !replied && !lead.doNotContact) {\n    let index = -1;\n    const dueAt = (i) => Date.parse(state.since) + days[i] * 86400000;\n    for (let next = state.step; next < days.length && dueAt(next) <= now.getTime(); next++) index = next;\n    if (index >= 0 && now.getTime() - dueAt(index) > MAX_DELAY_HOURS * 3600000) state.step = index + 1;\n    else if (index >= 0 && ONLY_IN_BUSINESS_HOURS && !open) actions.push({ ...lead, action: 'wait', reason: 'outside business hours' });\n    else if (index >= 0) {\n      state.step = index + 1; // marked before sending, so it is never sent twice\n      actions.push({ ...lead, action: 'send', step: index + 1, steps: days.length });\n    }\n  }\n\n  if (ALERT_STATUSES.includes(lead.status) && !lead.doNotContact) {\n    const start = [lead.enteredStatusAt, lead.repliedAt, lead.lastTeamActivityAt].filter(Boolean).sort().at(-1);\n    const hours = Math.floor((now.getTime() - Date.parse(start)) / 3600000);\n    if (hours >= IDLE_HOURS && state.alerted !== start && (open || !ONLY_IN_BUSINESS_HOURS)) {\n      state.alerted = start;\n      const message = lead.repliedAt === start\n        ? lead.firstName + ' answered ' + hours + ' h ago and nobody has replied.'\n        : 'No activity on ' + lead.firstName + ' for ' + hours + ' h.';\n      actions.push({ ...lead, action: 'alert', message, to: [lead.owner, MANAGER] });\n    }\n  }\n}\nreturn actions.map((json) => ({ json }));\n"
+      },
+      "id": "follow-up-decide",
+      "name": "What is due?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "follow-up-send",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "send",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "follow-up-send",
+      "name": "Send a message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node and their model,\n// and keep these fixed texts as the fallback. Set AI_ENABLED to false to always use them.\nconst AI_ENABLED = true;\nconst COMPANY = 'Acme Roofing';\n\nreturn $input.all().map(({ json: lead }) => {\n  const es = lead.language === 'es';\n  const last = lead.step === lead.steps;\n  const hello = es ? 'Hola ' + lead.firstName : 'Hi ' + lead.firstName;\n  const text = last\n    ? (es ? 'Este es mi último mensaje sobre ' + lead.service + '. Si aún quieres ayuda, solo responde.' : 'This is my last message about ' + lead.service + '. If you still want help, just reply.')\n    : (es ? '¿Cómo vas con ' + lead.service + '? ¿Te ayuda una llamada esta semana?' : 'Just checking in about ' + lead.service + '. Would a quick call this week help?');\n  const optOut = es ? 'Responde BAJA si prefieres no recibir estos mensajes.' : 'Reply STOP if you prefer not to get these messages.';\n  const subject = last ? (es ? '¿Cerramos tu consulta?' : 'Should I close your request?') : (es ? 'Seguimos pendientes' : 'Following up');\n  return { json: { ...lead, writtenBy: AI_ENABLED ? 'ai' : 'template', subject, body: hello + ',\\n\\n' + text + '\\n\\n' + COMPANY + '\\n\\n' + optOut } };\n});\n"
+      },
+      "id": "follow-up-draft",
+      "name": "Write the message (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO send. Replace with a \"Send Email\" (SMTP), Gmail or \"WhatsApp Business Cloud\" node.\n// WhatsApp needs a template approved by Meta and the person's opt-in.\nreturn $input.all().map(({ json }) => ({ json: { ...json, sentAt: new Date().toISOString() } }));\n"
+      },
+      "id": "follow-up-email",
+      "name": "Send (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"add note\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { ...json, note: 'Follow-up ' + json.step + '/' + json.steps + ' sent by email to ' + json.email + '\\n\\n' + json.body } }));\n"
+      },
+      "id": "follow-up-log",
+      "name": "Log note (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "follow-up-alert",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "alert",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "follow-up-alert",
+      "name": "Alert the team?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO alert. Replace with a Slack, Teams or email node.\nreturn $input.all().map(({ json }) => ({ json: { ...json, alert: json.message + ' Salesperson: ' + json.owner + '.' } }));\n"
+      },
+      "id": "follow-up-notify",
+      "name": "Alert team (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "follow-up-wait",
+      "name": "Wait for the next run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get open leads (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Get open leads (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open leads (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "What is due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What is due?": {
+      "main": [
+        [
+          {
+            "node": "Send a message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message?": {
+      "main": [
+        [
+          {
+            "node": "Write the message (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert the team?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Send (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send (demo)": {
+      "main": [
+        [
+          {
+            "node": "Log note (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert the team?": {
+      "main": [
+        [
+          {
+            "node": "Alert team (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for the next run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
