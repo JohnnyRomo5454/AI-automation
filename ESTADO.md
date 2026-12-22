@@ -1,4 +1,4 @@
-estado: libre
+estado: en_progreso
 ultima_cola: ninguna
-siguiente: COLA-01
-actualizado: 2026-12-22T07:25Z
+actual: COLA-01
+inicio: 2026-12-22T07:49Z
