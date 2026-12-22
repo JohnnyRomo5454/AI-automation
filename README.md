@@ -31,6 +31,7 @@ npm run demo:payment-verification
 npm run demo:deal-to-invoice
 npm run demo:collections
 npm run demo:staff-hours
+npm run demo:ai-lead-agent
 ```
 
 ## Modules
@@ -46,7 +47,7 @@ npm run demo:staff-hours
 | 7 | [Deal to invoice](modulos/deal-to-invoice/README.md) | Won deal becomes a PDF invoice or contract | ✅ Ready |
 | 8 | [Collections](modulos/collections/README.md) | Reminders for overdue invoices | ✅ Ready |
 | 9 | [Staff hours](modulos/staff-hours/README.md) | Time tracking and pay calculation from plain messages | ✅ Ready |
-| 10 | AI lead agent | Agent that qualifies leads and writes notes in the CRM | 🔜 Planned |
+| 10 | [AI lead agent](modulos/ai-lead-agent/README.md) | Agent that qualifies leads and writes notes in the CRM, within limits | ✅ Ready |
 | 11 | WhatsApp AI bot | Answers, qualifies and books appointments | 🔜 Planned |
 | 12 | CRM cleanup | Duplicates, phones and missing fields | 🔜 Planned |
 | 13 | Cold reactivation | Personal messages to bring old leads back | 🔜 Planned |
@@ -80,6 +81,7 @@ flowchart LR
 |---|---|
 | `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM |
 | `src/core/ai` | `AiAdapter`, mock AI, token usage |
+| `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |
 | `modulos/` | The modules, one folder each, added as they are finished |

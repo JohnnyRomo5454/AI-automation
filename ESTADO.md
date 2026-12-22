@@ -1,4 +1,4 @@
-estado: en_progreso
-cola_actual: COLA-07
-ultima_cola: COLA-06
-iniciado: 2026-12-22T19:26Z
+estado: libre
+ultima_cola: COLA-07
+siguiente: COLA-08
+actualizado: 2026-12-22T19:44Z

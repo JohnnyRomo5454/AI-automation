@@ -21,7 +21,7 @@
 - [x] 9. Horas y pagos de personal
 
 ## Fase 3: Agentes de IA y datos
-- [ ] 10. Agente de IA que califica leads y escribe notas en el CRM
+- [x] 10. Agente de IA que califica leads y escribe notas en el CRM
 - [ ] 11. Bot de WhatsApp con IA que responde, califica y agenda
 - [ ] 12. Limpieza del CRM con IA (duplicados, teléfonos y campos)
 - [ ] 13. Reactivación de leads fríos con mensajes personalizados por IA
