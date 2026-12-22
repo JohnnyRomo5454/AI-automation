@@ -1,0 +1,15 @@
+{
+  "Id": "003000000000501AAA",
+  "FirstName": "Nora",
+  "LastName": "Diaz",
+  "Email": "Nora.Diaz@example.test",
+  "Phone": "(512) 555-0142",
+  "OwnerId": "005000000000002AAA",
+  "HasOptedOutOfEmail": true,
+  "AccountId": "001000000000601AAA",
+  "Account": {
+    "Name": "Diaz Homes"
+  },
+  "CreatedDate": "2026-01-02T09:00:00.000+0000",
+  "LastModifiedDate": "2026-01-02T09:00:00.000+0000"
+}

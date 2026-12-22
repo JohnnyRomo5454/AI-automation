@@ -66,6 +66,8 @@ interface CrmHttpOptions extends HttpOptions {
   headers?: Record<string, string>;
   /** For tokens that expire: the header of the current one, and how to drop it. */
   auth?: { header: () => Promise<Record<string, string>>; expired: () => void };
+  /** How long to wait after a 429 that does not say. */
+  rateLimitWaitMs?: number;
   limit: { max: number; windowMs: number };
 }
 
@@ -127,7 +129,7 @@ export class CrmHttp {
 
     const what = `${this.#options.provider} ${method} ${hidden(path)} answered ${response.status}: ${reason(text)}`;
     if (response.status === 400 || response.status === 409 || response.status === 422) throw new CrmValidationError(what);
-    const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
+    const retryAfterMs = parseRetryAfter(response.headers.get("retry-after")) ?? (response.status === 429 ? this.#options.rateLimitWaitMs : undefined);
     // A spent daily quota does not come back in a few seconds: give up at once.
     const daily = response.status === 429 && /DAILY/i.test(text);
     throw new HttpError(response.status, what, {
@@ -143,8 +145,10 @@ const hidden = (path: string): string => path.replace(/[^/]*(?:@|%40)[^/]*/g, "[
 function reason(body: string): string {
   let message = body;
   try {
-    const parsed = JSON.parse(body) as { message?: string | string[] };
-    if (parsed.message !== undefined) message = Array.isArray(parsed.message) ? parsed.message.join("; ") : parsed.message;
+    const parsed = JSON.parse(body) as { message?: string | string[] } | { errorCode?: string; message?: string }[];
+    // Salesforce answers a list of errors.
+    if (Array.isArray(parsed)) message = parsed.map((item) => `${item.errorCode ?? ""} ${item.message ?? ""}`.trim()).join("; ");
+    else if (parsed.message !== undefined) message = Array.isArray(parsed.message) ? parsed.message.join("; ") : parsed.message;
   } catch {
     // Not JSON: keep the text.
   }

@@ -1,5 +1,20 @@
+import { readFileSync } from "node:fs";
 import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
-import { GoHighLevelCrm, HubSpotCrm, MockCrm, PipedriveCrm, ZohoCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
+import {
+  AirtableCrm,
+  GoHighLevelCrm,
+  GoogleSheetsCrm,
+  HubSpotCrm,
+  MockCrm,
+  PipedriveCrm,
+  SalesforceCrm,
+  ZohoCrm,
+  type CrmAdapter,
+  type HostedCrmOptions,
+  type HttpOptions,
+  type MockCrmOptions,
+  type TablesConfig,
+} from "./crm/index.ts";
 
 export const CRM_PROVIDERS = [
   "mock",
@@ -32,6 +47,17 @@ function required(env: Env, variable: string): string {
   const value = env[variable]?.trim();
   if (!value) throw new Error(`Set ${variable} in your .env file (see .env.example)`);
   return value;
+}
+
+/** Renamed tables and columns of Airtable or Sheets, from the JSON file in CRM_TABLES_FILE. */
+function tables(env: Env): { tables?: TablesConfig } {
+  const file = env.CRM_TABLES_FILE?.trim();
+  if (!file) return {};
+  try {
+    return { tables: JSON.parse(readFileSync(file, "utf8")) as TablesConfig };
+  } catch (error) {
+    throw new Error(`Could not read CRM_TABLES_FILE "${file}": ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
 }
 
 /** Empty or missing means mock: nothing connects to a real account by accident. */
@@ -91,7 +117,34 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
       ...optional("currency", "ZOHO_CURRENCY"),
     });
   }
-  throw new Error(`CRM adapter "${provider}" is not implemented yet`);
+  if (provider === "salesforce") {
+    return new SalesforceCrm({
+      ...options.hosted,
+      instanceUrl: required(env, "SALESFORCE_INSTANCE_URL"),
+      clientId: required(env, "SALESFORCE_CLIENT_ID"),
+      clientSecret: required(env, "SALESFORCE_CLIENT_SECRET"),
+      ...optional("apiVersion", "SALESFORCE_API_VERSION"),
+      ...optional("currency", "SALESFORCE_CURRENCY"),
+      ...(env.SALESFORCE_MULTI_CURRENCY?.trim().toLowerCase() === "true" && { multiCurrency: true }),
+    });
+  }
+  if (provider === "airtable") {
+    return new AirtableCrm({
+      ...options.hosted,
+      accessToken: required(env, "AIRTABLE_ACCESS_TOKEN"),
+      baseId: required(env, "AIRTABLE_BASE_ID"),
+      ...tables(env),
+      ...optional("currency", "CRM_CURRENCY"),
+    });
+  }
+  return new GoogleSheetsCrm({
+    ...options.hosted,
+    clientEmail: required(env, "GOOGLE_SERVICE_ACCOUNT_EMAIL"),
+    privateKey: required(env, "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"),
+    spreadsheetId: required(env, "GOOGLE_SHEET_ID"),
+    ...tables(env),
+    ...optional("currency", "CRM_CURRENCY"),
+  });
 }
 
 /** Builds the adapter named in AI_PROVIDER. */

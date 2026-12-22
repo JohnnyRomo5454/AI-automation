@@ -1,0 +1,4 @@
+{
+  "contacts": { "name": "Clientes", "columns": { "firstName": "Nombre", "lastName": "Apellido", "phone": "Teléfono" } },
+  "deals": { "name": "Ventas", "columns": { "title": "Título", "amount": "Monto" } }
+}

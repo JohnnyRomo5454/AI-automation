@@ -1,0 +1,64 @@
+{
+  "Stages": [
+    [
+      "ID",
+      "Name",
+      "Order",
+      "Outcome"
+    ],
+    [
+      "s1",
+      "New",
+      "1",
+      "open"
+    ],
+    [
+      "s2",
+      "Quoted",
+      "2",
+      "open"
+    ],
+    [
+      "s3",
+      "Won",
+      "3",
+      "won"
+    ],
+    [
+      "s4",
+      "Lost",
+      "4",
+      "lost"
+    ]
+  ],
+  "Users": [
+    [
+      "ID",
+      "Name",
+      "Email",
+      "Role",
+      "Active"
+    ],
+    [
+      "u1",
+      "Ana Reyes",
+      "ana@acme.test",
+      "admin",
+      ""
+    ],
+    [
+      "u2",
+      "Ben Ortiz",
+      "ben@acme.test",
+      "",
+      ""
+    ],
+    [
+      "u3",
+      "Old Rep",
+      "old@acme.test",
+      "",
+      "no"
+    ]
+  ]
+}

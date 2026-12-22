@@ -1,0 +1,32 @@
+[
+  {
+    "Id": "005000000000001AAA",
+    "Name": "Ana Reyes",
+    "Email": "ana@acme.test",
+    "IsActive": true,
+    "UserType": "Standard",
+    "Profile": {
+      "Name": "System Administrator"
+    }
+  },
+  {
+    "Id": "005000000000002AAA",
+    "Name": "Ben Ortiz",
+    "Email": "ben@acme.test",
+    "IsActive": true,
+    "UserType": "Standard",
+    "Profile": {
+      "Name": "Standard User"
+    }
+  },
+  {
+    "Id": "005000000000003AAA",
+    "Name": "Old Rep",
+    "Email": "old@acme.test",
+    "IsActive": false,
+    "UserType": "Standard",
+    "Profile": {
+      "Name": "Standard User"
+    }
+  }
+]
