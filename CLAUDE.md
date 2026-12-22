@@ -9,19 +9,20 @@ Dueño: Johnny Romo. Este repo es su portafolio y su base de trabajo para vender
 - Las llaves reales se documentan en `.env.example` y en la sección Setup de cada módulo. Las pondrá Johnny cuando tenga un cliente.
 
 ## Forma de trabajo
-- **Una cola a la vez.** La cola activa está en `TAREAS.md`. La siguiente empieza solo cuando la anterior está al 100%.
+- Todas las colas ya están escritas en `tareas/COLA-01.md` … `tareas/COLA-26.md`. El índice está en `TAREAS.md`.
+- **Una cola a la vez y en orden.** La siguiente empieza solo cuando la anterior está al 100%.
 - `ESTADO.md` hace de candado:
   - Al empezar una cola, escribir `en_progreso` con la hora y hacer commit.
   - Al terminar, escribir `libre`.
-- **Antes de una cola nueva**, revisar críticamente la anterior en `REVISIONES/cola-N.md`. La revisión:
+- **Cada cola empieza revisando la anterior** como crítico exigente. La revisión:
   - Corre `npm run check` y las demos.
-  - Lee el código con ojo de cliente exigente.
-  - Da un veredicto: APROBADA o CORREGIR.
-  - Si es CORREGIR, la siguiente cola es de correcciones.
+  - Lee el código.
+  - Escribe `REVISIONES/cola-NN.md` con un veredicto: APROBADA o CORREGIR.
+  - Si es CORREGIR, **se corrige primero** y recién después se sigue.
 - **Al terminar una cola:**
   1. Escribir `REPORTE.md`: qué se hizo, qué falló y qué queda.
-  2. Marcar el avance en `PLAN.md`.
-  3. Escribir la siguiente cola en `TAREAS.md`.
+  2. Marcar la cola en `TAREAS.md` y el avance en `PLAN.md`.
+- Si una tarea no se puede hacer, se marca ⛔ BLOQUEADA con el motivo y se sigue con lo demás.
 - `npm run check` (typecheck, lint y tests) tiene que pasar antes de cerrar.
 - Commits pequeños y claros. Push a `main`.
 - Nunca romper un módulo aprobado. Si un cambio afecta a otros, avisarlo EN MAYÚSCULAS en `REPORTE.md`.

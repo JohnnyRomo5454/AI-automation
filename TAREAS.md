@@ -1,72 +1,34 @@
-# Cola activa: Cola 1 (Fase 0: Base)
+# Tareas
 
-Lee primero `CLAUDE.md`. No hay cola anterior, así que no hay revisión previa.
+Cada cola está en `tareas/COLA-XX.md` y se ejecuta **en orden, una a la vez**. Cada cola empieza revisando la anterior y corrigiéndola si hace falta.
 
-- [ ] **1. Proyecto base**
-  - `package.json` con `"type": "module"`.
-  - Scripts:
-    - `test` (vitest run)
-    - `typecheck` (tsc)
-    - `lint` (eslint)
-    - `check` (los tres anteriores)
-    - `demo` (tsx scripts/demo-core.ts)
-  - `tsconfig` estricto con `noUncheckedIndexedAccess`.
-  - `eslint.config.js` con typescript-eslint.
-  - `vitest.config.ts`, para tests en `tests/` y `modulos/`.
-  - `.gitignore` con node_modules y `.env`.
-  - `.env.example` con `CRM_PROVIDER=mock`, `AI_PROVIDER=mock` y las variables vacías de cada CRM e IA.
-  - `.github/workflows/ci.yml`, que corra `npm ci`, `npm run check` y `npm run demo`.
+| Cola | Fase | Qué hace | Esfuerzo | Estado |
+|---|---|---|---|---|
+| [01](tareas/COLA-01.md) | Fase 0 | Base del proyecto | Alto | ⬜ |
+| [02](tareas/COLA-02.md) | Fase 1 | Módulo 1: Captura de leads y calificación con IA | Alto | ⬜ |
+| [03](tareas/COLA-03.md) | Fase 1 | Módulo 2: Respuesta en menos de 1 minuto (email y WhatsApp) | Alto | ⬜ |
+| [04](tareas/COLA-04.md) | Fase 1 | Módulo 3: Seguimiento automático y alerta de lead olvidado | Alto | ⬜ |
+| [05](tareas/COLA-05.md) | Fase 1 | Módulo 4: Citas, recordatorios y no-show | Alto | ⬜ |
+| [06](tareas/COLA-06.md) | Fase 1 | Módulo 5: Reporte semanal al dueño, resumido por IA | Alto | ⬜ |
+| [07](tareas/COLA-07.md) | Fase 2 | Módulo 6: Verificación de pagos por transferencia | Alto | ⬜ |
+| [08](tareas/COLA-08.md) | Fase 2 | Módulo 7: Trato ganado → factura o contrato en PDF | Alto | ⬜ |
+| [09](tareas/COLA-09.md) | Fase 2 | Módulo 8: Cobranza de facturas vencidas | Alto | ⬜ |
+| [10](tareas/COLA-10.md) | Fase 2 | Módulo 9: Horas y pagos de personal | Alto | ⬜ |
+| [11](tareas/COLA-11.md) | Fase 3 | Módulo 10: Agente de IA que califica y escribe notas en el CRM | Alto | ⬜ |
+| [12](tareas/COLA-12.md) | Fase 3 | Módulo 11: Bot de WhatsApp con IA que responde, califica y agenda | Alto | ⬜ |
+| [13](tareas/COLA-13.md) | Fase 3 | Módulo 12: Limpieza del CRM con IA | Alto | ⬜ |
+| [14](tareas/COLA-14.md) | Fase 3 | Módulo 13: Reactivación de leads fríos | Alto | ⬜ |
+| [15](tareas/COLA-15.md) | Fase 3 | Módulo 14: Pedido de reseñas de Google y respuesta con IA | Alto | ⬜ |
+| [16](tareas/COLA-16.md) | Fase 3 | Módulo 15: Resumen de llamadas y correos en el CRM | Alto | ⬜ |
+| [17](tareas/COLA-17.md) | Fase 4 | Adaptador HubSpot | Alto | ⬜ |
+| [18](tareas/COLA-18.md) | Fase 4 | Adaptador GoHighLevel | Alto | ⬜ |
+| [19](tareas/COLA-19.md) | Fase 4 | Adaptadores Pipedrive y Zoho | Alto | ⬜ |
+| [20](tareas/COLA-20.md) | Fase 4 | Adaptadores Salesforce y Airtable/Sheets | Alto | ⬜ |
+| [21](tareas/COLA-21.md) | Fase 4 | Adaptadores de IA: Claude, OpenAI y Gemini | Alto | ⬜ |
+| [22](tareas/COLA-22.md) | Fase 5 | Formatos: n8n completo | Medio | ⬜ |
+| [23](tareas/COLA-23.md) | Fase 5 | Formatos: Make y GoHighLevel | Medio | ⬜ |
+| [24](tareas/COLA-24.md) | Fase 6 | Página del portafolio (GitHub Pages) | Alto | ⬜ |
+| [25](tareas/COLA-25.md) | Fase 6 | Material de venta para Upwork | Medio | ⬜ |
+| [26](tareas/COLA-26.md) | Fase 6 | Auditoría final y FINAL.md | Alto | ⬜ |
 
-- [ ] **2. core/crm**
-  - Modelo común: Contact, Lead (status y score hot/warm/cold), Stage, Deal, Note, Task, Appointment, User y CrmEvent.
-  - Interfaz `CrmAdapter`, con eventos `on(type | "*")`.
-  - Error `CrmNotFoundError`.
-  - `MockCrm` en memoria:
-    - Reloj inyectable para tests.
-    - Usuarios y etapas de demo.
-    - Normaliza email y teléfono.
-    - Devuelve copias de los datos.
-    - Emite eventos.
-    - Tiene `snapshot()`.
-  - Tests completos.
-
-- [ ] **3. core/ai**
-  - Interfaz `AiAdapter`:
-    - `classify` → etiqueta, confianza y motivo
-    - `extract` → campos
-    - `summarize`
-    - `draft` → en inglés o español
-    - `usage` → tokens, para medir el costo
-  - `MockAi` determinista, con reglas por palabras clave en inglés y español, y reglas personalizables.
-  - Tests.
-
-- [ ] **4. core/utils**
-  - Logger JSON con niveles, scopes y secretos ocultos.
-  - `retry` con backoff exponencial y jitter, más `isRetryableHttpError` (que reintente con 429, 5xx y errores de red).
-  - Cola simple en memoria con concurrencia.
-  - Alertas, con una interfaz y un canal mock.
-  - Tests.
-
-- [ ] **5. Demo del core y README principal**
-  - `scripts/demo-core.ts`: entran 3 leads inventados y para cada uno:
-    1. Se guarda en el MockCrm.
-    2. La IA mock lo califica.
-    3. Se asigna en round-robin.
-    4. Se agrega una nota con la calificación.
-    5. Se redacta una respuesta.
-  - Que se vea bonito en la terminal, con colores y un resumen con el uso de IA.
-  - `README.md` en inglés, titulado "AI Automation for CRM & Business Processes — by Johnny Romo". Incluye:
-    - Badge de CI
-    - Tabla del catálogo de los 15 módulos con su estado
-    - Diagrama de la arquitectura
-    - "Try it (no accounts, no keys)"
-    - Sección "Hire me" con `[UPWORK_LINK]`
-    - Una línea en español
-
-**Al cerrar:**
-1. `npm run check` y `npm run demo` tienen que funcionar.
-2. Escribe `REPORTE.md`.
-3. Marca la Fase 0 en `PLAN.md`.
-4. Escribe la **Cola 2** en este archivo: revisión de la Cola 1 y el **módulo 1: captura de leads** completo, según `CLAUDE.md`.
-5. En `ESTADO.md`, escribe `libre`.
-6. Push.
+Estado: ⬜ pendiente · 🔄 en progreso · ✅ hecha · ⛔ bloqueada
