@@ -1,0 +1,29 @@
+{
+  "id": 501,
+  "name": "Nora Diaz",
+  "first_name": "Nora",
+  "last_name": "Diaz",
+  "owner_id": 902,
+  "emails": [
+    {
+      "value": "Nora.Diaz@example.test",
+      "primary": true,
+      "label": "work"
+    },
+    {
+      "value": "nora.home@example.test",
+      "primary": false,
+      "label": "home"
+    }
+  ],
+  "phones": [
+    {
+      "value": "(512) 555-0142",
+      "primary": true,
+      "label": "mobile"
+    }
+  ],
+  "add_time": "2026-01-02T09:00:00Z",
+  "update_time": "2026-01-02T09:00:00Z",
+  "custom_fields": {}
+}

@@ -27,11 +27,18 @@ export const readCustomFields = (text: string | null | undefined, what: string):
 
 export const readLeadList = (text: string | null | undefined, what: string): Lead[] => fromJson(text, [] as Lead[], what);
 
+/** A JSON object kept in a text field. */
+export const readObject = <T extends object>(text: string | null | undefined, what: string): T => fromJson<object>(text, {}, what) as T;
+
 export const readTags = (text: string | null | undefined): string[] =>
   (text ?? "")
     .split(/[\n;,]/)
     .map((tag) => tag.trim())
     .filter(Boolean);
+
+/** Stage ids of CRMs where won and lost are a status of the deal, not a stage. */
+export const WON_STAGE = "status:won";
+export const LOST_STAGE = "status:lost";
 
 const MARK = /(?:^|\n)\[aa:(\{[^\n]*\})\]\s*$/;
 
@@ -61,4 +68,20 @@ export function asStored(raw: { email?: string; phone?: string }, read: { email?
 /** The properties that differ, to write only those. */
 export function changed(after: Record<string, string>, before: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(after).filter(([key, value]) => value !== (before[key] ?? "")));
+}
+
+/** Several CRMs keep note and task bodies as HTML. */
+export function toHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r?\n/g, "<br>");
+}
+
+const ENTITIES: Record<string, string> = { lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'", nbsp: " ", amp: "&" };
+
+export function fromHtml(html: string | null | undefined): string {
+  return (html ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li)>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(lt|gt|quot|#39|#x27|nbsp|amp);/g, (_, name: string) => ENTITIES[name]!)
+    .replace(/\n+$/, "");
 }

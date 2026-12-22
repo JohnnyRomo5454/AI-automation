@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 901,
+      "name": "Ana Reyes",
+      "email": "ana@acme.test",
+      "active_flag": true,
+      "is_admin": 1
+    },
+    {
+      "id": 902,
+      "name": "Ben Ortiz",
+      "email": "ben@acme.test",
+      "active_flag": true,
+      "is_admin": 0
+    },
+    {
+      "id": 903,
+      "name": "Old Rep",
+      "email": "old@acme.test",
+      "active_flag": false,
+      "is_admin": 0
+    }
+  ]
+}

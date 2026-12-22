@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 11,
+      "name": "New",
+      "order_nr": 1,
+      "pipeline_id": 1
+    },
+    {
+      "id": 12,
+      "name": "Quoted",
+      "order_nr": 2,
+      "pipeline_id": 1
+    },
+    {
+      "id": 21,
+      "name": "Intake",
+      "order_nr": 1,
+      "pipeline_id": 2
+    }
+  ],
+  "additional_data": {
+    "next_cursor": null
+  }
+}

@@ -32,8 +32,8 @@ import {
   type TaskPriority,
   type User,
 } from "../types.ts";
-import { asStored, readCustomFields, readLeadList, readMarks, toJson, withMarks } from "./fields.ts";
-import { HostedCrm, type HostedCrmOptions, type New } from "./hosted.ts";
+import { asStored, readCustomFields, readLeadList, readMarks, toJson, withMarks, LOST_STAGE, WON_STAGE } from "./fields.ts";
+import { ContactLeadsCrm, type HostedCrmOptions, type New } from "./hosted.ts";
 import { CrmHttp, type HttpOptions } from "./http.ts";
 
 export interface GoHighLevelOptions extends HostedCrmOptions, HttpOptions {
@@ -51,8 +51,8 @@ export interface GoHighLevelOptions extends HostedCrmOptions, HttpOptions {
 }
 
 /** Won and lost are a status of the opportunity, not a pipeline stage: they appear as two more stages. */
-export const GHL_WON_STAGE = "status:won";
-export const GHL_LOST_STAGE = "status:lost";
+export const GHL_WON_STAGE = WON_STAGE;
+export const GHL_LOST_STAGE = LOST_STAGE;
 
 /** Custom fields the location needs, by their field key. */
 export const GHL_FIELDS = [
@@ -160,7 +160,7 @@ const READ_STATUS: Record<string, AppointmentStatus> = {
 const CALENDAR = { Version: "2021-04-15" };
 const PAGE = 100;
 
-export class GoHighLevelCrm extends HostedCrm {
+export class GoHighLevelCrm extends ContactLeadsCrm {
   readonly provider = "gohighlevel";
 
   readonly #http: CrmHttp;

@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 2,
+      "name": "Old jobs",
+      "order_nr": 2,
+      "is_deleted": false
+    },
+    {
+      "id": 1,
+      "name": "Sales",
+      "order_nr": 1,
+      "is_deleted": false
+    }
+  ],
+  "additional_data": {
+    "next_cursor": null
+  }
+}

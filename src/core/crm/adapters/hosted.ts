@@ -1,5 +1,5 @@
 /**
- * Everything a real CRM adapter does the same way: validation, events, stage and user rules, and leads.
+ * Everything a real CRM adapter does the same way: validation, events, stage and user rules.
  * An adapter only reads and writes the records of its CRM.
  */
 import { isDeepStrictEqual } from "node:util";
@@ -83,10 +83,10 @@ export abstract class HostedCrm implements CrmAdapter {
   /** Writes what differs between both. */
   protected abstract saveContact(next: Contact, previous: Contact): Promise<Contact>;
   protected abstract queryContacts(filter: ContactFilter): Promise<Contact[]>;
-  /** Leads live in a field of their contact. */
-  protected abstract readLeads(contactId: string): Promise<Lead[]>;
-  protected abstract writeLeads(contactId: string, leads: Lead[]): Promise<void>;
-  protected abstract readAllLeads(): Promise<Lead[]>;
+  protected abstract insertLead(data: New<Lead>): Promise<Lead>;
+  protected abstract fetchLead(id: string): Promise<Lead>;
+  protected abstract saveLead(next: Lead, previous: Lead): Promise<Lead>;
+  protected abstract queryLeads(filter: LeadFilter): Promise<Lead[]>;
   protected abstract fetchStages(): Promise<Stage[]>;
   protected abstract fetchDeal(id: string): Promise<Deal>;
   protected abstract insertDeal(data: New<Deal>): Promise<Deal>;
@@ -159,58 +159,22 @@ export abstract class HostedCrm implements CrmAdapter {
 
   async createLead(input: CreateLead): Promise<Lead> {
     await this.#checkUser(input.ownerId);
-    const record = await this.locked(`leads:${input.contactId}`, async () => {
-      const leads = await this.readLeads(input.contactId);
-      const number = Math.max(0, ...leads.map((lead) => Number(LEAD_ID.exec(lead.id)?.[2] ?? 0))) + 1;
-      const at = this.now().toISOString();
-      const lead: Lead = { status: "new", customFields: {}, ...compact(input), id: `lead_${input.contactId}_${number}`, createdAt: at, updatedAt: at };
-      await this.writeLeads(input.contactId, [...leads, lead]);
-      return lead;
-    });
+    const record = await this.insertLead({ status: "new", customFields: {}, ...compact(input) });
     await this.#emit("lead.created", { record });
     return record;
   }
 
-  async getLead(id: string): Promise<Lead> {
-    const contactId = this.contactOfLead(id);
-    const lead = (await orMissing("lead", id, this.readLeads(contactId))).find((item) => item.id === id);
-    if (!lead) throw new CrmNotFoundError("lead", id);
-    return lead;
+  getLead(id: string): Promise<Lead> {
+    return this.fetchLead(id);
   }
 
   async updateLead(id: string, changes: UpdateLead): Promise<Lead> {
     await this.#checkUser(changes.ownerId);
-    const contactId = this.contactOfLead(id);
-    const result = await this.locked(`leads:${contactId}`, async () => {
-      const leads = await orMissing("lead", id, this.readLeads(contactId));
-      const previous = leads.find((item) => item.id === id);
-      if (!previous) throw new CrmNotFoundError("lead", id);
-      const next = mergeRecord(previous, changes);
-      if (isDeepStrictEqual(previous, next)) return { previous };
-      const record = { ...next, updatedAt: this.now().toISOString() };
-      await this.writeLeads(contactId, leads.map((item) => (item.id === id ? record : item)));
-      return { previous, record };
-    });
-    if (!result.record) return result.previous;
-    await this.#emit("lead.updated", { record: result.record, previous: result.previous });
-    return result.record;
+    return this.#update("lead", id, "lead.updated", () => this.fetchLead(id), (previous) => mergeRecord(previous, changes), (next, previous) => this.saveLead(next, previous));
   }
 
   async listLeads(filter: LeadFilter = {}): Promise<Lead[]> {
-    let leads: Lead[];
-    try {
-      leads = filter.contactId === undefined ? await this.readAllLeads() : await this.readLeads(filter.contactId);
-    } catch (error) {
-      if (filter.contactId === undefined || !(error instanceof CrmNotFoundError)) throw error;
-      leads = [];
-    }
-    return oldestFirst(leads.filter((lead) => sameAs(lead, filter)));
-  }
-
-  protected contactOfLead(id: string): string {
-    const contactId = LEAD_ID.exec(id)?.[1];
-    if (contactId === undefined) throw new CrmNotFoundError("lead", id);
-    return contactId;
+    return oldestFirst((await this.queryLeads(filter)).filter((lead) => sameAs(lead, filter)));
   }
 
   // --- Stages and deals
@@ -437,7 +401,7 @@ export abstract class HostedCrm implements CrmAdapter {
    * Read, change, write. One at a time per record; no write and no event when nothing changes.
    * Events go out after the lock, so a handler can update the same record.
    */
-  async #update<T extends Contact | Deal | Task | Appointment, E extends "contact.updated" | "deal.updated" | "task.updated" | "appointment.updated">(
+  async #update<T extends Contact | Lead | Deal | Task | Appointment, E extends "contact.updated" | "lead.updated" | "deal.updated" | "task.updated" | "appointment.updated">(
     kind: CrmEntity,
     id: string,
     event: E,
@@ -481,11 +445,64 @@ export abstract class HostedCrm implements CrmAdapter {
   }
 }
 
-const LEAD_ID = /^lead_(.+)_(\d+)$/;
-
 /** Every given field of the filter equals the one of the record. */
 function sameAs(record: object, filter: object): boolean {
   return Object.entries(filter).every(([key, value]) => value === undefined || isDeepStrictEqual((record as Record<string, unknown>)[key], value));
+}
+
+const LEAD_ID = /^lead_(.+)_(\d+)$/;
+
+/** For CRMs without a free lead record: the leads of a contact are kept in one of its fields. */
+export abstract class ContactLeadsCrm extends HostedCrm {
+  protected abstract readLeads(contactId: string): Promise<Lead[]>;
+  protected abstract writeLeads(contactId: string, leads: Lead[]): Promise<void>;
+  protected abstract readAllLeads(): Promise<Lead[]>;
+
+  protected insertLead(data: New<Lead>): Promise<Lead> {
+    return this.locked(`leads:${data.contactId}`, async () => {
+      const leads = await this.readLeads(data.contactId);
+      const number = Math.max(0, ...leads.map((lead) => Number(LEAD_ID.exec(lead.id)?.[2] ?? 0))) + 1;
+      const at = this.now().toISOString();
+      const lead: Lead = { ...data, id: `lead_${data.contactId}_${number}`, createdAt: at, updatedAt: at };
+      await this.writeLeads(data.contactId, [...leads, lead]);
+      return lead;
+    });
+  }
+
+  protected async fetchLead(id: string): Promise<Lead> {
+    const contactId = this.contactOfLead(id);
+    const lead = (await orMissing("lead", id, this.readLeads(contactId))).find((item) => item.id === id);
+    if (!lead) throw new CrmNotFoundError("lead", id);
+    return lead;
+  }
+
+  protected saveLead(next: Lead): Promise<Lead> {
+    return this.locked(`leads:${next.contactId}`, async () => {
+      const leads = await orMissing("lead", next.id, this.readLeads(next.contactId));
+      const record = { ...next, updatedAt: this.now().toISOString() };
+      await this.writeLeads(
+        next.contactId,
+        leads.map((item) => (item.id === next.id ? record : item)),
+      );
+      return record;
+    });
+  }
+
+  protected async queryLeads({ contactId }: LeadFilter): Promise<Lead[]> {
+    if (contactId === undefined) return this.readAllLeads();
+    try {
+      return await this.readLeads(contactId);
+    } catch (error) {
+      if (error instanceof CrmNotFoundError) return [];
+      throw error;
+    }
+  }
+
+  protected contactOfLead(id: string): string {
+    const contactId = LEAD_ID.exec(id)?.[1];
+    if (contactId === undefined) throw new CrmNotFoundError("lead", id);
+    return contactId;
+  }
 }
 
 /** A missing contact means the thing that lives in it is missing. */

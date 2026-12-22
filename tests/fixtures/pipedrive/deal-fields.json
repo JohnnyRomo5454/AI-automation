@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "data": [
+    {
+      "field_code": "name",
+      "field_name": "Name",
+      "field_type": "varchar",
+      "is_custom_field": false
+    },
+    {
+      "field_code": "3afebe9ddc52a3cdc3e0f308c8666d79a8533bfc",
+      "field_name": "aa_lead_id",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "afda344c7223685a4a475fa1d67c6ac39aab7fe8",
+      "field_name": "aa_custom_fields",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "3f7ffde8d32ec9667f2cc209f31a2e67257b4f0c",
+      "field_name": "aa_lead_data",
+      "field_type": "text",
+      "is_custom_field": true
+    }
+  ],
+  "additional_data": {
+    "next_cursor": null
+  }
+}

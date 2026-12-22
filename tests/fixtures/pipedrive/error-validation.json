@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": "Validation failed: value is not a number",
+  "error_info": "Please check developers.pipedrive.com",
+  "data": null,
+  "additional_data": null
+}

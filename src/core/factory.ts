@@ -1,5 +1,5 @@
 import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
-import { GoHighLevelCrm, HubSpotCrm, MockCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
+import { GoHighLevelCrm, HubSpotCrm, MockCrm, PipedriveCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
 
 export const CRM_PROVIDERS = [
   "mock",
@@ -69,6 +69,14 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
       ...optional("calendarId", "GOHIGHLEVEL_CALENDAR_ID"),
       ...optional("inboxContactId", "GOHIGHLEVEL_INBOX_CONTACT_ID"),
       ...optional("currency", "GOHIGHLEVEL_CURRENCY"),
+    });
+  }
+  if (provider === "pipedrive") {
+    return new PipedriveCrm({
+      ...options.hosted,
+      apiToken: required(env, "PIPEDRIVE_API_TOKEN"),
+      companyDomain: required(env, "PIPEDRIVE_COMPANY_DOMAIN"),
+      ...optional("pipelineId", "PIPEDRIVE_PIPELINE_ID"),
     });
   }
   throw new Error(`CRM adapter "${provider}" is not implemented yet`);

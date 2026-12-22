@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "data": [
+    {
+      "field_code": "name",
+      "field_name": "Name",
+      "field_type": "varchar",
+      "is_custom_field": false
+    },
+    {
+      "field_code": "9525bf6e96b59c299e31e1982c024338828f8450",
+      "field_name": "aa_company",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "340f0a02fcd9fa8a9fe738c6e0e03952115be1f8",
+      "field_name": "aa_language",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "3466033471d70e6b7d14d8ec7756003ed074a8c6",
+      "field_name": "aa_source",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "9c9c6f92259d30c56b3f3a477fc98b2b45521d88",
+      "field_name": "aa_do_not_contact",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "e81aef30ca61851303319142805b85f532f0247f",
+      "field_name": "aa_tags",
+      "field_type": "text",
+      "is_custom_field": true
+    },
+    {
+      "field_code": "fce550d08cd2a8c969f4d5cd512b86152f7ad4af",
+      "field_name": "aa_custom_fields",
+      "field_type": "text",
+      "is_custom_field": true
+    }
+  ],
+  "additional_data": {
+    "next_cursor": null
+  }
+}

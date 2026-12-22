@@ -28,8 +28,8 @@ import {
   type TaskPriority,
   type User,
 } from "../types.ts";
-import { asStored, changed, readCustomFields, readLeadList, readMarks, readTags, toJson, withMarks } from "./fields.ts";
-import { HostedCrm, type HostedCrmOptions, type New } from "./hosted.ts";
+import { asStored, changed, fromHtml, readCustomFields, readLeadList, readMarks, readTags, toHtml, toJson, withMarks } from "./fields.ts";
+import { ContactLeadsCrm, type HostedCrmOptions, type New } from "./hosted.ts";
 import { CrmHttp, RateLimiter, type HttpOptions, type Request } from "./http.ts";
 
 export interface HubSpotOptions extends HostedCrmOptions, HttpOptions {
@@ -84,7 +84,7 @@ const OUTCOME: Record<AppointmentStatus, string> = {
   cancelled: "CANCELED",
 };
 
-export class HubSpotCrm extends HostedCrm {
+export class HubSpotCrm extends ContactLeadsCrm {
   readonly provider = "hubspot";
 
   readonly #http: CrmHttp;
@@ -589,20 +589,4 @@ function appointmentProperties(item: New<Appointment>, written: string): Propert
     hubspot_owner_id: item.ownerId ?? "",
     hs_internal_meeting_notes: toHtml(withMarks(written, marks)),
   };
-}
-
-/** HubSpot keeps note and task bodies as HTML. */
-export function toHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r?\n/g, "<br>");
-}
-
-const ENTITIES: Record<string, string> = { lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'", nbsp: " ", amp: "&" };
-
-export function fromHtml(html: string | null | undefined): string {
-  return (html ?? "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(?:p|div|li)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(lt|gt|quot|#39|#x27|nbsp|amp);/g, (_, name: string) => ENTITIES[name]!)
-    .replace(/\n+$/, "");
 }

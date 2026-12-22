@@ -1,7 +1,8 @@
-import { createLogger, GoHighLevelCrm, HubSpotCrm, MockCrm } from "../../../src/core/index.ts";
+import { createLogger, GoHighLevelCrm, HubSpotCrm, MockCrm, PipedriveCrm } from "../../../src/core/index.ts";
 import { crmContract } from "./contract.ts";
 import { FakeGoHighLevel } from "./fake-gohighlevel.ts";
 import { FakeHubSpot } from "./fake-hubspot.ts";
+import { FakePipedrive } from "./fake-pipedrive.ts";
 import { fakeClock } from "./fake-server.ts";
 
 const logger = createLogger({ sink: () => undefined });
@@ -26,5 +27,12 @@ crmContract("gohighlevel", () => {
   const { now, advance } = clock();
   const server = new FakeGoHighLevel(now);
   const crm = new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", calendarId: "cal1", fetch: server.fetch, clock: fakeClock(), now, logger });
+  return { crm, advance, missing: "999999" };
+});
+
+crmContract("pipedrive", () => {
+  const { now, advance } = clock();
+  const server = new FakePipedrive(now);
+  const crm = new PipedriveCrm({ apiToken: "test-token", companyDomain: "acme", fetch: server.fetch, clock: fakeClock(), now, logger });
   return { crm, advance, missing: "999999" };
 });

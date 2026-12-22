@@ -7,10 +7,11 @@ afterEach(() => vi.unstubAllEnvs());
 const CRM_KEYS: Record<string, Record<string, string>> = {
   hubspot: { HUBSPOT_ACCESS_TOKEN: "test-token" },
   gohighlevel: { GOHIGHLEVEL_ACCESS_TOKEN: "test-token", GOHIGHLEVEL_LOCATION_ID: "loc1" },
+  pipedrive: { PIPEDRIVE_API_TOKEN: "test-token", PIPEDRIVE_COMPANY_DOMAIN: "acme" },
 };
 
 describe.each([
-  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER", providers: CRM_PROVIDERS, built: Object.keys(CRM_KEYS), missing: "pipedrive" },
+  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER", providers: CRM_PROVIDERS, built: Object.keys(CRM_KEYS), missing: "zoho" },
   { name: "createAi", create: createAi, variable: "AI_PROVIDER", providers: AI_PROVIDERS, built: [] as string[], missing: "claude" },
 ])("$name", ({ create, variable, providers, built, missing }) => {
   it.each([undefined, "", "mock", " MOCK "])("gives the mock for %j", (value) => {
