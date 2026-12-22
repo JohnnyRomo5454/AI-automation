@@ -27,6 +27,14 @@ Dueño: Johnny Romo. Este repo es su portafolio y su base de trabajo para vender
 - Commits pequeños y claros. Push a `main`.
 - Nunca romper un módulo aprobado. Si un cambio afecta a otros, avisarlo EN MAYÚSCULAS en `REPORTE.md`.
 
+## Ahorro de tokens
+- No releer todo el repo. Leer solo lo que la cola necesita: `CLAUDE.md`, la cola, el `REPORTE.md` anterior y los archivos que se van a tocar.
+- Para revisar la cola anterior, usar `git log` y `git diff` de sus commits, no abrir archivo por archivo.
+- No pegar salidas largas. Usar `| tail -30` en tests y logs, y mostrar solo los errores.
+- `npm ci` solo si cambió `package.json` o no existe `node_modules`.
+- Reusar el código de `src/core` y de los módulos ya hechos. No reescribir lo que ya funciona.
+- Los README y la documentación, directos: sin relleno ni repeticiones.
+
 ## Stack
 - Node.js 20+ con TypeScript estricto (ESM), Vitest para tests y ESLint para lint.
 - `tsx` para las demos.

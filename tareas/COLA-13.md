@@ -1,5 +1,5 @@
 # Cola 13: Módulo 12: Limpieza del CRM con IA
-**Fase 3** · Modelo: Opus 5.6 · Esfuerzo: Alto
+**Fase 3** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -8,8 +8,8 @@ Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos invent
 - Pon `ESTADO.md` en `en_progreso` (cola 13 y la hora), haz commit y push.
 
 Antes de empezar, revisa la **Cola 12** como crítico exigente:
-1. Corre `npm ci`, `npm run check` y las demos que existan.
-2. Lee el código y los README de lo hecho en la Cola 12.
+1. Corre `npm run check` y solo las demos de la Cola 12 (`npm ci` solo si cambió package.json).
+2. Lee **solo lo que cambió** en la Cola 12 (`git log` y `git diff` de sus commits) y su `REPORTE.md`. No releas todo el repo.
 3. Escribe `REVISIONES/cola-12.md` con el veredicto APROBADA o CORREGIR, los problemas por gravedad y qué falta para venderlo.
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
