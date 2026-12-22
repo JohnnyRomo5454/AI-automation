@@ -13,7 +13,7 @@ Prompt de cada cola: `Lee CLAUDE.md y ejecuta tareas/COLA-XX.md completa, al pie
 | [05](tareas/COLA-05.md) | Fase 2 | Verificación de pagos + factura/contrato en PDF | Sonnet 5.6 | Alto | ✅ |
 | [06](tareas/COLA-06.md) | Fase 2 | Cobranza + horas de personal | Sonnet 5.6 | Alto | ✅ |
 | [07](tareas/COLA-07.md) | Fase 3 | Agente de IA en el CRM | Opus 5.6 | Alto | ✅ |
-| [08](tareas/COLA-08.md) | Fase 3 | Bot de WhatsApp con IA | Opus 5.6 | Alto | ⬜ |
+| [08](tareas/COLA-08.md) | Fase 3 | Bot de WhatsApp con IA | Opus 5.6 | Alto | 🔄 |
 | [09](tareas/COLA-09.md) | Fase 3 | Limpieza del CRM + reactivación de leads fríos | Sonnet 5.6 | Medio | ⬜ |
 | [10](tareas/COLA-10.md) | Fase 3 | Reseñas de Google + resúmenes de llamadas y correos | Sonnet 5.6 | Medio | ⬜ |
 | [11](tareas/COLA-11.md) | Fase 4 | Adaptadores HubSpot + GoHighLevel | Sonnet 5.6 | Alto | ⬜ |
