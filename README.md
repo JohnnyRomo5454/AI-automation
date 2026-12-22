@@ -1,0 +1,83 @@
+# AI Automation for CRM & Business Processes — by Johnny Romo
+
+[![CI](https://github.com/JohnnyRomo5454/AI-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnnyRomo5454/AI-automation/actions/workflows/ci.yml)
+
+Automation modules that capture leads, answer them, follow up, collect payments and keep the CRM clean. Each one works with any supported CRM and AI model, and ships with tests and a demo you can run in one command.
+
+> 🇪🇸 Automatizaciones con IA para CRM y procesos de empresas. Todo se puede probar sin cuentas ni llaves.
+
+## Try it (no accounts, no keys)
+
+You need Node.js 20.19 or newer.
+
+```bash
+git clone https://github.com/JohnnyRomo5454/AI-automation.git
+cd AI-automation
+npm ci
+npm run demo
+```
+
+Three invented leads come in. The demo saves them, scores them with AI, assigns them round-robin, adds a note and drafts a reply in the lead's language. It uses an in-memory CRM and a rule-based AI, so nothing leaves your computer.
+
+## Modules
+
+| # | Module | What it does | Status |
+|---|---|---|---|
+| 1 | Lead capture | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | 🔜 Planned |
+| 2 | Instant reply | Email or WhatsApp answer in under a minute, drafted by AI | 🔜 Planned |
+| 3 | Follow-up | Automatic sequences and alerts for forgotten leads | 🔜 Planned |
+| 4 | Appointments | Cal.com and Calendly bookings, reminders and no-shows | 🔜 Planned |
+| 5 | Weekly report | Sales numbers for the owner, summarized by AI | 🔜 Planned |
+| 6 | Payment verification | AI reads transfer receipts, fixed rules decide | 🔜 Planned |
+| 7 | Deal to invoice | Won deal becomes a PDF invoice or contract | 🔜 Planned |
+| 8 | Collections | Reminders for overdue invoices | 🔜 Planned |
+| 9 | Staff hours | Time tracking and pay calculation from plain messages | 🔜 Planned |
+| 10 | AI lead agent | Agent that qualifies leads and writes notes in the CRM | 🔜 Planned |
+| 11 | WhatsApp AI bot | Answers, qualifies and books appointments | 🔜 Planned |
+| 12 | CRM cleanup | Duplicates, phones and missing fields | 🔜 Planned |
+| 13 | Cold reactivation | Personal messages to bring old leads back | 🔜 Planned |
+| 14 | Google reviews | Review requests and AI-drafted answers | 🔜 Planned |
+| 15 | Conversation summaries | Calls and emails summarized into notes and tasks | 🔜 Planned |
+
+✅ Ready: tests, demo and docs · 🔜 Planned
+
+The core that all modules share (CRM model, AI interface, retries, queue, alerts and logs) is ready and is what `npm run demo` shows.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Sources["Forms · Ads · Calendars · WhatsApp"] --> Modules["Modules<br/>(business rules)"]
+  Modules --> Crm["CrmAdapter"]
+  Modules --> Ai["AiAdapter"]
+  Modules --> Utils["Retry · Queue · Alerts · Logs"]
+  Crm --> MockCrm["Mock CRM ✅"]
+  Crm -.-> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets 🔜"]
+  Ai --> MockAi["Mock AI ✅"]
+  Ai -.-> RealAi["Claude · OpenAI · Gemini 🔜"]
+```
+
+- **Any CRM, any AI.** Modules only know the two interfaces. Changing provider is one line in `.env`.
+- **AI suggests, rules decide.** Every AI step can be turned off. AI never decides about money, or messages a customer, without a written rule.
+- **Built for bad days.** Retries with backoff, isolated failures, and logs that hide secrets.
+
+| Path | Content |
+|---|---|
+| `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM |
+| `src/core/ai` | `AiAdapter`, mock AI, token usage |
+| `src/core/utils` | Logger, retry, queue, alerts |
+| `modulos/` | The modules, one folder each, added as they are finished |
+
+## Development
+
+```bash
+npm run check
+```
+
+It runs the type check, the linter and all the tests. For a real client, copy `.env.example` to `.env` and fill in the keys of the provider you use.
+
+## Hire me
+
+I adapt these modules to your CRM and your process, and build new ones.
+
+**Contact me on Upwork:** [UPWORK_LINK]
