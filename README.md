@@ -34,6 +34,7 @@ npm run demo:staff-hours
 npm run demo:ai-lead-agent
 npm run demo:whatsapp-ai-bot
 npm run demo:crm-cleanup
+npm run demo:cold-reactivation
 ```
 
 ## Modules
@@ -52,7 +53,7 @@ npm run demo:crm-cleanup
 | 10 | [AI lead agent](modulos/ai-lead-agent/README.md) | Agent that qualifies leads and writes notes in the CRM, within limits | ✅ Ready |
 | 11 | [WhatsApp AI bot](modulos/whatsapp-ai-bot/README.md) | Answers from your FAQ, qualifies, books, and knows when to call a person | ✅ Ready |
 | 12 | [CRM cleanup](modulos/crm-cleanup/README.md) | Duplicates, phones and missing fields, with a dry run | ✅ Ready |
-| 13 | Cold reactivation | Personal messages to bring old leads back | 🔜 Planned |
+| 13 | [Cold reactivation](modulos/cold-reactivation/README.md) | Personal messages to bring old leads back, with a daily limit | ✅ Ready |
 | 14 | Google reviews | Review requests and AI-drafted answers | 🔜 Planned |
 | 15 | Conversation summaries | Calls and emails summarized into notes and tasks | 🔜 Planned |
 

@@ -1,37 +1,29 @@
-# Reporte: Cola 08 (bot de WhatsApp con IA)
+# Reporte: Cola 09 (limpieza del CRM + reactivación de leads fríos)
 
-Estado: **terminada**. Revisión de la Cola 07: **CORREGIR**, ya corregida (`REVISIONES/cola-07.md`).
+Estado: **terminada**. Revisión de la Cola 08: **CORREGIR**, ya corregida (`REVISIONES/cola-08.md`).
 
 ## Qué se hizo
-- **Corrección de la Cola 07:** el agente no contaba las respuestas del cliente, recibía emails y teléfonos escritos dentro de los mensajes, podía pasarse del límite de tokens, dejaba una tarea de revisión abierta de más y su auditoría era lenta.
-- **Módulo `modulos/whatsapp-ai-bot/`:** conversación por estados (saludo, necesidad, preguntas, horarios, confirmación), cambios y cancelaciones, FAQ configurable, paso a una persona y aviso de clientes que dejan de responder. En español e inglés.
-- **Usa los módulos `lead-capture` y `appointments`** por sus funciones públicas, sin copiar código.
-- **La IA solo elige de una lista cerrada:** nunca escribe al cliente. Con la IA apagada o caída sigue funcionando con frases fijas.
-- **Webhook de WhatsApp Cloud API:** lectura del mensaje y verificación de la firma, según la documentación de Meta.
-- **Demo** `demo:whatsapp-ai-bot`, también en el CI. Flujo de n8n y READMEs en inglés y español.
+- **Corrección de la Cola 08:** una reserva nueva podía anunciarse como "Cambiada" si antes se había empezado a mover una cita que luego se canceló.
+- **Módulo `modulos/crm-cleanup/`:** duplicados por email, teléfono y nombre parecido; teléfonos en E.164, emails y mayúsculas; sugerencias de empresa, apellido e idioma; dry-run por defecto y aplicación solo con confirmación.
+- **Módulo `modulos/cold-reactivation/`:** elige leads sin actividad, excluye a quien no quiere mensajes, redacta según la objeción anterior, envía en tandas con límite diario, avisa al vendedor cuando responden y mide la tasa de respuesta.
+- Demos `demo:crm-cleanup` y `demo:cold-reactivation` (también en el CI), flujos de n8n y READMEs en inglés y español.
 
 ## Pruebas
-- `npm run check` en verde en Node 22 y 20: 787 tests. Corren las 12 demos.
-- El flujo se importó y ejecutó en un n8n 2.50 real, a mano y por webhook.
+- `npm run check` en verde (Node 22): 833 tests. Corren todas las demos.
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- La IA es falsa: la demo prueba la mecánica y los límites, no qué tan bien entiende un modelo real. Eso se ve en la Cola 13.
-- `[VERIFICAR]` con una cuenta real: el formato de las respuestas con botones y de los textos de las fotos, y si los celulares de México llegan como `521…`.
-- Los horarios libres solo ven las citas del CRM, no las de Google Calendar.
-- Contesta cada mensaje por separado: tres mensajes cortos seguidos reciben tres respuestas.
-- Falta un canal real de WhatsApp (`MessageChannel`), igual que en los otros módulos.
-- El flujo de n8n es una versión reducida (lo dice el README). Su webhook debe protegerse antes de usarse.
+- Los dos flujos de n8n **no se importaron en un n8n real**: sus nodos de código se prueban con tests. `[VERIFICAR]` los nombres de nodos. Son versiones reducidas (lo dice cada README).
+- La IA es falsa: qué tan bien lee un modelo real las notas se ve en la Cola 13.
+- "Unir" duplicados no borra ni mueve tratos (la interfaz del CRM no lo permite): completa el principal, marca los otros y deja una tarea.
+- Falta un canal real de email y WhatsApp, igual que en los otros módulos.
 - Un proceso a la vez.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CITAS: `BookingProvider` ACEPTA `whatsapp_bot`** Y HAY UNA FUNCIÓN NUEVA, `bookingOf(appointment)`, QUE DICE DE QUÉ RESERVA VIENE UNA CITA.
-- **RESPUESTA INMEDIATA: SI SE USA JUNTO CON EL BOT, PONER SUS ORÍGENES EN `rules.sources` SIN `whatsapp`,** O EL CLIENTE RECIBE DOS RESPUESTAS.
-- **CAPTURA DE LEADS: CON EL BOT CONVIENE `hotLead.createTask: false`,** PORQUE EL BOT YA RESPONDE.
-- **CAMBIO EN EL CORE DE IA: `classify` ACEPTA `examples`** (FRASES TÍPICAS DE CADA ETIQUETA). LOS ADAPTADORES REALES (COLA 13) DEBEN PASARLAS AL MODELO.
-- **CORE:** `yesOrNo` (ANTES EN HORAS) Y `withoutContactData` (ANTES EN EL AGENTE) AHORA ESTÁN EN `src/core/messaging`. "ME" YA NO HACE QUE UN TEXTO EN INGLÉS PAREZCA ESPAÑOL.
-- **NO SE USÓ `runAgent`:** EL BOT NO NECESITA UN AGENTE CON HERRAMIENTAS, SOLO CLASIFICAR. NO SE ESCRIBIÓ OTRO BUCLE.
-- **AGENTE DE IA:** `read_notes` MARCA LAS RESPUESTAS DEL CLIENTE COMO `customer`.
-- **CAMPO RESERVADO:** `whatsapp_bot` (lead).
+- **CAMPO RESERVADO DE CONTACTO: `merged_into`, Y ETIQUETA `duplicate`.** UN FORMULARIO CON EL EMAIL VIEJO DE UN DUPLICADO PUEDE CAER TODAVÍA EN ÉL HASTA QUE SE BORRE EN EL CRM.
+- **CAMPOS RESERVADOS DE LEAD: `reactivation_*`.**
+- **SEGUIMIENTO: AHORA EXPORTA `stateFields` Y `readState`.** LA REACTIVACIÓN LOS USA PARA QUE UN LEAD QUE RESPONDIÓ NO RECIBA LA SECUENCIA.
+- **CORE DE IA: HAY UNA PLANTILLA MOCK NUEVA, `reactivation`.** LOS ADAPTADORES REALES (COLA 13) DEBEN CUBRIR ESE PROPÓSITO.
+- **BOT DE WHATSAPP: SE CORRIGIÓ EL AVISO DE "CAMBIADA"** DESCRITO ARRIBA.

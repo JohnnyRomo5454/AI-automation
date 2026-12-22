@@ -68,6 +68,16 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|y gracias por escribir}},\n\nRecibimos tu mensaje sobre {{service|tu proyecto}}. Ahora estamos fuera de horario; {{agent|nuestro equipo}} te responderá en cuanto abramos{{#opensAt}} ({{opensAt}}){{/opensAt}}.\n\n{{company}}",
     },
   },
+  reactivation: {
+    en: {
+      subject: "Still thinking about {{service|your project}}?",
+      body: "Hi {{firstName|there}},\n\nA while ago you asked us about {{service|your project}}.{{#angle}} {{angle}}{{/angle}} If it is still on your list, reply and we will pick it up from there.\n\n{{agent|The team}} at {{company}}",
+    },
+    es: {
+      subject: "¿Sigues pensando en {{service|tu proyecto}}?",
+      body: "Hola {{firstName|de nuevo}},\n\nHace un tiempo nos preguntaste por {{service|tu proyecto}}.{{#angle}} {{angle}}{{/angle}} Si sigue pendiente, responde y lo retomamos desde ahí.\n\n{{agent|El equipo}} de {{company}}",
+    },
+  },
   invoice_email: {
     en: {
       subject: "Invoice {{number}} from {{company}}",

@@ -1,0 +1,265 @@
+{
+  "name": "Cold reactivation (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Cold reactivation\nEvery weekday: one personal message to leads without activity for 60 days, with a daily limit. Who asked not to be contacted is left out.\n\nIt runs without credentials: CRM, AI and email are demo Code nodes.\n\n**Before real use:** check you have permission to write to these people.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "reactivation-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 10 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "reactivation-2",
+      "name": "Every weekday at 10:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "reactivation-3",
+      "name": "Run sample data",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Invented leads for the \"Run sample data\" button. DEMO CRM: replace with the \"get leads\" node of the client's CRM.\n// idle = days without activity.\nconst lead = (id, firstName, email, language, service, idle, note, doNotContact) =>\n  ({ json: { id, firstName, email, language, service, idle, note, doNotContact } });\nreturn [\n  lead('l1', 'Laura', 'laura@example.test', 'en', 'a roof replacement', 120, 'Said it was too expensive.', false),\n  lead('l2', 'Carlos', 'carlos@example.test', 'es', 'la reparación de goteras', 95, 'Quiere esperar.', false),\n  lead('l3', 'Olivia', 'olivia@example.test', 'en', 'solar panels', 200, '', true),\n  lead('l4', 'Peter', 'peter@example.test', 'en', 'a skylight', 20, '', false),\n];\n"
+      },
+      "id": "reactivation-4",
+      "name": "Leads (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Change the rules here. One message per lead, ever; at most DAILY_LIMIT a day.\nconst INACTIVE_DAYS = 60;\nconst DAILY_LIMIT = 30;\n// DEMO CRM. For a client, keep what was sent on the lead in their CRM.\nconst store = $getWorkflowStaticData('global');\nconst today = new Date().toISOString().slice(0, 10);\nconst sent = store.sent || {};\nlet left = DAILY_LIMIT - Object.values(sent).filter((day) => day === today).length;\nconst chosen = [];\nfor (const { json } of $input.all()) {\n  if (left <= 0) break;\n  if (json.doNotContact || json.idle < INACTIVE_DAYS || sent[json.id] || !json.email) continue;\n  sent[json.id] = today;\n  left -= 1;\n  chosen.push({ json });\n}\nstore.sent = { ...sent };\nreturn chosen;\n"
+      },
+      "id": "reactivation-5",
+      "name": "Choose cold leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with a \"Basic LLM Chain\" node that returns subject and body.\n// Keep the next node: it discards a bad draft. The note is only read, never quoted.\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  const price = /expensive|price|caro|precio/i.test(json.note);\n  const angle = price ? (es ? ' Si la duda era el costo, podemos revisar las opciones.' : ' If the cost was the question, we can go over options.') : '';\n  return { json: { ...json,\n    subject: (es ? '¿Sigues pensando en ' : 'Still thinking about ') + json.service + '?',\n    body: (es ? 'Hola ' : 'Hi ') + json.firstName + ',\\n\\n' + (es ? 'Hace un tiempo nos preguntaste por ' : 'A while ago you asked us about ') + json.service + '.' + angle } };\n});\n"
+      },
+      "id": "reactivation-6",
+      "name": "Write the message (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A draft must not offer money, promise or add links. APPROVED = 'no' keeps everything as a task to review.\nconst BAD = /[$€£]\\s?\\d|\\d\\s?%|discount|descuento|gratis|free|guarantee|garantiz|https?:|www\\./i;\nconst APPROVED = 'yes';\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  let body = json.body;\n  if (BAD.test(body)) body = (es ? 'Hola, ¿sigues interesado en ' : 'Hi, are you still interested in ') + json.service + '?';\n  body += '\\n\\n' + (es ? 'Responde BAJA si prefieres no recibir estos mensajes.' : 'Reply STOP if you prefer not to get these messages.');\n  return { json: { ...json, body, approved: APPROVED } };\n});\n"
+      },
+      "id": "reactivation-7",
+      "name": "Check the draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reactivation-if",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "reactivation-8",
+      "name": "Send now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO email. Replace with a Gmail, Outlook or SMTP node.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, to: json.email, subject: json.subject, body: json.body, sent: true } }));\n"
+      },
+      "id": "reactivation-9",
+      "name": "Send the email (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create task\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, sent: false, task: 'Review the message to ' + json.firstName } }));\n"
+      },
+      "id": "reactivation-10",
+      "name": "Task to review (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday at 10:30": {
+      "main": [
+        [
+          {
+            "node": "Leads (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample data": {
+      "main": [
+        [
+          {
+            "node": "Leads (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Choose cold leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose cold leads": {
+      "main": [
+        [
+          {
+            "node": "Write the message (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Check the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the draft": {
+      "main": [
+        [
+          {
+            "node": "Send now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send now?": {
+      "main": [
+        [
+          {
+            "node": "Send the email (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Task to review (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
