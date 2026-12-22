@@ -10,6 +10,12 @@ Dueño: Johnny Romo. Este repo es su portafolio y su base de trabajo para vender
 
 ## Forma de trabajo
 - Todas las colas ya están escritas en `tareas/COLA-01.md` … `tareas/COLA-15.md`. El índice está en `TAREAS.md`.
+- **Ramas (obligatorio al empezar cada sesión):** cada sesión sube a su propia rama `claude/*`. Para continuar donde quedó la anterior, antes de tocar nada:
+  1. `git fetch origin`
+  2. Busca la rama más reciente: `git for-each-ref --sort=-committerdate refs/remotes/origin/ --format='%(refname:short)' | head -3`.
+  3. Si esa rama (sea `main` o `claude/*`) tiene commits que tu rama no tiene, únela a la tuya con `git merge`.
+  4. Lee `ESTADO.md` y `TAREAS.md` **después** de unir.
+  - Johnny o su asistente juntan todo en `main` de vez en cuando. No borres ramas.
 - **Una cola a la vez y en orden.** La siguiente empieza solo cuando la anterior está al 100%.
 - `ESTADO.md` hace de candado:
   - Al empezar una cola, escribir `en_progreso` con la hora y hacer commit.
