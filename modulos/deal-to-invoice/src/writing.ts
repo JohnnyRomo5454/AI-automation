@@ -5,6 +5,7 @@
 import {
   draftProblem,
   fillTemplate,
+  hasUnknownNumber,
   withTimeout,
   DEFAULT_TEMPLATES,
   type AiAdapter,
@@ -84,15 +85,12 @@ export interface Email extends Draft {
   writtenBy: "ai" | "template";
 }
 
-const digits = (value: string): string[] => (value.match(/\d+(?:[.,]\d+)*/g) ?? []).map((item) => item.replaceAll(",", ""));
-
 /** The number and the total must be there, and nothing that was not agreed. */
 export function emailProblem(draft: Draft, facts: EmailFacts): string | undefined {
   const all = `${draft.subject ?? ""}\n${draft.body}`;
   if (!all.includes(facts.number)) return "it does not say the document number";
   if (!draft.body.includes(facts.total)) return "it does not say the total";
-  const known = new Set(Object.values(facts).flatMap((value) => digits(String(value))));
-  if (digits(all).some((value) => !known.has(value))) return "it has a number that is not in the document";
+  if (hasUnknownNumber(all, Object.values(facts) as string[])) return "it has a number that is not in the document";
   return draftProblem(draft.body, [facts.total, facts.company]);
 }
 

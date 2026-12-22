@@ -52,6 +52,12 @@ function localTime(date: Date, timezone: string): { day: number; date: string; t
   };
 }
 
+/** The calendar day there: "2026-01-12". */
+export const localDate = (date: Date, timezone: string): string => localTime(date, timezone).date;
+
+/** Whole days from one "YYYY-MM-DD" to another. */
+export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
 export function isWithinBusinessHours(date: Date, hours: BusinessHours): boolean {
   const local = localTime(date, hours.timezone);
   return (

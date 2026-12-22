@@ -1,7 +1,7 @@
 /** Everything written on the invoice or contract, as plain strings: the PDF only places them. */
-import type { Language } from "../../../src/core/index.ts";
+import { formatMoney, type Language } from "../../../src/core/index.ts";
 import type { InvoiceConfig } from "./config.ts";
-import { formatMoney, type Totals } from "./money.ts";
+import type { Totals } from "./money.ts";
 
 export type DocumentType = "invoice" | "contract";
 

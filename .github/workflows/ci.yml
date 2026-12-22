@@ -31,3 +31,4 @@ jobs:
       - run: npm run demo:weekly-report
       - run: npm run demo:payment-verification
       - run: npm run demo:deal-to-invoice
+      - run: npm run demo:collections

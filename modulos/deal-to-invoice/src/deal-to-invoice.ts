@@ -4,6 +4,7 @@ import {
   addressFor,
   createLogger,
   detectLanguage,
+  formatMoney,
   INVOICE_FIELDS,
   MemoryQueue,
   PAYMENT_FIELDS,
@@ -21,7 +22,7 @@ import {
 } from "../../../src/core/index.ts";
 import { parseConfig, type InvoiceConfig } from "./config.ts";
 import { buildDocument, formatDay, type DocumentModel, type DocumentType } from "./document.ts";
-import { computeTotals, formatMoney, type Totals } from "./money.ts";
+import { computeTotals, type Totals } from "./money.ts";
 import { renderPdf } from "./pdf.ts";
 import { writeEmail, writeScope, type Email } from "./writing.ts";
 

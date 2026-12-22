@@ -30,6 +30,14 @@ export function safeName(value: string | undefined): string | undefined {
 
 export const MAX_MESSAGE_LENGTH = 1200;
 
+const numbersIn = (value: string): string[] => (value.match(/\d+(?:[.,]\d+)*/g) ?? []).map((item) => item.replaceAll(",", ""));
+
+/** True when the text has a number that none of the facts has: a made-up amount, date or deadline. */
+export function hasUnknownNumber(text: string, facts: readonly (string | number | undefined)[]): boolean {
+  const known = new Set(facts.flatMap((value) => numbersIn(String(value ?? ""))));
+  return numbersIn(text).some((value) => !known.has(value));
+}
+
 /** Why an AI draft must not be sent without a person reading it. Undefined when it can be sent. */
 export function draftProblem(body: string, allowed: readonly string[] = []): string | undefined {
   if (body.trim() === "") return "is empty";

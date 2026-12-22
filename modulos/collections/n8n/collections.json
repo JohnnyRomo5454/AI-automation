@@ -1,0 +1,265 @@
+{
+  "name": "Collections (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Collections\nEvery morning: reminders before the due date, on it, +7 and +15 days. Paid invoices stop.\n\nIt runs without credentials: the CRM, AI and email nodes are demo Code nodes. Replace them with the client's nodes.\n\n**Before real use:** check the list of invoices is up to date with payments.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "collections-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "collections-2",
+      "name": "Every weekday at 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "collections-3",
+      "name": "Run sample invoices",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sample invoices for the \"Run sample invoices\" button. All invented. due = days from today.\nconst invoice = (number, name, email, language, balance, currency, due) => ({ json: { number, name, email, language, balance, currency,\n  dueDate: new Date(Date.now() + due * 86400000).toISOString().slice(0, 10) } });\nreturn [\n  invoice('INV-1001', 'Laura', 'laura@example.test', 'en', 9309.5, 'USD', 3),\n  invoice('INV-1002', 'Carlos', 'carlos@example.test', 'es', 52200, 'MXN', -7),\n  invoice('INV-1003', 'David', 'david@example.test', 'en', 640, 'USD', -15),\n  invoice('INV-1004', 'Emma', 'emma@example.test', 'en', 0, 'USD', -7),\n];\n"
+      },
+      "id": "collections-4",
+      "name": "Open invoices (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Edit the schedule here: days from the due date, and tone. \"final\" waits for a person.\nconst STEPS = [{ key: 'before', days: -3 }, { key: 'due', days: 0 }, { key: 'week', days: 7 }, { key: 'final', days: 15 }];\nconst MAX_DELAY_DAYS = 4;\n// DEMO CRM. For a client, keep what was sent on the invoice in their CRM or accounting system.\nconst store = $getWorkflowStaticData('global');\nconst done = store.done || {};\nconst today = new Date().toISOString().slice(0, 10);\nconst results = [];\nfor (const { json } of $input.all()) {\n  // Paid invoices have no balance: reminders stop by themselves.\n  if (!(Number(json.balance) > 0) || !json.dueDate) continue;\n  const overdue = Math.round((Date.parse(today) - Date.parse(String(json.dueDate).slice(0, 10))) / 86400000);\n  const due = STEPS.filter((step) => overdue >= step.days && !(done[json.number] || []).includes(step.key));\n  const step = due[due.length - 1];\n  if (!step) continue;\n  done[json.number] = [...(done[json.number] || []), ...due.map((item) => item.key)];\n  if (overdue - step.days > MAX_DELAY_DAYS) continue;\n  results.push({ json: { ...json, reminder: step.key, overdue } });\n}\nstore.done = { ...done };\nreturn results;\n"
+      },
+      "id": "collections-5",
+      "name": "Choose the reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node that returns\n// subject and body. Keep the next node: it discards a bad draft.\nconst text = {\n  en: { before: 'is due on', due: 'is due on', week: 'was due on', final: 'was due on' },\n  es: { before: 'vence el', due: 'vence el', week: 'venció el', final: 'venció el' },\n};\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  const amount = Number(json.balance).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + json.currency;\n  const name = /^\\p{L}[\\p{L}' -]{0,30}$/u.test(json.name || '') ? json.name : (es ? 'de nuevo' : 'there');\n  return { json: { ...json, amount,\n    subject: (es ? 'Factura ' : 'Invoice ') + json.number,\n    body: (es ? 'Hola ' : 'Hi ') + name + ',\\n\\n' + (es ? 'La factura ' : 'Invoice ') + json.number + (es ? ' por ' : ' for ') + amount + ' ' +\n      text[es ? 'es' : 'en'][json.reminder] + ' ' + json.dueDate + '.' } };\n});\n"
+      },
+      "id": "collections-6",
+      "name": "Write the reminder (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A draft must say the number and the amount, and must not threaten or add charges.\nconst THREAT = /lawyer|legal|court|lawsuit|late fee|interest\\b|penalt|suspend|abogad|demanda|juicio|recargo|multa|embarg/i;\nconst PAYMENT = 'Bank transfer to Acme Roofing LLC, account ending 0000 (demo).';\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  let { body } = json;\n  if (!body.includes(json.number) || !body.includes(json.amount) || THREAT.test(body)) {\n    body = (es ? 'Factura ' : 'Invoice ') + json.number + ': ' + json.amount + ', ' + json.dueDate + '.';\n  }\n  body += '\\n\\n' + PAYMENT + '\\n\\n' + (es ? 'Si ya pagaste, responde con el comprobante.' : 'If you already paid, reply with the receipt.');\n  return { json: { ...json, body, action: json.reminder === 'final' ? 'review' : 'send' } };\n});\n"
+      },
+      "id": "collections-7",
+      "name": "Check the draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "col-send",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "send",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "collections-8",
+      "name": "Send now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO email. Replace with a Gmail, Outlook or SMTP node.\nreturn $input.all().map(({ json }) => ({ json: { ...json, sent: true, note: 'Payment reminder \"' + json.reminder + '\" sent · ' + json.number } }));\n"
+      },
+      "id": "collections-9",
+      "name": "Send the email (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create task\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { ...json, sent: false, task: 'Review and send the final reminder of ' + json.number } }));\n"
+      },
+      "id": "collections-10",
+      "name": "Task to review (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday at 10:00": {
+      "main": [
+        [
+          {
+            "node": "Open invoices (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample invoices": {
+      "main": [
+        [
+          {
+            "node": "Open invoices (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open invoices (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Choose the reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose the reminder": {
+      "main": [
+        [
+          {
+            "node": "Write the reminder (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the reminder (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Check the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the draft": {
+      "main": [
+        [
+          {
+            "node": "Send now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send now?": {
+      "main": [
+        [
+          {
+            "node": "Send the email (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Task to review (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

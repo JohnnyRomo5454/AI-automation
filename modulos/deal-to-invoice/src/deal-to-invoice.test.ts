@@ -2,14 +2,13 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createLogger, MockAi, MockChannel, MockCrm, type AiAdapter, type CreateContact } from "../../../src/core/index.ts";
+import { createLogger, formatMoney, MockAi, MockChannel, MockCrm, type AiAdapter, type CreateContact } from "../../../src/core/index.ts";
 import example from "../config.example.json" with { type: "json" };
 import {
   buildDocument,
   computeTotals,
   DealToInvoice,
   emailProblem,
-  formatMoney,
   parseConfig,
   renderPdf,
   type DealToInvoiceOptions,

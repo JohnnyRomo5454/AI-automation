@@ -1,0 +1,30 @@
+{
+  "company": "Acme Roofing",
+  "reminders": [
+    { "key": "before", "daysFromDue": -3, "tone": "friendly" },
+    { "key": "due", "daysFromDue": 0, "tone": "neutral" },
+    { "key": "week", "daysFromDue": 7, "tone": "firm" },
+    { "key": "final", "daysFromDue": 15, "tone": "final" }
+  ],
+  "send": "auto",
+  "reviewTones": ["final"],
+  "channels": ["email", "whatsapp"],
+  "whatsapp": { "optInSources": [], "optInTag": "whatsapp_opt_in" },
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": []
+  },
+  "maxDelayDays": 4,
+  "minHoursBetween": 20,
+  "escalateAfterDays": 22,
+  "agingDays": [30, 60, 90],
+  "paymentInstructions": {
+    "en": "Bank transfer to Acme Roofing LLC, Demo National Bank, account ending 0000 (demo).",
+    "es": "Transferencia a Acme Roofing LLC, Demo National Bank, cuenta terminada en 0000 (demo)."
+  },
+  "defaultLanguage": "en",
+  "ai": { "enabled": true, "timeoutMs": 20000 }
+}

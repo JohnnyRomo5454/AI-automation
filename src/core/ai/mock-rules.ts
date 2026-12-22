@@ -88,6 +88,46 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|de nuevo}},\n\nQué gusto trabajar contigo. Te enviamos el contrato {{number}} por {{total}}. Revísalo, fírmalo y devuélvenoslo.\n\n{{company}}",
     },
   },
+  payment_reminder_friendly: {
+    en: {
+      subject: "Invoice {{number}} is due soon",
+      body: "Hi {{firstName|there}},\n\nJust a friendly heads-up: invoice {{number}} for {{balance}} is due on {{dueDate}}.\n\nThank you!\n{{company}}",
+    },
+    es: {
+      subject: "La factura {{number}} vence pronto",
+      body: "Hola {{firstName|de nuevo}},\n\nSolo para recordarte que la factura {{number}} por {{balance}} vence el {{dueDate}}.\n\n¡Gracias!\n{{company}}",
+    },
+  },
+  payment_reminder_neutral: {
+    en: {
+      subject: "Invoice {{number}} is due",
+      body: "Hi {{firstName|there}},\n\nInvoice {{number}} for {{balance}} is due on {{dueDate}}. Could you take care of it?\n\nThank you,\n{{company}}",
+    },
+    es: {
+      subject: "Vence la factura {{number}}",
+      body: "Hola {{firstName|de nuevo}},\n\nLa factura {{number}} por {{balance}} vence el {{dueDate}}. ¿Nos ayudas con el pago?\n\nGracias,\n{{company}}",
+    },
+  },
+  payment_reminder_firm: {
+    en: {
+      subject: "Invoice {{number}} is past due",
+      body: "Hi {{firstName|there}},\n\nInvoice {{number}} for {{balance}} was due on {{dueDate}} and we have not received the payment yet. Please send it this week, or tell us if something is wrong.\n\n{{company}}",
+    },
+    es: {
+      subject: "La factura {{number}} está vencida",
+      body: "Hola {{firstName|de nuevo}},\n\nLa factura {{number}} por {{balance}} venció el {{dueDate}} y aún no vemos el pago. Te pedimos cubrirlo esta semana, o dinos si hay algún problema.\n\n{{company}}",
+    },
+  },
+  payment_reminder_final: {
+    en: {
+      subject: "Please pay invoice {{number}}",
+      body: "Hi {{firstName|there}},\n\nInvoice {{number}} for {{balance}}, due on {{dueDate}}, is still unpaid. This is our last automatic reminder: please pay it or contact us today so we can agree on a date.\n\n{{company}}",
+    },
+    es: {
+      subject: "Pendiente de pago: factura {{number}}",
+      body: "Hola {{firstName|de nuevo}},\n\nLa factura {{number}} por {{balance}}, con vencimiento el {{dueDate}}, sigue sin pagarse. Este es nuestro último recordatorio automático: realiza el pago o escríbenos hoy para acordar una fecha.\n\n{{company}}",
+    },
+  },
   weekly_summary: {
     en: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },
     es: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },

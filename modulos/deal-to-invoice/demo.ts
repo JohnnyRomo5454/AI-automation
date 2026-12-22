@@ -2,8 +2,8 @@ import { readFile, rm } from "node:fs/promises";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { color, print, quote, row, section, title } from "../../scripts/lib/terminal.ts";
-import { createAi, createCrm, createLogger, MockChannel } from "../../src/core/index.ts";
-import { DealToInvoice, formatMoney, type Result } from "./src/index.ts";
+import { createAi, createCrm, createLogger, formatMoney, MockChannel } from "../../src/core/index.ts";
+import { DealToInvoice, type Result } from "./src/index.ts";
 
 // A demo never touches a real account, whatever the environment says.
 const env = { CRM_PROVIDER: "mock", AI_PROVIDER: "mock" };
