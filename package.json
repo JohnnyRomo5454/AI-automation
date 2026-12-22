@@ -1,0 +1,32 @@
+{
+  "name": "ai-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI automation modules for CRM and business processes. By Johnny Romo.",
+  "author": "Johnny Romo",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "demo": "tsx scripts/demo-core.ts",
+    "demo:captura-leads": "tsx modulos/captura-leads/demo.ts",
+    "n8n:build": "tsx scripts/build-n8n.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^20.19.43",
+    "eslint": "^9.39.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
