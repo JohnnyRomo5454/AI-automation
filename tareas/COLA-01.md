@@ -10,7 +10,7 @@ Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos invent
 No hay cola anterior: empieza directo.
 
 ## 1. Tareas
-- [ ] **Proyecto base**
+- [x] **Proyecto base**
   - `package.json` con `"type": "module"`
   - Scripts: `test`, `typecheck`, `lint`, `check` (los tres juntos) y `demo`
   - `tsconfig` estricto con `noUncheckedIndexedAccess`
@@ -18,24 +18,24 @@ No hay cola anterior: empieza directo.
   - `.gitignore` con node_modules y `.env`
   - `.env.example` con `CRM_PROVIDER=mock`, `AI_PROVIDER=mock` y las variables vacías de cada CRM e IA
   - CI en `.github/workflows/ci.yml` que corra `npm ci`, `npm run check` y `npm run demo`
-- [ ] **core/crm**
+- [x] **core/crm**
   - Modelo común: Contact, Lead (status y score hot/warm/cold), Stage, Deal, Note, Task, Appointment, User y CrmEvent
   - Interfaz `CrmAdapter` con eventos `on(type | "*")` y el error `CrmNotFoundError`
   - `MockCrm` en memoria: reloj inyectable, usuarios y etapas demo, email y teléfono normalizados, devuelve copias, emite eventos y tiene `snapshot()`
   - Tests completos
-- [ ] **core/ai**
+- [x] **core/ai**
   - `AiAdapter` con `classify` (etiqueta, confianza y motivo), `extract`, `summarize`, `draft` (en inglés y español) y `usage` (tokens)
   - `MockAi` determinista, con reglas por palabras clave en inglés y español, personalizables
   - Tests
-- [ ] **core/utils**
+- [x] **core/utils**
   - Logger JSON con niveles, scopes y secretos ocultos
   - `retry` con backoff y jitter, más `isRetryableHttpError` (429, 5xx y errores de red)
   - Cola en memoria con concurrencia
   - Alertas: interfaz más canal mock
   - Tests
-- [ ] **Fábrica de adaptadores**: `createCrm()` y `createAi()` que leen `CRM_PROVIDER` y `AI_PROVIDER`. Por ahora solo mock; los demás lanzan "not implemented yet"
-- [ ] **Demo del core**: `scripts/demo-core.ts`. Entran 3 leads inventados y la demo los guarda, los califica con IA, los asigna round-robin, agrega una nota y redacta una respuesta. Con colores y un resumen con el uso de IA
-- [ ] **README principal** en inglés, titulado "AI Automation for CRM & Business Processes — by Johnny Romo":
+- [x] **Fábrica de adaptadores**: `createCrm()` y `createAi()` que leen `CRM_PROVIDER` y `AI_PROVIDER`. Por ahora solo mock; los demás lanzan "not implemented yet"
+- [x] **Demo del core**: `scripts/demo-core.ts`. Entran 3 leads inventados y la demo los guarda, los califica con IA, los asigna round-robin, agrega una nota y redacta una respuesta. Con colores y un resumen con el uso de IA
+- [x] **README principal** en inglés, titulado "AI Automation for CRM & Business Processes — by Johnny Romo":
   - Badge de CI
   - Catálogo de los 15 módulos con su estado
   - Diagrama de la arquitectura

@@ -6,7 +6,7 @@ Prompt de cada cola: `Lee CLAUDE.md y ejecuta tareas/COLA-XX.md completa, al pie
 
 | Cola | Fase | Qué hace | Modelo | Esfuerzo | Estado |
 |---|---|---|---|---|---|
-| [01](tareas/COLA-01.md) | Fase 0 | Base del proyecto | Opus 5.6 | Alto | 🔄 |
+| [01](tareas/COLA-01.md) | Fase 0 | Base del proyecto | Opus 5.6 | Alto | ✅ |
 | [02](tareas/COLA-02.md) | Fase 1 | Captura de leads (el molde de los demás módulos) | Opus 5.6 | Alto | ⬜ |
 | [03](tareas/COLA-03.md) | Fase 1 | Respuesta rápida + seguimiento automático | Sonnet 5.6 | Alto | ⬜ |
 | [04](tareas/COLA-04.md) | Fase 1 | Citas + reporte semanal | Sonnet 5.6 | Alto | ⬜ |
