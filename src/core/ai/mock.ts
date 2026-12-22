@@ -1,5 +1,6 @@
 import { fillTemplate } from "../utils/template.ts";
 import { DEFAULT_RULES, DEFAULT_TEMPLATES, type DraftTemplate, type KeywordRule } from "./mock-rules.ts";
+import { demoImageText } from "./demo-image.ts";
 import { findField } from "./parse.ts";
 import { fold, phrasePattern, splitSentences } from "./text.ts";
 import {
@@ -46,6 +47,9 @@ function estimateTokens(value: unknown): number {
  * Deterministic stand-in for a language model: the same input always gives the same output.
  * It works with keywords, patterns and templates, so tests and demos need no key and cost nothing.
  */
+/** Rough cost of reading one picture, for the demo's usage line. */
+const IMAGE_TOKENS = 1000;
+
 export class MockAi implements AiAdapter {
   readonly provider = "mock";
 
@@ -87,10 +91,14 @@ export class MockAi implements AiAdapter {
   }
 
   async extract<const F extends Record<string, FieldSpec>>(request: ExtractRequest<F>): Promise<Extraction<F>> {
+    const seen = request.image ? demoImageText(request.image) : "";
+    const text = [request.text, seen].filter(Boolean).join("\n");
     const found = Object.fromEntries(
-      Object.entries(request.fields).map(([name, spec]) => [name, findField(request.text, name, spec)]),
+      Object.entries(request.fields).map(([name, spec]) => [name, findField(text, name, spec)]),
     ) as Extraction<F>;
-    return this.#done("extract", request, found);
+    // The bytes of a picture are not text: count it as a flat placeholder, real models price it by its size.
+    const counted = request.image ? { ...request, image: " ".repeat(IMAGE_TOKENS * 4) } : request;
+    return this.#done("extract", counted, found);
   }
 
   /** Picks the most informative sentences and keeps their order. It cannot translate. */

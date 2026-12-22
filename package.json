@@ -18,7 +18,8 @@
     "demo:instant-reply": "tsx modulos/instant-reply/demo.ts",
     "demo:follow-up": "tsx modulos/follow-up/demo.ts",
     "demo:appointments": "tsx modulos/appointments/demo.ts",
-    "demo:weekly-report": "tsx modulos/weekly-report/demo.ts"
+    "demo:weekly-report": "tsx modulos/weekly-report/demo.ts",
+    "demo:payment-verification": "tsx modulos/payment-verification/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

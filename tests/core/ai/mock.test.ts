@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AiRequestError, estimateCostUsd, MockAi } from "../../../src/core/index.ts";
+import { AiRequestError, DEMO_IMAGE_KEYWORD, estimateCostUsd, MockAi } from "../../../src/core/index.ts";
 
 const labels = ["hot", "warm", "cold"] as const;
 
@@ -202,5 +202,31 @@ describe("usage", () => {
   it("estimates the cost from the prices given", () => {
     const usage = { inputTokens: 2_000_000, outputTokens: 500_000 };
     expect(estimateCostUsd(usage, { inputPerMillion: 1, outputPerMillion: 4 })).toBe(4);
+  });
+});
+
+describe("pictures", () => {
+  const fields = { amount: { type: "amount" } } as const;
+  const chunk = (keyword: string, value: string) => {
+    const data = Buffer.from(`${keyword}\0${Buffer.from(value).toString("base64")}`, "latin1");
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    return Buffer.concat([Buffer.alloc(8), length, Buffer.from("tEXt"), data, Buffer.alloc(4)]).toString("base64");
+  };
+
+  it("reads only the words a demo picture carries", async () => {
+    const image = { mediaType: "image/png", base64: chunk(DEMO_IMAGE_KEYWORD, "Amount: $20") } as const;
+    await expect(new MockAi().extract({ text: "", fields, image })).resolves.toEqual({ amount: 20 });
+  });
+
+  it("finds nothing in other pictures", async () => {
+    const ai = new MockAi();
+    for (const image of [
+      { mediaType: "image/png", base64: chunk("Comment", "Amount: $20") },
+      { mediaType: "image/png", base64: "" },
+      { mediaType: "image/jpeg", base64: "aGVsbG8=" },
+    ] as const) {
+      await expect(ai.extract({ text: "", fields, image })).resolves.toEqual({ amount: null });
+    }
   });
 });

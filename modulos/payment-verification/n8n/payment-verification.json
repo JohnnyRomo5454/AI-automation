@@ -1,0 +1,324 @@
+{
+  "name": "Payment verification (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Payment verification\nThe AI reads the transfer receipt. Fixed rules approve, reject or send it to a person.\n\nIt runs without credentials: the CRM, AI and alert nodes are demo Code nodes. Replace them with the client's nodes.\n\nPOST `{ \"invoice\": \"INV-1001\", \"text\": \"Amount: ...\" }` to the webhook. A receipt is not proof that the money arrived: check the bank for large amounts.",
+        "width": 660,
+        "height": 250
+      },
+      "id": "payment-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payment-receipt",
+        "options": {}
+      },
+      "id": "payment-2",
+      "name": "Receipt webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -40
+      ],
+      "webhookId": "payment-receipt"
+    },
+    {
+      "parameters": {},
+      "id": "payment-3",
+      "name": "Run sample receipts",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sample receipts for the \"Run sample receipts\" button. All invented.\nconst receipt = (invoice, amount, reference, sender, beneficiary) => ({ json: { invoice, text:\n  'Bank: Demo National Bank\\nAmount: ' + amount + '\\nDate: ' + new Date().toISOString().slice(0, 10) +\n  '\\nReference: ' + reference + '\\nSender: ' + sender + '\\nBeneficiary: ' + beneficiary } });\nreturn [\n  receipt('INV-1001', '$1,250.00', 'DNB-558201', 'Laura Smith', 'Acme Roofing LLC'),\n  receipt('INV-1002', '$900.00', 'DNB-660118', 'Carlos Mendez', 'Acme Roofing LLC'),\n  receipt('INV-1003', '$980.00', 'DNB-558201', 'Emma Davis', 'Acme Roofing LLC'),\n];\n"
+      },
+      "id": "payment-4",
+      "name": "Sample receipts (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node that returns\n// these same fields (use a model that reads images for pictures). The AI only reads: it never decides.\nreturn $input.all().map((item) => {\n  const source = item.json.body || item.json;\n  const text = String(source.text || '');\n  const value = (label) => {\n    const line = text.split('\\n').find((l) => l.toLowerCase().startsWith(label + ':'));\n    return line ? line.slice(label.length + 1).trim() : null;\n  };\n  const amount = value('amount');\n  return { json: { invoice: source.invoice, amount: amount === null ? null : Number(amount.replace(/[^0-9.]/g, '')),\n    date: value('date'), reference: value('reference'), sender: value('sender'), beneficiary: value('beneficiary') } };\n});\n"
+      },
+      "id": "payment-5",
+      "name": "Read the receipt (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Rules. Edit these values for your business. No AI takes part in the decision.\nconst BENEFICIARY = 'acme roofing';\nconst AUTO_APPROVE_UP_TO = 5000;\nconst MAX_AGE_DAYS = 15;\n// DEMO CRM. For a client, read the pending invoices and the used references from their CRM.\nconst store = $getWorkflowStaticData('global');\nconst invoices = store.invoices || { 'INV-1001': { total: 1250, customer: 'Laura Smith' },\n  'INV-1002': { total: 1400, customer: 'Carlos Mendez' }, 'INV-1003': { total: 980, customer: 'Emma Davis' } };\nconst used = store.used || {};\nconst results = $input.all().map(({ json }) => {\n  const invoice = invoices[json.invoice];\n  const reasons = [];\n  let rejected = false;\n  let suspicious = false;\n  const reference = (json.reference || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n  if (!invoice) reasons.push('No pending invoice with that number');\n  if (json.amount === null || !json.date || reference.length < 4) reasons.push('Could not read amount, date or reference');\n  if (reference && used[reference]) {\n    rejected = true;\n    suspicious = used[reference] !== json.invoice;\n    reasons.push(suspicious ? 'This reference already paid another invoice' : 'This receipt was already registered');\n  }\n  const age = (Date.now() - Date.parse(json.date)) / 86400000;\n  if (age < -1) { rejected = true; suspicious = true; reasons.push('Dated in the future'); }\n  if (age > MAX_AGE_DAYS) reasons.push('The receipt is too old');\n  if (!json.beneficiary) reasons.push('The recipient is not shown');\n  else if (!json.beneficiary.toLowerCase().includes(BENEFICIARY)) { rejected = true; suspicious = true; reasons.push('The money did not come to us'); }\n  if (invoice) {\n    if (json.amount !== invoice.total) reasons.push('Paid ' + json.amount + ', the invoice is ' + invoice.total);\n    if ((json.sender || '').toLowerCase() !== invoice.customer.toLowerCase()) reasons.push('Paid by someone else');\n    if (invoice.total > AUTO_APPROVE_UP_TO) reasons.push('Above the limit for automatic approval');\n    if (invoice.paid && !rejected) reasons.push('The invoice is already paid');\n  }\n  const decision = rejected ? 'rejected' : reasons.length > 0 ? 'review' : 'approved';\n  if (decision === 'approved') { used[reference] = json.invoice; invoice.paid = true; }\n  return { json: { ...json, decision, suspicious, reasons } };\n});\n// Reassigned as a whole so n8n saves it (only while the workflow is published).\nstore.invoices = { ...invoices };\nstore.used = { ...used };\nreturn results;\n"
+      },
+      "id": "payment-6",
+      "name": "Apply the rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pay-approved",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "payment-7",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"update invoice/deal\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { ...json, note: 'Payment receipt APPROVED · ' + json.invoice + ' · ' + json.amount } }));\n"
+      },
+      "id": "payment-8",
+      "name": "Mark as paid (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with \"add note\" and, for reviews, \"create task\" nodes.\nreturn $input.all().map(({ json }) => ({ json: { ...json,\n  note: 'Payment receipt ' + json.decision.toUpperCase() + ' · ' + json.invoice + ': ' + json.reasons.join('; '),\n  task: json.decision === 'review' ? 'Check the payment of ' + json.invoice : null } }));\n"
+      },
+      "id": "payment-9",
+      "name": "Note and review task (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pay-suspicious",
+              "leftValue": "={{ $json.suspicious }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "payment-10",
+      "name": "Suspicious?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO alert. Replace with a Slack, Teams or email node to the manager.\nreturn $input.all().map(({ json }) => ({ json: { alert: 'Suspicious payment receipt for ' + json.invoice + ': ' + json.reasons.join('. ') } }));\n"
+      },
+      "id": "payment-11",
+      "name": "Alert team (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "payment-12",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Receipt webhook": {
+      "main": [
+        [
+          {
+            "node": "Read the receipt (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample receipts": {
+      "main": [
+        [
+          {
+            "node": "Sample receipts (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample receipts (demo)": {
+      "main": [
+        [
+          {
+            "node": "Read the receipt (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the receipt (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Apply the rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply the rules": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Mark as paid (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note and review task (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note and review task (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Suspicious?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suspicious?": {
+      "main": [
+        [
+          {
+            "node": "Alert team (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

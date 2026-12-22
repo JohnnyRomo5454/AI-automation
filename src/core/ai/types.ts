@@ -33,9 +33,17 @@ export interface FieldSpec {
   aliases?: readonly string[];
 }
 
+/** A picture or scan to read. Real adapters send it to a model that can see. */
+export interface ImageInput {
+  mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
+  base64: string;
+}
+
 export interface ExtractRequest<F extends Record<string, FieldSpec> = Record<string, FieldSpec>> {
+  /** May be empty when there is an image. */
   text: string;
   fields: F;
+  image?: ImageInput;
 }
 
 /** null means "not in the text". An adapter must never guess a value. */

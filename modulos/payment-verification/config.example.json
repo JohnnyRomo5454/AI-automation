@@ -1,0 +1,13 @@
+{
+  "beneficiaryNames": ["Acme Roofing LLC", "Acme Roofing"],
+  "autoApproveUpTo": { "USD": 5000, "MXN": 80000 },
+  "autoApprove": true,
+  "amountTolerance": 0,
+  "onUnderpayment": "review",
+  "maxAgeDays": 15,
+  "allowDaysBeforeInvoice": 0,
+  "holderMustMatch": true,
+  "timezone": "America/Chicago",
+  "taskDueInHours": 24,
+  "ai": { "enabled": true, "timeoutMs": 20000 }
+}
