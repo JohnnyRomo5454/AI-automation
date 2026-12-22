@@ -73,8 +73,7 @@ flowchart LR
   Modules --> Utils["Retry · Queue · Alerts · Logs"]
   Modules --> Msg["MessageChannel<br/>Email · WhatsApp"]
   Crm --> MockCrm["Mock CRM ✅"]
-  Crm --> RealCrm["HubSpot · GoHighLevel ✅"]
-  Crm -.-> NextCrm["Pipedrive · Zoho<br/>Salesforce · Airtable · Sheets 🔜"]
+  Crm --> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets ✅"]
   Ai --> MockAi["Mock AI ✅"]
   Ai -.-> RealAi["Claude · OpenAI · Gemini 🔜"]
 ```
@@ -85,7 +84,7 @@ flowchart LR
 
 | Path | Content |
 |---|---|
-| `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM, HubSpot and GoHighLevel adapters |
+| `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM and the seven real adapters |
 | `src/core/ai` | `AiAdapter`, mock AI, token usage |
 | `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
@@ -99,9 +98,12 @@ flowchart LR
 | Mock (in memory) | ✅ |
 | [HubSpot](docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
 | [GoHighLevel](docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
-| Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [Pipedrive](docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](docs/adapters/airtable.md) or [Google Sheets](docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
-Both adapters pass the same contract tests as the mock CRM. The test suite also runs lead capture, call summaries and CRM cleanup on them, with no module changes for each CRM. Neither has been run against a real account yet: each guide lists what to check first.
+The seven adapters pass the same contract tests as the mock CRM. The test suite also runs lead capture, call summaries and CRM cleanup on each of them, with no module changes. None has been run against a real account yet: each guide lists what to check first.
 
 ## Development
 

@@ -27,7 +27,8 @@ export class FakeSalesforce extends FakeServer {
   readonly multiCurrency: boolean;
   readonly #now: () => Date;
   #next = 0;
-  #page: Row[] = [];
+  /** The rows of each open query, for its next pages. */
+  readonly #cursors: Row[][] = [];
 
   constructor(now: () => Date = () => new Date(), { multiCurrency = false } = {}) {
     super("https://acme.my.salesforce.com");
@@ -37,19 +38,19 @@ export class FakeSalesforce extends FakeServer {
       this.objects.set(name, new Map((rows as Row[]).map((row) => [row.Id, row])));
     }
     /** Pages of two, so that every query is read to the end. */
-    const page = (from: number): FakeAnswer => {
-      const done = from + 2 >= this.#page.length;
-      return { body: { totalSize: this.#page.length, done, records: this.#page.slice(from, from + 2), ...(!done && { nextRecordsUrl: `${DATA}/query/next-${from + 2}` }) } };
+    const page = (cursor: number, from: number): FakeAnswer => {
+      const rows = this.#cursors[cursor]!;
+      const done = from + 2 >= rows.length;
+      return { body: { totalSize: rows.length, done, records: rows.slice(from, from + 2), ...(!done && { nextRecordsUrl: `${DATA}/query/${cursor}-${from + 2}` }) } };
     };
 
     this.on("GET", new RegExp(`^${DATA}/query$`), ({ query }) => {
       const soql = query.get("q")!;
       this.queries.push(soql);
       if (!this.multiCurrency && soql.includes("CurrencyIsoCode")) return { status: 400, body: [{ errorCode: "INVALID_FIELD", message: "No such column 'CurrencyIsoCode'" }] };
-      this.#page = this.#run(soql);
-      return page(0);
+      return page(this.#cursors.push(this.#run(soql)) - 1, 0);
     });
-    this.on("GET", new RegExp(`^${DATA}/query/next-(\\d+)$`), (_, [, from]) => page(Number(from)));
+    this.on("GET", new RegExp(`^${DATA}/query/(\\d+)-(\\d+)$`), (_, [, cursor, from]) => page(Number(cursor), Number(from)));
     this.on("POST", new RegExp(`^${DATA}/sobjects/(\\w+)$`), ({ body }, [, type]) => {
       const missing = (REQUIRED[type!] ?? []).find((field) => !body[field]);
       if (missing) return { status: 400, body: [{ errorCode: "REQUIRED_FIELD_MISSING", message: `Required fields are missing: [${missing}]` }] };
