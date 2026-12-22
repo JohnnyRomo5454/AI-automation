@@ -1,5 +1,5 @@
-# Cola 14: Módulo 13: Reactivación de leads fríos
-**Fase 3** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
+# Cola 14: Formatos (n8n, Make, GHL) + portafolio web + material Upwork
+**Fase 5-6** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -14,23 +14,41 @@ Antes de empezar, revisa la **Cola 13** como crítico exigente:
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
 ## 1. Tareas
-Módulo `modulos/cold-reactivation/`
+Haz las partes en orden y cierra cada una (tests en verde y commit) antes de pasar a la siguiente.
 
-- Seleccionar leads sin actividad en X días, excluyendo los que pidieron no ser contactados
-- Paso de IA: un mensaje personalizado según el historial (notas, servicio y objeción previa)
-- Envío en tandas con límite diario
-- Si el lead responde, vuelve a "contacted" y se avisa al vendedor
-- Métricas de tasa de respuesta
+### Parte 1: n8n completo
+- [ ] Revisar y completar `n8n/*.json` de los 15 módulos: que sean JSON válido de n8n, con nodos de IA donde aplique [VERIFICAR la versión de nodos]
+- [ ] Script `npm run validate:n8n` que valide estructura (nodos, conexiones, sin llaves pegadas) y que corra en CI
+- [ ] `docs/n8n.md`: cómo importar cada flujo y qué credenciales pide
 
-Estructura del módulo, según CLAUDE.md:
-- `src/` con la lógica, que usa solo `CrmAdapter` y `AiAdapter`
-- Tests `*.test.ts`, que cubren casos normales, bordes y errores
-- `config.example.json`, donde la IA se apaga con `ai.enabled: false`
-- `demo.ts` y el script `npm run demo:cold-reactivation` en package.json, sin llaves y que se vea bonito en la terminal
-- `n8n/cold-reactivation.json`: el flujo n8n equivalente, importable [VERIFICAR nombres de nodos]
-- `README.md` en inglés con: Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo, Setup y el guion de video de 1 minuto
-- `README.es.md` corto
-- Actualizar la fila del módulo en la tabla del README principal: ✅ y link al README del módulo
+### Parte 2: Make y GoHighLevel
+- [ ] Por módulo, `make/<slug>.md`: el escenario equivalente en Make, paso a paso (módulos, filtros, routers y el paso de IA). Si se puede exportar un blueprint JSON confiable, incluirlo [VERIFICAR el formato]
+- [ ] Por módulo, `gohighlevel/<slug>.md`: la guía del workflow equivalente en GoHighLevel (trigger, acciones e IA)
+- [ ] Tabla en el README principal: Code / n8n / Make / GHL por módulo
+
+### Parte 3: Página del portafolio (GitHub Pages)
+- [ ] Sitio estático en `docs/site/` o `docs/` (HTML y CSS sin framework pesado), en inglés con selector de español
+  - Hero "AI Automation for CRM & Business Processes"
+  - Problemas que resuelve
+  - Catálogo de los 15 módulos con tarjetas
+  - Espacio para el video de cada módulo (`[VIDEO_LINK]`)
+  - Cómo trabajo (proceso en 4 pasos)
+  - CRMs e IAs soportadas
+  - Botón "Hire me on Upwork" (`[UPWORK_LINK]`)
+- [ ] Diseño profesional y moderno, responsive, rápido y accesible
+- [ ] Workflow de GitHub Pages (`.github/workflows/pages.yml`) [VERIFICAR la config actual de Pages]
+- [ ] Link al sitio en el README
+
+### Parte 4: Material de venta para Upwork
+- [ ] `venta/upwork-perfil.md`:
+  - 3 opciones de título
+  - Resumen del perfil (en inglés, con versión en español)
+  - Skills sugeridas
+- [ ] `venta/servicios.md`: 6 servicios de precio fijo, basados en los módulos estrella, con alcance, entregables, tiempo y precio sugerido en 3 niveles
+- [ ] `venta/portafolio.md`: 5 piezas de portafolio (título, descripción y qué mostrar en la imagen o el video)
+- [ ] `venta/propuestas.md`: 3 propuestas modelo (leads/CRM, bot de WhatsApp y automatización n8n), cortas y que citen el módulo y la demo
+- [ ] `venta/guiones-video.md`: los guiones de 1 minuto de los 15 módulos en un solo archivo
+- [ ] `venta/filtro-ofertas.md`: checklist para elegir ofertas (pago verificado, % de contratación, gasto, propuestas y antigüedad)
 
 ## 2. Cierre (obligatorio)
 1. `npm run check` en verde, y las demos de esta cola funcionando.

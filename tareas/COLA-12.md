@@ -1,5 +1,5 @@
-# Cola 12: Módulo 11: Bot de WhatsApp con IA que responde, califica y agenda
-**Fase 3** · Modelo: Opus 5.6 · Esfuerzo: Alto
+# Cola 12: Adaptadores Pipedrive + Zoho + Salesforce + Airtable/Sheets
+**Fase 4** · Modelo: Sonnet 5.6 · Esfuerzo: Alto
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -14,23 +14,31 @@ Antes de empezar, revisa la **Cola 11** como crítico exigente:
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
 ## 1. Tareas
-Módulo `modulos/whatsapp-ai-bot/`
+Haz las partes en orden y cierra cada una (tests en verde y commit) antes de pasar a la siguiente.
 
-- Conversación por estados: saludo, entender la necesidad, preguntas de calificación, ofrecer horarios y confirmar la cita
-- Usa los módulos lead-capture y appointments por medio de sus funciones públicas, sin duplicar código
-- Escalar a un humano si el cliente lo pide, si se enoja o si la IA tiene poca confianza
-- Respuestas solo sobre el negocio, con una base de FAQ configurable
-- La demo simula una conversación completa en la terminal
+### Parte 1: Adaptadores Pipedrive y Zoho
+- [ ] Pipedrive (persons, leads, deals, stages, notes, activities)
+- [ ] Zoho CRM (Contacts, Leads, Deals, Notes, Tasks; OAuth con refresh token)
 
-Estructura del módulo, según CLAUDE.md:
-- `src/` con la lógica, que usa solo `CrmAdapter` y `AiAdapter`
-- Tests `*.test.ts`, que cubren casos normales, bordes y errores
-- `config.example.json`, donde la IA se apaga con `ai.enabled: false`
-- `demo.ts` y el script `npm run demo:whatsapp-ai-bot` en package.json, sin llaves y que se vea bonito en la terminal
-- `n8n/whatsapp-ai-bot.json`: el flujo n8n equivalente, importable [VERIFICAR nombres de nodos]
-- `README.md` en inglés con: Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo, Setup y el guion de video de 1 minuto
-- `README.es.md` corto
-- Actualizar la fila del módulo en la tabla del README principal: ✅ y link al README del módulo
+Para cada adaptador:
+- Implementa `CrmAdapter` completo con el mapeo al modelo común. Lo que el CRM no soporte lanza `NotSupportedError` con un mensaje claro
+- Usa `retry` con `isRetryableHttpError` y respeta los límites de tasa (rate limits)
+- Tests solo con **respuestas grabadas** (fixtures JSON en `tests/fixtures/<crm>/`) y `fetch` simulado: **sin cuentas ni llaves**
+- Doc `docs/adapters/<crm>.md`: cómo sacar la llave, qué permisos pide y qué se mapea. Todo lo no confirmado en la doc oficial va marcado `[VERIFICAR]`
+- Registrarlo en `createCrm()` y en `.env.example`
+- Actualizar "Supported CRMs" en los README
+
+### Parte 2: Adaptadores Salesforce y Airtable/Sheets
+- [ ] Salesforce (Contact, Lead, Opportunity, Task, Event)
+- [ ] Airtable y Google Sheets como "CRM liviano" (tablas configurables)
+
+Para cada adaptador:
+- Implementa `CrmAdapter` completo con el mapeo al modelo común. Lo que el CRM no soporte lanza `NotSupportedError` con un mensaje claro
+- Usa `retry` con `isRetryableHttpError` y respeta los límites de tasa (rate limits)
+- Tests solo con **respuestas grabadas** (fixtures JSON en `tests/fixtures/<crm>/`) y `fetch` simulado: **sin cuentas ni llaves**
+- Doc `docs/adapters/<crm>.md`: cómo sacar la llave, qué permisos pide y qué se mapea. Todo lo no confirmado en la doc oficial va marcado `[VERIFICAR]`
+- Registrarlo en `createCrm()` y en `.env.example`
+- Actualizar "Supported CRMs" en los README
 
 ## 2. Cierre (obligatorio)
 1. `npm run check` en verde, y las demos de esta cola funcionando.

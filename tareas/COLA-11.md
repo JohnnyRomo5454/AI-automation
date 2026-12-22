@@ -1,5 +1,5 @@
-# Cola 11: Módulo 10: Agente de IA que califica y escribe notas en el CRM
-**Fase 3** · Modelo: Opus 5.6 · Esfuerzo: Alto
+# Cola 11: Adaptadores HubSpot + GoHighLevel
+**Fase 4** · Modelo: Sonnet 5.6 · Esfuerzo: Alto
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -14,22 +14,29 @@ Antes de empezar, revisa la **Cola 10** como crítico exigente:
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
 ## 1. Tareas
-Módulo `modulos/ai-lead-agent/`
+Haz las partes en orden y cierra cada una (tests en verde y commit) antes de pasar a la siguiente.
 
-- Agente con herramientas (function calling) sobre `CrmAdapter`: buscar contacto, leer notas, actualizar score, crear tarea y agregar nota
-- Lista blanca de herramientas permitidas, límite de pasos y límite de costo por ejecución
-- Toda acción queda en un log auditable
-- En la demo, `MockAi` simula las llamadas a herramientas de forma determinista
+### Parte 1: Adaptador HubSpot
+- [ ] HubSpot (CRM v3: contacts, deals, notes, tasks y owners)
 
-Estructura del módulo, según CLAUDE.md:
-- `src/` con la lógica, que usa solo `CrmAdapter` y `AiAdapter`
-- Tests `*.test.ts`, que cubren casos normales, bordes y errores
-- `config.example.json`, donde la IA se apaga con `ai.enabled: false`
-- `demo.ts` y el script `npm run demo:ai-lead-agent` en package.json, sin llaves y que se vea bonito en la terminal
-- `n8n/ai-lead-agent.json`: el flujo n8n equivalente, importable [VERIFICAR nombres de nodos]
-- `README.md` en inglés con: Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo, Setup y el guion de video de 1 minuto
-- `README.es.md` corto
-- Actualizar la fila del módulo en la tabla del README principal: ✅ y link al README del módulo
+Para cada adaptador:
+- Implementa `CrmAdapter` completo con el mapeo al modelo común. Lo que el CRM no soporte lanza `NotSupportedError` con un mensaje claro
+- Usa `retry` con `isRetryableHttpError` y respeta los límites de tasa (rate limits)
+- Tests solo con **respuestas grabadas** (fixtures JSON en `tests/fixtures/<crm>/`) y `fetch` simulado: **sin cuentas ni llaves**
+- Doc `docs/adapters/<crm>.md`: cómo sacar la llave, qué permisos pide y qué se mapea. Todo lo no confirmado en la doc oficial va marcado `[VERIFICAR]`
+- Registrarlo en `createCrm()` y en `.env.example`
+- Actualizar "Supported CRMs" en los README
+
+### Parte 2: Adaptador GoHighLevel
+- [ ] GoHighLevel (contacts, opportunities, pipelines, notes, tasks, calendars)
+
+Para cada adaptador:
+- Implementa `CrmAdapter` completo con el mapeo al modelo común. Lo que el CRM no soporte lanza `NotSupportedError` con un mensaje claro
+- Usa `retry` con `isRetryableHttpError` y respeta los límites de tasa (rate limits)
+- Tests solo con **respuestas grabadas** (fixtures JSON en `tests/fixtures/<crm>/`) y `fetch` simulado: **sin cuentas ni llaves**
+- Doc `docs/adapters/<crm>.md`: cómo sacar la llave, qué permisos pide y qué se mapea. Todo lo no confirmado en la doc oficial va marcado `[VERIFICAR]`
+- Registrarlo en `createCrm()` y en `.env.example`
+- Actualizar "Supported CRMs" en los README
 
 ## 2. Cierre (obligatorio)
 1. `npm run check` en verde, y las demos de esta cola funcionando.

@@ -1,5 +1,5 @@
-# Cola 13: Módulo 12: Limpieza del CRM con IA
-**Fase 3** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
+# Cola 13: IAs reales: Claude, OpenAI y Gemini
+**Fase 4** · Modelo: Sonnet 5.6 · Esfuerzo: Alto
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -14,22 +14,12 @@ Antes de empezar, revisa la **Cola 12** como crítico exigente:
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
 ## 1. Tareas
-Módulo `modulos/crm-cleanup/`
-
-- Detectar duplicados por email, teléfono y nombre parecido, y proponer cómo unirlos
-- Normalizar teléfonos (E.164), emails y mayúsculas de los nombres
-- Paso de IA: completar campos vacíos solo cuando se puedan deducir del texto (por ejemplo la empresa por el dominio del email), marcados como sugerencia
-- Modo "dry-run" por defecto: genera un reporte de cambios y solo aplica si se confirma
-
-Estructura del módulo, según CLAUDE.md:
-- `src/` con la lógica, que usa solo `CrmAdapter` y `AiAdapter`
-- Tests `*.test.ts`, que cubren casos normales, bordes y errores
-- `config.example.json`, donde la IA se apaga con `ai.enabled: false`
-- `demo.ts` y el script `npm run demo:crm-cleanup` en package.json, sin llaves y que se vea bonito en la terminal
-- `n8n/crm-cleanup.json`: el flujo n8n equivalente, importable [VERIFICAR nombres de nodos]
-- `README.md` en inglés con: Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo, Setup y el guion de video de 1 minuto
-- `README.es.md` corto
-- Actualizar la fila del módulo en la tabla del README principal: ✅ y link al README del módulo
+- [ ] `ClaudeAi`, `OpenAiAi` y `GeminiAi`, que implementan `AiAdapter` con salida JSON validada por un esquema (zod) y reintento si el JSON sale mal
+- [ ] Control de costo: tabla de precios configurable [VERIFICAR precios actuales], límite de costo por ejecución y `usage()` real
+- [ ] Prompts en `src/core/ai/prompts/`, versionados y en inglés y español
+- [ ] Tests con respuestas grabadas, **sin llaves**
+- [ ] Registrar en `createAi()` y en `.env.example`, y escribir `docs/adapters/ai.md`
+- [ ] Prueba de integración: una demo de módulo corre con `AI_PROVIDER=mock` y el código de los reales compila y pasa sus tests con fixtures
 
 ## 2. Cierre (obligatorio)
 1. `npm run check` en verde, y las demos de esta cola funcionando.

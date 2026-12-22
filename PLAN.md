@@ -42,4 +42,4 @@
   - [ ] Servicios con precio sugerido
   - [ ] 5 piezas de portafolio
 - [ ] 3 propuestas modelo y guiones de video
-- [ ] FINAL.md (Cola 26)
+- [ ] FINAL.md (Cola 15)

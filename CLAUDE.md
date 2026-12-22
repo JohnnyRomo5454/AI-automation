@@ -9,7 +9,7 @@ Dueño: Johnny Romo. Este repo es su portafolio y su base de trabajo para vender
 - Las llaves reales se documentan en `.env.example` y en la sección Setup de cada módulo. Las pondrá Johnny cuando tenga un cliente.
 
 ## Forma de trabajo
-- Todas las colas ya están escritas en `tareas/COLA-01.md` … `tareas/COLA-26.md`. El índice está en `TAREAS.md`.
+- Todas las colas ya están escritas en `tareas/COLA-01.md` … `tareas/COLA-15.md`. El índice está en `TAREAS.md`.
 - **Una cola a la vez y en orden.** La siguiente empieza solo cuando la anterior está al 100%.
 - `ESTADO.md` hace de candado:
   - Al empezar una cola, escribir `en_progreso` con la hora y hacer commit.

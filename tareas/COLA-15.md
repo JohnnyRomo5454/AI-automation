@@ -1,5 +1,5 @@
-# Cola 15: Módulo 14: Pedido de reseñas de Google y respuesta con IA
-**Fase 3** · Modelo: Sonnet 5.6 · Esfuerzo: Medio
+# Cola 15: Auditoría final y FINAL.md
+**Fase 6** · Modelo: Opus 5.6 · Esfuerzo: Alto
 
 Lee `CLAUDE.md` antes de empezar. Todo es demo: CRM mock, IA mock y datos inventados. No pidas cuentas, llaves ni pruebas.
 
@@ -14,26 +14,23 @@ Antes de empezar, revisa la **Cola 14** como crítico exigente:
 4. **Si el veredicto es CORREGIR, arregla todo primero** y vuelve a correr `npm run check`. Recién ahí sigue con esta cola.
 
 ## 1. Tareas
-Módulo `modulos/google-reviews/`
-
-- Tras un trato ganado o una cita completada, pedir la reseña con el link (configurable)
-- Filtro: si el cliente marca una mala experiencia, se va a atención interna primero
-- Paso de IA: redactar respuestas a reseñas (positivas y negativas) para aprobación humana; nunca se publican solas
-- Reseñas mock para la demo [VERIFICAR la API de Google Business Profile]
-
-Estructura del módulo, según CLAUDE.md:
-- `src/` con la lógica, que usa solo `CrmAdapter` y `AiAdapter`
-- Tests `*.test.ts`, que cubren casos normales, bordes y errores
-- `config.example.json`, donde la IA se apaga con `ai.enabled: false`
-- `demo.ts` y el script `npm run demo:google-reviews` en package.json, sin llaves y que se vea bonito en la terminal
-- `n8n/google-reviews.json`: el flujo n8n equivalente, importable [VERIFICAR nombres de nodos]
-- `README.md` en inglés con: Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo, Setup y el guion de video de 1 minuto
-- `README.es.md` corto
-- Actualizar la fila del módulo en la tabla del README principal: ✅ y link al README del módulo
+- [ ] Auditoría completa como cliente exigente:
+  - `npm ci`, `npm run check` y **todas** las demos
+  - CI en verde
+  - Ninguna llave ni dato real en el repo (buscar patrones de llaves)
+  - Todos los README completos y sin enlaces rotos
+- [ ] Corregir todo lo que encuentre
+- [ ] `FINAL.md` con:
+  - Qué hay
+  - Cómo correr cada demo
+  - Lista de pendientes `[VERIFICAR]`
+  - Qué hacer cuando llegue un cliente (llaves, adaptador y config)
+  - Lo que Johnny tiene que hacer: grabar los videos y poner `[UPWORK_LINK]` y `[VIDEO_LINK]`
+- [ ] Marcar `PLAN.md` completo
 
 ## 2. Cierre (obligatorio)
 1. `npm run check` en verde, y las demos de esta cola funcionando.
 2. Escribe `REPORTE.md`: cola 15, qué se hizo, qué falló o quedó BLOQUEADO y por qué, y los avisos EN MAYÚSCULAS si algo afecta a otros módulos.
 3. Marca esta cola como hecha en `TAREAS.md` y su avance en `PLAN.md`.
 4. Pon `ESTADO.md` en `libre` (última cola 15), haz commit y push.
-5. Responde con un resumen de 4 líneas en español: qué hiciste, el veredicto de la revisión y lo que sigue (`tareas/COLA-16.md`).
+5. Responde con un resumen de 4 líneas en español: qué hiciste, el veredicto de la revisión y lo que sigue (nada: es la última).
