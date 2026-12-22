@@ -1,0 +1,19 @@
+{
+  "company": "Acme Roofing LLC",
+  "currency": "USD",
+  "employees": [
+    { "id": "diego", "name": "Diego Ramos", "rate": 18, "phone": "+15125550141", "language": "es" },
+    { "id": "mike", "name": "Mike Johnson", "rate": 22, "phone": "+15125550142", "language": "en" },
+    { "id": "sofia", "name": "Sofía Luna", "rate": 20, "phone": "+15125550143", "language": "es" }
+  ],
+  "timezone": "America/Chicago",
+  "overtime": { "daily": null, "weekly": 40, "multiplier": 1.5 },
+  "weekStartsOn": 1,
+  "biweeklyAnchor": "2026-01-05",
+  "workDays": [1, 2, 3, 4, 5],
+  "holidays": [],
+  "alerts": { "maxDailyHours": 12, "maxWeeklyHours": 60, "missing": true },
+  "maxBackdateDays": 14,
+  "defaultLanguage": "en",
+  "ai": { "enabled": true, "timeoutMs": 20000 }
+}

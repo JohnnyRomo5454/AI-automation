@@ -30,6 +30,7 @@ npm run demo:weekly-report
 npm run demo:payment-verification
 npm run demo:deal-to-invoice
 npm run demo:collections
+npm run demo:staff-hours
 ```
 
 ## Modules
@@ -44,7 +45,7 @@ npm run demo:collections
 | 6 | [Payment verification](modulos/payment-verification/README.md) | AI reads transfer receipts, fixed rules decide | ✅ Ready |
 | 7 | [Deal to invoice](modulos/deal-to-invoice/README.md) | Won deal becomes a PDF invoice or contract | ✅ Ready |
 | 8 | [Collections](modulos/collections/README.md) | Reminders for overdue invoices | ✅ Ready |
-| 9 | Staff hours | Time tracking and pay calculation from plain messages | 🔜 Planned |
+| 9 | [Staff hours](modulos/staff-hours/README.md) | Time tracking and pay calculation from plain messages | ✅ Ready |
 | 10 | AI lead agent | Agent that qualifies leads and writes notes in the CRM | 🔜 Planned |
 | 11 | WhatsApp AI bot | Answers, qualifies and books appointments | 🔜 Planned |
 | 12 | CRM cleanup | Duplicates, phones and missing fields | 🔜 Planned |

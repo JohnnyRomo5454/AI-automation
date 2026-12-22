@@ -11,7 +11,8 @@ import {
 } from "../../../src/core/index.ts";
 
 /** Notes that only record what the automation sent say nothing about the person. */
-const AUTOMATED = /^(?:Instant reply|Follow-up|Reminder sent|Reschedule message|Pre-appointment brief|Appointment )/;
+const AUTOMATED =
+  /^(?:Instant reply|Follow-up|Reminder sent|Reschedule message|Pre-appointment brief|Appointment |Payment reminder|⏱ Time · |(?:Invoice|Service contract|Factura|Contrato de servicios) \S+ (?:created|made again))/;
 const MAX_INPUT = 4000;
 const MAX_NOTES = 3;
 

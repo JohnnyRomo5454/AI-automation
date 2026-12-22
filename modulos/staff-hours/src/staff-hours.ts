@@ -1,0 +1,298 @@
+import { randomUUID } from "node:crypto";
+import {
+  createLogger,
+  daysBetween,
+  detectLanguage,
+  fold,
+  localDate,
+  MemoryQueue,
+  normalizePhone,
+  type AiAdapter,
+  type Alerts,
+  type CrmAdapter,
+  type Deal,
+  type Language,
+  type Logger,
+} from "../../../src/core/index.ts";
+import { parseConfig, type Employee, type StaffHoursConfig } from "./config.ts";
+import { readEntries, writeChange, type TimeEntry } from "./log.ts";
+import { addDays, periodOf, summarize, weekday, weekStart, type PayrollSummary, type PeriodKind } from "./pay.ts";
+import { matchProject, understand } from "./understand.ts";
+
+export interface MessageResult {
+  /**
+   * - `confirm`: understood, waiting for "yes"
+   * - `saved` / `discarded`: the answer to that question
+   * - `question`: something is missing
+   * - `ignored`: not from an employee
+   */
+  status: "confirm" | "saved" | "discarded" | "question" | "ignored";
+  /** What to answer the worker. */
+  reply?: string;
+  employeeId?: string;
+  entries: TimeEntry[];
+}
+
+export interface HoursAlert {
+  type: "missing" | "long_day" | "long_week" | "day_off" | "unconfirmed";
+  employeeId: string;
+  date: string;
+  message: string;
+}
+
+export interface StaffHoursOptions {
+  crm: CrmAdapter;
+  ai: AiAdapter;
+  /** Where the daily check reports. */
+  alerts?: Alerts;
+  /** Raw or parsed config. Validated here. */
+  config?: unknown;
+  logger?: Logger;
+  now?: () => Date;
+}
+
+const YES = new Set(["yes", "y", "yep", "ok", "okay", "confirm", "si", "claro", "correcto", "confirmo", "va"]);
+const NO = new Set(["no", "n", "nope", "cancel", "cancelar", "mal", "incorrecto"]);
+
+/** A yes days later may be about something else. */
+const PENDING_HOURS = 48;
+
+const TEXT = {
+  en: {
+    confirm: (lines: string) => `I understood:\n${lines}\nReply YES to save it, or NO.`,
+    saved: (lines: string) => `Saved:\n${lines}\nThank you.`,
+    discarded: "Discarded. Send it again when you like.",
+    nothing: "There is nothing waiting for your yes.",
+    noHours: 'How many hours? For example: "8h at Main St today".',
+    tooMany: "A day cannot have more than 24 hours. Please send it again.",
+    future: "That day has not arrived yet. Please send it again.",
+    old: "That day is too far back. Ask your manager to add it.",
+    project: (names: string) => `Which project? Send it again naming one:\n${names}`,
+    already: (hours: number) => ` (you already had ${hours} h that day on it)`,
+  },
+  es: {
+    confirm: (lines: string) => `Entendí:\n${lines}\nResponde SÍ para guardarlo, o NO.`,
+    saved: (lines: string) => `Guardado:\n${lines}\nGracias.`,
+    discarded: "Descartado. Mándalo de nuevo cuando quieras.",
+    nothing: "No hay nada esperando tu confirmación.",
+    noHours: '¿Cuántas horas? Por ejemplo: "hoy 8h en Main St".',
+    tooMany: "Un día no puede tener más de 24 horas. Mándalo de nuevo.",
+    future: "Ese día todavía no llega. Mándalo de nuevo.",
+    old: "Ese día es muy antiguo. Pide a tu encargado que lo agregue.",
+    project: (names: string) => `¿De qué obra? Mándalo de nuevo con el nombre:\n${names}`,
+    already: (hours: number) => ` (ya tenías ${hours} h ese día en esa obra)`,
+  },
+} as const;
+
+export class StaffHours {
+  readonly #crm: CrmAdapter;
+  readonly #ai: AiAdapter;
+  readonly #alerts: Alerts | undefined;
+  readonly #config: StaffHoursConfig;
+  readonly #logger: Logger;
+  readonly #now: () => Date;
+  /** One change at a time: a "yes" sent twice must not count twice. */
+  readonly #queue = new MemoryQueue({ concurrency: 1 });
+
+  constructor(options: StaffHoursOptions) {
+    this.#crm = options.crm;
+    this.#ai = options.ai;
+    this.#alerts = options.alerts;
+    this.#config = parseConfig(options.config);
+    this.#logger = options.logger ?? createLogger({ scope: "staff-hours" });
+    this.#now = options.now ?? (() => new Date());
+  }
+
+  #today(): string {
+    return localDate(this.#now(), this.#config.timezone);
+  }
+
+  /** Jobs hours can go to: deals that are won. */
+  async projects(): Promise<Deal[]> {
+    const won = new Set((await this.#crm.listStages()).filter((stage) => stage.outcome === "won").map((stage) => stage.id));
+    return (await this.#crm.listDeals()).filter((deal) => won.has(deal.stageId));
+  }
+
+  /** Call it from the WhatsApp or SMS webhook, and send back the reply. */
+  handleMessage(message: { from: string; text: string }): Promise<MessageResult> {
+    return this.#queue.add(async () => {
+      const phone = normalizePhone(message.from);
+      const employee = this.#config.employees.find((item) => item.active && item.phone !== undefined && normalizePhone(item.phone) === phone);
+      if (!phone || !employee) {
+        this.#logger.warn("Message from a number that is not an employee");
+        return { status: "ignored", entries: [] };
+      }
+      const language: Language = employee.language ?? detectLanguage(message.text, this.#config.defaultLanguage);
+      const answer = fold(message.text).replace(/[^\p{L}]/gu, "");
+      if (YES.has(answer)) return this.#answer(employee, language, true);
+      if (NO.has(answer)) return this.#answer(employee, language, false);
+      return this.#record(employee, language, message.text);
+    });
+  }
+
+  async #waiting(employeeId: string): Promise<TimeEntry[]> {
+    const since = this.#now().getTime() - PENDING_HOURS * 3_600_000;
+    return (await readEntries(this.#crm)).filter(
+      (entry) => entry.employeeId === employeeId && entry.status === "pending" && Date.parse(entry.createdAt) >= since,
+    );
+  }
+
+  async #answer(employee: Employee, language: Language, yes: boolean): Promise<MessageResult> {
+    const words = TEXT[language];
+    const waiting = await this.#waiting(employee.id);
+    if (waiting.length === 0) return { status: "question", reply: words.nothing, employeeId: employee.id, entries: [] };
+    for (const entry of waiting) {
+      await writeChange(this.#crm, entry.dealId, { kind: yes ? "confirm" : "void", id: entry.id }, `${yes ? "confirmed by" : "discarded by"} ${employee.name}: ${this.#line(entry)}`);
+      if (yes) entry.status = "confirmed";
+    }
+    return {
+      status: yes ? "saved" : "discarded",
+      reply: yes ? words.saved(waiting.map((entry) => this.#line(entry)).join("\n")) : words.discarded,
+      employeeId: employee.id,
+      entries: waiting,
+    };
+  }
+
+  #line(entry: Pick<TimeEntry, "hours" | "date" | "project">): string {
+    return `• ${entry.hours} h · ${entry.date} · ${entry.project}`;
+  }
+
+  async #record(employee: Employee, language: Language, message: string): Promise<MessageResult> {
+    const words = TEXT[language];
+    const today = this.#today();
+    const found = await understand({
+      ai: this.#ai,
+      message,
+      today,
+      useAi: this.#config.ai.enabled,
+      timeoutMs: this.#config.ai.timeoutMs,
+    });
+    const question = (reply: string): MessageResult => ({ status: "question", reply, employeeId: employee.id, entries: [] });
+
+    const records = found.filter((item) => item.hours !== null);
+    if (records.length === 0) return question(words.noHours);
+    const projects = await this.projects();
+    const counted = (await readEntries(this.#crm)).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
+    const ready: { hours: number; date: string; deal: Deal }[] = [];
+    // All or nothing: a half understood message is asked again.
+    for (const item of records) {
+      const hours = item.hours!;
+      const day = [...counted.filter((entry) => entry.date === item.date), ...records.filter((other) => other.date === item.date)];
+      if (hours <= 0 || day.reduce((sum, other) => sum + other.hours!, 0) > 24) return question(words.tooMany);
+      if (item.date > today) return question(words.future);
+      if (daysBetween(item.date, today) > this.#config.maxBackdateDays) return question(words.old);
+      // With one part, the whole message can name the project.
+      const deal = matchProject(records.length === 1 ? message : item.text, projects);
+      if (!deal) return question(words.project(projects.map((project) => `• ${project.title}`).join("\n")));
+      ready.push({ hours, date: item.date, deal });
+    }
+
+    // A new message replaces what was still waiting for a yes.
+    for (const old of await this.#waiting(employee.id)) {
+      await writeChange(this.#crm, old.dealId, { kind: "void", id: old.id }, `replaced by a newer message: ${this.#line(old)}`);
+    }
+    const before = await readEntries(this.#crm);
+    const entries: TimeEntry[] = [];
+    const lines: string[] = [];
+    for (const { hours, date, deal } of ready) {
+      const entry = await this.#save(employee, { hours, date, deal, source: "message", status: "pending" });
+      entries.push(entry);
+      const already = before
+        .filter((other) => other.employeeId === employee.id && other.date === date && other.dealId === deal.id && other.status === "confirmed")
+        .reduce((sum, other) => sum + other.hours, 0);
+      lines.push(this.#line(entry) + (already > 0 ? words.already(already) : ""));
+    }
+    return { status: "confirm", reply: words.confirm(lines.join("\n")), employeeId: employee.id, entries };
+  }
+
+  async #save(
+    employee: Employee,
+    record: { hours: number; date: string; deal: Deal; source: TimeEntry["source"]; status: TimeEntry["status"] },
+  ): Promise<TimeEntry> {
+    const { deal, ...data } = record;
+    const entry = { id: randomUUID(), employeeId: employee.id, ...data };
+    const state = entry.status === "pending" ? " (waiting for confirmation)" : "";
+    await writeChange(this.#crm, deal, { kind: "entry", ...entry }, `${employee.name}: ${entry.hours} h on ${entry.date}${state}`);
+    return { ...entry, dealId: deal.id, project: deal.title, createdAt: this.#now().toISOString() };
+  }
+
+  #employee(id: string): Employee {
+    const employee = this.#config.employees.find((item) => item.id === id);
+    if (!employee) throw new Error(`Unknown employee: ${id}`);
+    return employee;
+  }
+
+  /** From a form or by a manager: it counts right away. `project` is a deal id or part of its title. */
+  log(input: { employeeId: string; hours: number; project: string; date?: string }): Promise<TimeEntry> {
+    return this.#queue.add(async () => {
+      const employee = this.#employee(input.employeeId);
+      const date = input.date ?? this.#today();
+      if (!(input.hours > 0 && input.hours <= 24)) throw new Error("Hours must be between 0 and 24");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || date > this.#today()) {
+        throw new Error(`Not a day that has happened: ${date}`);
+      }
+      const projects = await this.projects();
+      const deal = projects.find((item) => item.id === input.project) ?? matchProject(input.project, projects);
+      if (!deal) throw new Error(`No single project matches "${input.project}"`);
+      const already = (await readEntries(this.#crm))
+        .filter((entry) => entry.employeeId === employee.id && entry.date === date && entry.status === "confirmed")
+        .reduce((sum, entry) => sum + entry.hours, 0);
+      if (already + input.hours > 24) throw new Error(`That would be more than 24 hours on ${date}`);
+      return this.#save(employee, { hours: Math.round(input.hours * 100) / 100, date, deal, source: "form", status: "confirmed" });
+    });
+  }
+
+  /** Takes a record out. The note that explains why stays on the job. */
+  remove(entryId: string, by: string): Promise<void> {
+    return this.#queue.add(async () => {
+      const user = await this.#crm.getUser(by);
+      if (!user.active) throw new Error(`${user.name} is not an active user`);
+      const entry = (await readEntries(this.#crm)).find((item) => item.id === entryId);
+      if (!entry) throw new Error(`No time record ${entryId}`);
+      await writeChange(this.#crm, entry.dealId, { kind: "void", id: entry.id }, `removed by ${user.name}: ${this.#line(entry)}`);
+    });
+  }
+
+  async entries(from?: string, to?: string): Promise<TimeEntry[]> {
+    return (await readEntries(this.#crm)).filter((entry) => (!from || entry.date >= from) && (!to || entry.date <= to));
+  }
+
+  /** Hours and pay of the period that contains `date` (today by default). */
+  async summary(kind: PeriodKind = "weekly", date: string = this.#today()): Promise<PayrollSummary> {
+    return summarize(await readEntries(this.#crm), this.#config.employees, periodOf(kind, date, this.#config), this.#config);
+  }
+
+  /** Run it every morning: looks at yesterday and tells the managers what is off. */
+  async check(date: string = addDays(this.#today(), -1)): Promise<HoursAlert[]> {
+    const all = await readEntries(this.#crm);
+    const { alerts, workDays, holidays, weekStartsOn } = this.#config;
+    const found: HoursAlert[] = [];
+    const workDay = workDays.includes(weekday(date)) && !holidays.includes(date);
+    for (const employee of this.#config.employees.filter((item) => item.active)) {
+      const own = all.filter((entry) => entry.employeeId === employee.id);
+      const add = (type: HoursAlert["type"], text: string) => found.push({ type, employeeId: employee.id, date, message: `${employee.name}: ${text}` });
+      const total = (list: TimeEntry[]) => Math.round(list.reduce((sum, entry) => sum + entry.hours, 0) * 100) / 100;
+      const day = own.filter((entry) => entry.date === date);
+      const confirmed = day.filter((entry) => entry.status === "confirmed");
+      const pending = day.filter((entry) => entry.status === "pending");
+
+      if (alerts.missing && workDay && day.length === 0) add("missing", `no hours reported for ${date}`);
+      if (pending.length > 0) add("unconfirmed", `${total(pending)} h of ${date} still wait for their yes`);
+      if (total(day) > alerts.maxDailyHours) add("long_day", `${total(day)} h on ${date}`);
+      if (!workDay && confirmed.length > 0) add("day_off", `${total(confirmed)} h on ${date}, a day off`);
+      const week = weekStart(date, weekStartsOn);
+      const weekHours = total(own.filter((entry) => entry.date >= week && entry.date <= date));
+      if (weekHours > alerts.maxWeeklyHours) add("long_week", `${weekHours} h so far this week`);
+    }
+    if (found.length > 0) {
+      const managers = (await this.#crm.listUsers({ active: true })).filter((user) => user.role === "manager").map((user) => user.id);
+      await this.#alerts?.send({
+        level: "warning",
+        title: `Hours to check for ${date}`,
+        message: found.map((alert) => alert.message).join("\n"),
+        recipients: managers,
+      });
+    }
+    return found;
+  }
+}

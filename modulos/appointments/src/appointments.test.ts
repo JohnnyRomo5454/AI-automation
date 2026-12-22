@@ -289,9 +289,15 @@ describe("pre-appointment brief", () => {
     const t = setup();
     await t.appointments.handleCalcom(calcomCreated);
     const { contactId } = t.only();
-    await t.crm.createNote({ target: { type: "contact", id: contactId }, body: "Instant reply sent by email: hello" });
+    const automatic = [
+      "Instant reply sent by email: hello",
+      'Payment reminder "week" sent by email · INV-1001',
+      "⏱ Time · Diego: 8 h on 2026-01-05",
+      "Invoice INV-1001 created · 10.00 USD",
+    ];
+    for (const body of automatic) await t.crm.createNote({ target: { type: "contact", id: contactId }, body });
     const [brief] = (await t.tickAt("2026-01-06T17:00:00Z")).briefs;
-    expect(brief?.text).not.toContain("Instant reply");
+    for (const body of automatic) expect(brief?.text).not.toContain(body.slice(0, 7));
   });
 
   it("keeps a team note that starts like an automatic one", async () => {

@@ -1,0 +1,241 @@
+{
+  "name": "Staff hours (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Staff hours\nWorkers text their hours, confirm with YES, and every Friday you get the pay of the week.\n\nIt runs without credentials: the CRM, AI and message nodes are demo Code nodes. Replace them with the client's nodes.\n\nWebhook body: `{ \"from\": \"+15125550141\", \"text\": \"8h Main St\" }`.\n\n**Before real use:** turn on authentication (or the provider's signature check) in the webhook. Without it anyone can send hours as someone else.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "hours-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "staff-hours",
+        "options": {}
+      },
+      "id": "hours-2",
+      "name": "Message webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -40
+      ],
+      "webhookId": "staff-hours"
+    },
+    {
+      "parameters": {},
+      "id": "hours-3",
+      "name": "Run sample messages",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sample messages for the \"Run sample messages\" button. All invented.\nconst DIEGO = '+15125550141';\nconst MIKE = '+15125550142';\nreturn [\n  { json: { from: DIEGO, text: 'hoy 8h en Main St' } },\n  { json: { from: DIEGO, text: 'sí' } },\n  { json: { from: MIKE, text: '10h on Oak Avenue' } },\n  { json: { from: MIKE, text: 'yes' } },\n  { json: { from: MIKE, text: '8 hours' } },\n];\n"
+      },
+      "id": "hours-4",
+      "name": "Sample messages (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node that returns\n// hours, date and project. The worker still confirms what it understood.\nconst PROJECTS = ['Main St', 'Oak Avenue'];\nconst plain = (value) => value.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\nreturn $input.all().map(({ json }) => {\n  const source = json.body || json;\n  const text = String(source.text || '').slice(0, 500);\n  const answer = plain(text).replace(/[^a-z]/g, '');\n  const hours = /(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?|horas?)\\b/i.exec(text);\n  const found = PROJECTS.filter((name) => plain(text).includes(plain(name)));\n  const daysAgo = /\\b(ayer|yesterday)\\b/i.test(text) ? 1 : 0;\n  return { json: { from: source.from, answer: ['si', 'yes', 'ok'].includes(answer) ? 'yes' : answer === 'no' ? 'no' : '',\n    hours: hours ? Number(hours[1].replace(',', '.')) : null, project: found.length === 1 ? found[0] : null,\n    date: new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10) } };\n});\n"
+      },
+      "id": "hours-5",
+      "name": "Read the message (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Your team and their pay per hour. Messages from other numbers are ignored.\nconst STAFF = { '+15125550141': { name: 'Diego', es: true }, '+15125550142': { name: 'Mike', es: false } };\n// DEMO CRM. For a client, write the hours to their CRM or spreadsheet.\nconst store = $getWorkflowStaticData('global');\nconst entries = store.entries || [];\nconst results = [];\nfor (const { json } of $input.all()) {\n  const person = STAFF[json.from];\n  if (!person) continue;\n  const say = (en, es) => results.push({ json: { to: json.from, employee: person.name, reply: person.es ? es : en } });\n  const waiting = entries.filter((entry) => entry.from === json.from && entry.status === 'pending');\n  if (json.answer) {\n    if (waiting.length === 0) say('There is nothing waiting for your yes.', 'No hay nada esperando tu confirmación.');\n    else if (json.answer === 'yes') { waiting.forEach((entry) => { entry.status = 'confirmed'; }); say('Saved. Thank you.', 'Guardado. Gracias.'); }\n    else { waiting.forEach((entry) => { entry.status = 'discarded'; }); say('Discarded.', 'Descartado.'); }\n  } else if (!(json.hours > 0 && json.hours <= 24)) {\n    say('How many hours? For example: 8h Main St.', '¿Cuántas horas? Por ejemplo: 8h Main St.');\n  } else if (!json.project) {\n    say('Which project? Send it again naming it.', '¿De qué obra? Mándalo de nuevo con el nombre.');\n  } else {\n    waiting.forEach((entry) => { entry.status = 'discarded'; });\n    entries.push({ from: json.from, employee: person.name, hours: json.hours, project: json.project, date: json.date, status: 'pending' });\n    const line = json.hours + ' h · ' + json.date + ' · ' + json.project;\n    say('I understood: ' + line + '. Reply YES to save it, or NO.', 'Entendí: ' + line + '. Responde SÍ para guardarlo, o NO.');\n  }\n}\nstore.entries = entries.slice(-2000);\nreturn results;\n"
+      },
+      "id": "hours-6",
+      "name": "Save or confirm (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO message. Replace with a WhatsApp Business Cloud or Twilio node.\nreturn $input.all().map(({ json }) => ({ json: { ...json, sent: true } }));\n"
+      },
+      "id": "hours-7",
+      "name": "Reply to the worker (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 5"
+            }
+          ]
+        }
+      },
+      "id": "hours-8",
+      "name": "Fridays at 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pay of the last 7 days: confirmed hours only, overtime after 40 h.\nconst RATES = { Diego: 18, Mike: 22 };\nconst WEEKLY = 40;\nconst MULTIPLIER = 1.5;\nconst since = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);\nconst entries = ($getWorkflowStaticData('global').entries || []).filter((entry) => entry.status === 'confirmed' && entry.date >= since);\nreturn Object.entries(RATES).map(([employee, rate]) => {\n  const hours = entries.filter((entry) => entry.employee === employee).reduce((sum, entry) => sum + entry.hours, 0);\n  const overtime = Math.max(0, hours - WEEKLY);\n  return { json: { employee, hours, overtime, pay: Math.round((hours - overtime + overtime * MULTIPLIER) * rate * 100) / 100 } };\n});\n"
+      },
+      "id": "hours-9",
+      "name": "Pay of the week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO. Replace with an email or Slack node to the owner.\nreturn $input.all().map(({ json }) => ({ json: { ...json, sent: true } }));\n"
+      },
+      "id": "hours-10",
+      "name": "Send the summary (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "Message webhook": {
+      "main": [
+        [
+          {
+            "node": "Read the message (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample messages": {
+      "main": [
+        [
+          {
+            "node": "Sample messages (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample messages (demo)": {
+      "main": [
+        [
+          {
+            "node": "Read the message (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the message (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Save or confirm (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save or confirm (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Reply to the worker (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fridays at 17:00": {
+      "main": [
+        [
+          {
+            "node": "Pay of the week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pay of the week": {
+      "main": [
+        [
+          {
+            "node": "Send the summary (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -23,7 +23,8 @@ export interface Classification<L extends string = string> {
  * - `date`: YYYY-MM-DD
  * - `email` / `phone`: normalized like the CRM does
  */
-export type FieldType = "text" | "number" | "amount" | "date" | "email" | "phone";
+/** `hours` is a number of hours worked: "8h", "8 horas", "8h30". */
+export type FieldType = "text" | "number" | "amount" | "date" | "email" | "phone" | "hours";
 
 export interface FieldSpec {
   type: FieldType;

@@ -230,3 +230,17 @@ describe("pictures", () => {
     }
   });
 });
+
+describe("hours", () => {
+  it.each([
+    ["8h", 8],
+    ["worked 7.5 hours", 7.5],
+    ["6h30 en la obra", 6.5],
+    ["1 hora", 1],
+    ["Hours: 8", 8],
+    ["unit 8, house 12", null],
+    ["at 8:30h", null],
+  ])("reads %s", async (text, hours) => {
+    await expect(new MockAi().extract({ text, fields: { hours: { type: "hours" } } })).resolves.toEqual({ hours });
+  });
+});

@@ -69,6 +69,17 @@ export function parseDate(raw: string): string | null {
   return null;
 }
 
+const HOURS = /(?<![\p{L}\p{N}.,:])(\d{1,2})(?:(?:[.,](\d{1,2}))?\s*(?:hours?|horas?|hrs?|hs?)(?![\p{L}\p{N}])|\s*h\s?([0-5]\d)(?![\p{L}\p{N}]))/iu;
+
+/** "8h", "8.5 hours", "8 horas", "8h30". A number without a unit is not taken as hours. */
+export function parseHours(raw: string): number | null {
+  const match = HOURS.exec(raw);
+  if (!match) return null;
+  const [, whole, decimal, minutes] = match;
+  const hours = minutes === undefined ? Number(`${whole}.${decimal ?? 0}`) : Number(whole) + Number(minutes) / 60;
+  return Math.round(hours * 100) / 100;
+}
+
 /** Value written after a label: "Reference: ABC-1", "Banco = Demo Bank". */
 function labeledValue(text: string, names: readonly string[]): string | undefined {
   for (const line of text.split(/\n|;/)) {
@@ -106,6 +117,9 @@ export function findField(text: string, name: string, spec: FieldSpec): string |
       return labeled ?? null;
     case "number":
       return labeled === undefined ? null : parseAmount(labeled);
+    case "hours":
+      // A labeled value may come without the unit: "Hours: 8".
+      return parseHours(source) ?? (labeled === undefined ? null : parseAmount(labeled));
     case "amount":
       return parseAmount(labeled ?? AMOUNT.exec(text)?.[0] ?? "");
     case "date":
