@@ -32,6 +32,8 @@ flowchart LR
 
 Every check leaves a note in the CRM with what was read and why it was decided. A person closes a review with `approve()` or `reject()`, and the note says who did it.
 
+**Partial payments add up.** Approving a short payment records what came in; the invoice stays pending for the rest and is marked paid only when the total is reached. Several receipts can wait on one invoice, and a resend by the same customer is not treated as fraud.
+
 ## AI features
 
 | What | How |
@@ -75,7 +77,7 @@ No accounts or keys. Five receipts: one approved, one short, the first one reuse
 
 The mock AI cannot see pictures: the [demo receipts](fixtures) carry their own text inside the file, and that is what it reads. A real AI adapter reads the pixels.
 
-**n8n version:** import [`n8n/payment-verification.json`](n8n/payment-verification.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and alerts in Code nodes. It reads pasted text only and applies the main rules; matching without an invoice number, pictures, tolerance, currencies and file fingerprints are only in the TypeScript module.
+**n8n version:** import [`n8n/payment-verification.json`](n8n/payment-verification.json). Tested on n8n 2.50. Turn on authentication in its webhook before real use. It runs without credentials, with demo CRM, AI and alerts in Code nodes. It reads pasted text only and applies the main rules; matching without an invoice number, pictures, tolerance, currencies and file fingerprints are only in the TypeScript module.
 
 ## Setup
 
@@ -100,6 +102,7 @@ const result = await payments.verify({
 });
 
 await payments.approve(dealId, userId); // after a person checked it
+await payments.approve(dealId, userId, "DNB-558201"); // when several receipts wait
 ```
 
 Run one process at a time, so two copies of a receipt cannot both pass.

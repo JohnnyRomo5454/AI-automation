@@ -5,6 +5,7 @@ El cliente manda la foto o el texto de una transferencia. La IA lo lee, reglas f
 - **La IA solo lee** monto, fecha, banco, referencia y nombres. Nunca aprueba.
 - **Reglas en código:** monto exacto o con tolerancia, fecha válida, referencia y archivo sin usar, cuenta de destino, nombre de quien paga y límite para aprobar solo.
 - **Sospechas** (duplicado, fecha futura, cuenta equivocada): se rechaza y se avisa al vendedor y al gerente.
+- **Pagos parciales:** se suman; la factura queda pagada solo al completar el total.
 - **Sin configurar nada, no se aprueba nada solo.**
 - **Un comprobante no prueba que el dinero llegó:** revise el banco en montos grandes.
 

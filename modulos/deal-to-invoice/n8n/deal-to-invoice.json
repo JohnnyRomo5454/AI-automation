@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Deal to invoice\nA deal that is won gets a numbered PDF invoice and its email.\n\nIt runs without credentials: the CRM, AI and email nodes are demo Code nodes. Replace them with the client's nodes.\n\nPoint the CRM's \"deal stage changed\" webhook here: `{ \"dealId\", \"stage\": \"won\", \"title\", \"amount\", \"currency\", \"firstName\", \"lastName\", \"email\", \"scope\" }`.",
+        "content": "## Deal to invoice\nA deal that is won gets a numbered PDF invoice and its email.\n\nIt runs without credentials: the CRM, AI and email nodes are demo Code nodes. Replace them with the client's nodes.\n\n**Before real use:** turn on authentication in the webhook node. Without it anyone can make this flow email invoices.\n\nPoint the CRM's \"deal stage changed\" webhook here: `{ \"dealId\", \"stage\": \"won\", \"title\", \"amount\", \"currency\", \"firstName\", \"lastName\", \"email\", \"scope\" }`.",
         "width": 660,
         "height": 250
       },

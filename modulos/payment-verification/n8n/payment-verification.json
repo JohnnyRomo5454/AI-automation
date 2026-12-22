@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Payment verification\nThe AI reads the transfer receipt. Fixed rules approve, reject or send it to a person.\n\nIt runs without credentials: the CRM, AI and alert nodes are demo Code nodes. Replace them with the client's nodes.\n\nPOST `{ \"invoice\": \"INV-1001\", \"text\": \"Amount: ...\" }` to the webhook. A receipt is not proof that the money arrived: check the bank for large amounts.",
+        "content": "## Payment verification\nThe AI reads the transfer receipt. Fixed rules approve, reject or send it to a person.\n\nIt runs without credentials: the CRM, AI and alert nodes are demo Code nodes. Replace them with the client's nodes.\n\nPOST `{ \"invoice\": \"INV-1001\", \"text\": \"Amount: ...\" }` to the webhook. A receipt is not proof that the money arrived: check the bank for large amounts.\n\n**Before real use:** turn on authentication in the webhook node. Without it anyone can send receipts.",
         "width": 660,
         "height": 250
       },

@@ -176,11 +176,16 @@ describe("a won deal", () => {
     expect(await t.fields(id)).not.toHaveProperty("invoice_total");
   });
 
-  it("waits for the amount", async () => {
+  it("waits for the amount, asking only once", async () => {
     const t = await setup();
-    const result = await t.create().handleDeal(await t.deal({ amount: 0 }, t.stages.won));
-    expect(result).toMatchObject({ status: "skipped", reason: "The deal has no amount" });
+    const module = t.create();
+    const id = await t.deal({ amount: 0 }, t.stages.won);
+    await expect(module.handleDeal(id)).resolves.toMatchObject({ status: "skipped", reason: "The deal has no amount" });
+    await module.handleDeal(id);
     expect(t.tasks()).toMatchObject([{ title: "Add the amount to create the invoice", assigneeId: "user_ana" }]);
+    await t.crm.updateDeal(id, { amount: 100 });
+    await module.handleDeal(id);
+    expect(t.tasks()[0]?.status).toBe("done");
   });
 
   it("is ignored until it is won", async () => {
@@ -248,6 +253,13 @@ describe("what reaches the customer", () => {
     expect(t.email.sent).toEqual([]);
   });
 
+  it("does not print a title with a link, and says so", async () => {
+    const t = await handled({ title: "Fix acme.com" });
+    expect(t.result.document?.item.title).toBe("Services");
+    expect(t.result.held).toContain("the deal title was not printed");
+    expect(t.email.sent).toEqual([]);
+  });
+
   it("holds a scope that promises something", async () => {
     const t = await handled({ notes: ["Scope: New roof. We guarantee it for life."] });
     expect(t.result.held).toMatch(/^Check first: the scope/);
@@ -268,6 +280,11 @@ describe("what reaches the customer", () => {
     expect(t.result).toMatchObject({ status: "created", sent: false, held });
     expect(t.tasks()).toMatchObject([{ title: "Review and send INV-1001" }]);
     expect(t.email.sent).toEqual([]);
+  });
+
+  it("says what to check also when a person sends everything", async () => {
+    const t = await handled({ title: "Fix acme.com" }, { send: "review" });
+    expect(t.tasks()[0]?.description).toContain("Check: the deal title was not printed");
   });
 
   it("leaves it to a person by default", async () => {
@@ -347,6 +364,15 @@ describe("correcting and sending by hand", () => {
     expect(t.crm.snapshot().notes.at(-1)).toMatchObject({ body: "INV-1001 sent to laura@example.test by Ana Torres", authorId: "user_ana" });
     await expect(t.module.send(t.id, "user_ana")).rejects.toThrow("already sent");
     await expect(t.module.rebuild(t.id)).rejects.toThrow("already sent");
+  });
+
+  it("does not send the invoice of a lost deal, nor rebuild one with payments", async () => {
+    const t = await held();
+    await t.crm.updateDeal(t.id, { customFields: { paid_amount: 10 } });
+    await expect(t.module.rebuild(t.id)).rejects.toThrow("already has payments");
+    await t.crm.updateDeal(t.id, { stageId: t.stages.lost });
+    await expect(t.module.send(t.id, "user_ana")).rejects.toThrow("no longer won");
+    expect(t.email.sent).toEqual([]);
   });
 
   it("has nothing to send or rebuild before the document exists", async () => {

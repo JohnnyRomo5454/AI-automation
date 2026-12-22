@@ -42,6 +42,8 @@ export interface Invoice {
   dealId: string;
   number?: string;
   total: number;
+  /** What is still owed: less than the total after partial payments. */
+  balance: number;
   currency: string;
   issuedAt?: string;
   /** Who is expected to pay. */
@@ -163,14 +165,15 @@ export function decide(facts: Facts): { decision: Decision; reasons: Reason[] } 
       review("currency", `The receipt is in ${data.currency} and the invoice in ${invoice.currency}`);
     }
     if (data.amount !== null) {
-      const difference = Math.round((data.amount - invoice.total) * 100) / 100;
+      const owed = invoice.paid ? invoice.total : invoice.balance;
+      const difference = Math.round((data.amount - owed) * 100) / 100;
       if (difference < -config.amountTolerance) {
-        const message = `Paid ${data.amount}, ${-difference} short of ${invoice.total} ${invoice.currency}`;
+        const message = `Paid ${data.amount}, ${-difference} short of ${owed} ${invoice.currency}`;
         if (config.onUnderpayment === "reject") reject("amount_short", message, false);
         else review("amount_short", message);
       }
       if (difference > config.amountTolerance) {
-        review("amount_over", `Paid ${data.amount}, ${difference} more than ${invoice.total} ${invoice.currency}`);
+        review("amount_over", `Paid ${data.amount}, ${difference} more than ${owed} ${invoice.currency}`);
       }
     }
     if (data.date !== null && invoice.issuedAt !== undefined) {

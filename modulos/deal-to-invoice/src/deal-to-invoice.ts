@@ -6,6 +6,7 @@ import {
   detectLanguage,
   INVOICE_FIELDS,
   MemoryQueue,
+  PAYMENT_FIELDS,
   retry,
   safeName,
   safeValue,
@@ -65,6 +66,7 @@ const DOCUMENT_TYPE = "document_type";
 const SENT_AT = "invoice_sent_at";
 const CONTRACT_TOTAL = "contract_total";
 const REVIEW_TASK = "document_task";
+const AMOUNT_TASK = "document_amount_task";
 const DAY = 86_400_000;
 
 const field = (deal: Deal, name: string): string | undefined => {
@@ -132,6 +134,7 @@ export class DealToInvoice {
       const number = field(deal, INVOICE_FIELDS.number);
       if (number === undefined) throw new Error(`Deal ${dealId} has no document yet`);
       if (field(deal, SENT_AT) !== undefined) throw new Error(`${number} was already sent`);
+      if (!(await this.#isWon(deal))) throw new Error(`The deal is no longer won: do not send ${number}`);
       const contact = await this.#crm.getContact(deal.contactId);
       const to = addressFor("email", contact);
       if (to === undefined) throw new Error("The contact has no email");
@@ -202,6 +205,10 @@ export class DealToInvoice {
     }
   }
 
+  async #isWon(deal: Deal): Promise<boolean> {
+    return (await this.#crm.listStages()).some((stage) => stage.id === deal.stageId && stage.outcome === "won");
+  }
+
   #path(number: string): string {
     return join(this.#config.outputDir, `${number}.pdf`);
   }
@@ -251,10 +258,13 @@ export class DealToInvoice {
     if (existing !== undefined && !rebuild) return { status: "already", dealId, number: existing };
     if (rebuild && existing === undefined) throw new Error(`Deal ${dealId} has no document to make again`);
     if (rebuild && field(deal, SENT_AT) !== undefined) throw new Error(`${existing ?? ""} was already sent: correct it with a new document`);
-    const stage = (await this.#crm.listStages()).find((item) => item.id === deal.stageId);
-    if (stage?.outcome !== "won") return { status: "skipped", dealId, reason: "The deal is not won" };
+    if (rebuild && deal.customFields[PAYMENT_FIELDS.amount] !== undefined) throw new Error(`${existing ?? ""} already has payments`);
+    if (!(await this.#isWon(deal))) return { status: "skipped", dealId, reason: "The deal is not won" };
+    const amountTask = field(deal, AMOUNT_TASK);
     if (!(deal.amount > 0)) {
-      const task = await this.#task(deal, "Add the amount to create the invoice", `The won deal "${deal.title}" has no amount.`);
+      // Asked once: cron calls this again and again.
+      const task = amountTask ?? (await this.#task(deal, "Add the amount to create the invoice", `The won deal "${deal.title}" has no amount.`));
+      if (amountTask === undefined) await this.#crm.updateDeal(dealId, { customFields: { [AMOUNT_TASK]: task } });
       return { status: "skipped", dealId, reason: "The deal has no amount", taskId: task };
     }
 
@@ -281,6 +291,10 @@ export class DealToInvoice {
       timeoutMs: config.ai.timeoutMs,
     });
     const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+    // A title with a link, an amount or a promise is not printed, and a person is told.
+    const title = safeValue(deal.title, 160);
+    const concern =
+      title === undefined ? `the deal title was not printed: "${deal.title.slice(0, 100)}" has a link, an amount or a promise` : scope.concern;
     const document = buildDocument(
       {
         type,
@@ -294,7 +308,7 @@ export class DealToInvoice {
           ...(contact.email !== undefined && { email: contact.email }),
           ...(contact.phone !== undefined && { phone: contact.phone }),
         },
-        title: safeValue(deal.title, 160) ?? (language === "es" ? "Servicios" : "Services"),
+        title: title ?? (language === "es" ? "Servicios" : "Services"),
         currency: deal.currency,
         totals,
         ...(scope.text !== undefined && { scope: scope.text }),
@@ -329,6 +343,8 @@ export class DealToInvoice {
     const total = formatMoney(totals.total, deal.currency, language);
     const email = await this.#writeEmail(contact, deal, type, number, totals.total, type === "invoice" ? dueAt : undefined);
 
+    if (amountTask !== undefined) await this.#crm.updateTask(amountTask, { status: "done" });
+
     const result: Result = {
       status: "created",
       dealId,
@@ -344,8 +360,8 @@ export class DealToInvoice {
     // Someone is correcting this document, so they see it before it goes out.
     const held =
       existing === undefined
-        ? await this.#sendByItself(contact, email, number, pdf, scope.concern)
-        : `Made again: check it and send it${scope.concern === undefined ? "" : ` (${scope.concern})`}`;
+        ? await this.#sendByItself(contact, email, number, pdf, concern)
+        : `Made again: check it and send it${concern === undefined ? "" : ` (${concern})`}`;
     const open = field(deal, REVIEW_TASK);
     if (held === undefined) {
       result.sent = true;
@@ -356,6 +372,8 @@ export class DealToInvoice {
       result.held = held;
       const description = [
         held,
+        // In review mode the reason above is generic: what to look at still has to be said.
+        ...(concern !== undefined && !held.includes(concern) ? [`Check: ${concern}`] : []),
         `File: ${file}`,
         ...(scope.suggestion ? [`Suggested scope (internal, not printed): ${scope.suggestion}`] : []),
         "",

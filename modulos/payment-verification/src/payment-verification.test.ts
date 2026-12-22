@@ -259,6 +259,16 @@ describe("duplicates", () => {
     expect(await t.status(dealId)).toBe("paid");
   });
 
+  it("treats a resend from the same customer as such, also without saying the invoice", async () => {
+    const t = await setup();
+    const { contactId } = await t.invoice("INV-1");
+    await t.payments.verify({ receipt: pasted(), contactId });
+    const again = await t.payments.verify({ receipt: pasted(), contactId });
+    expect(again).toMatchObject({ decision: "rejected", suspicious: false });
+    expect(codes(again)).toContain("reference_resent");
+    expect(t.alertLog.sent).toEqual([]);
+  });
+
   it("approves only one of two copies sent at the same time", async () => {
     const t = await setup();
     const first = await t.invoice("INV-1");
@@ -309,6 +319,13 @@ describe("finding the invoice", () => {
     await expect(t.payments.verify({ receipt: pasted({ extra: "Payment for inv-77" }) })).resolves.toMatchObject({ dealId });
   });
 
+  it("does not mistake INV-100 for INV-1001", async () => {
+    const t = await setup();
+    await t.invoice("INV-100");
+    const { dealId } = await t.invoice("INV-1001", "Emma", "Davis");
+    await expect(t.payments.verify({ receipt: pasted({ extra: "Ref inv 1001" }) })).resolves.toMatchObject({ dealId });
+  });
+
   it("fails on a deal that does not exist", async () => {
     const t = await setup();
     await expect(t.payments.verify({ receipt: pasted(), dealId: "deal_404" })).rejects.toThrow("not found");
@@ -357,28 +374,61 @@ describe("the person who reviews", () => {
     return { ...t, dealId };
   }
 
-  it("can approve", async () => {
+  it("accepts a partial payment without calling the invoice paid", async () => {
     const t = await waiting();
     await t.payments.approve(t.dealId, "user_maria");
-    expect(await t.status(t.dealId)).toBe("paid");
+    expect((await t.crm.getDeal(t.dealId)).customFields).toMatchObject({ paid_amount: 1250, payment_status: null });
     expect(t.tasks()).toMatchObject([{ status: "done" }]);
-    expect(t.crm.snapshot().notes.at(-1)).toMatchObject({ body: "Payment receipt approved by Maria Gomez", authorId: "user_maria" });
+    expect(t.crm.snapshot().notes.at(-1)).toMatchObject({
+      body: "Payment receipt approved by Maria Gomez (DNB-558201). Partial payment: 1250 USD received so far, 750 still owed",
+      authorId: "user_maria",
+    });
     await expect(t.payments.approve(t.dealId, "user_maria")).rejects.toThrow("No receipt is waiting");
   });
 
-  it("records the invoice total when the amount could not be read", async () => {
-    const t = await setup({ config: { ...example, ai: { enabled: false } } });
-    const { dealId } = await t.invoice("INV-1");
-    await t.payments.verify({ receipt: pasted(), dealId });
-    await t.payments.approve(dealId, "user_maria");
-    expect((await t.crm.getDeal(dealId)).customFields.paid_amount).toBe(1250);
+  it("then approves the rest by itself, and the payments add up", async () => {
+    const t = await waiting();
+    await t.payments.approve(t.dealId, "user_maria");
+    const rest = await t.payments.verify({ receipt: pasted({ amount: "$750.00", reference: "DNB-777777" }), dealId: t.dealId });
+    expect(rest).toMatchObject({ decision: "approved", expected: { amount: 750 } });
+    expect((await t.crm.getDeal(t.dealId)).customFields).toMatchObject({ paid_amount: 2000, payment_status: "paid" });
+  });
+
+  it("keeps every waiting receipt, and asks which one", async () => {
+    const t = await waiting();
+    await t.payments.verify({ receipt: pasted({ amount: "$500.00", reference: "DNB-222222" }), dealId: t.dealId });
+    expect(t.tasks()).toHaveLength(1);
+    expect(t.tasks()[0]?.description).toContain("2 receipts waiting: DNB-558201, DNB-222222");
+    await expect(t.payments.approve(t.dealId, "user_maria")).rejects.toThrow("Say which receipt");
+    await t.payments.approve(t.dealId, "user_maria", "dnb 222222");
+    expect((await t.crm.getDeal(t.dealId)).customFields).toMatchObject({ paid_amount: 500, payment_status: "review" });
+    expect(t.tasks()[0]?.status).toBe("open");
+
+    const other = await t.invoice("INV-2");
+    const reused = await t.payments.verify({ receipt: pasted(), dealId: other.dealId });
+    expect(codes(reused)).toContain("reference_in_review");
+  });
+
+  it("does not lose a waiting receipt when another is approved by the rules", async () => {
+    const t = await waiting();
+    await t.payments.verify({ receipt: pasted({ amount: "$2,000.00", reference: "DNB-333333" }), dealId: t.dealId });
+    expect((await t.crm.getDeal(t.dealId)).customFields.payment_status).toBe("paid");
+    await t.payments.reject(t.dealId, "user_maria");
+    expect(await t.status(t.dealId)).toBe("paid");
+  });
+
+  it("opens a new task when the old one was closed by hand", async () => {
+    const t = await waiting();
+    await t.crm.updateTask(t.tasks()[0]!.id, { status: "done" });
+    await t.payments.verify({ receipt: pasted({ reference: "DNB-444444" }), dealId: t.dealId });
+    expect(t.tasks().filter((task) => task.status !== "done")).toHaveLength(1);
   });
 
   it("can refuse, and the invoice stays pending", async () => {
     const t = await waiting();
     await t.payments.reject(t.dealId, "user_maria", "Not in the bank account");
     expect(await t.status(t.dealId)).toBeNull();
-    expect(t.notes().at(-1)).toBe("Payment receipt rejected by Maria Gomez: Not in the bank account");
+    expect(t.notes().at(-1)).toBe("Payment receipt rejected by Maria Gomez (DNB-558201): Not in the bank account");
   });
 
   it("must be an active user", async () => {
