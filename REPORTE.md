@@ -1,32 +1,31 @@
-# Reporte: Cola 11 (adaptadores HubSpot + GoHighLevel)
+# Reporte: Cola 12 (adaptadores Pipedrive, Zoho, Salesforce y Airtable/Sheets)
 
-Estado: **terminada**. Revisión de la Cola 10: **CORREGIR**, ya corregida (`REVISIONES/cola-10.md`).
+Estado: **terminada**. Revisión de la Cola 11: **CORREGIR**, ya corregida (`REVISIONES/cola-11.md`).
 
 ## Qué se hizo
-- **Corrección de la Cola 10:** una reseña podía reemplazar la respuesta que se publica. También se corrigieron avisos que no llegaban y mensajes a clientes "no contactar".
-- **HubSpot** (`src/core/crm/adapters/hubspot.ts`): contactos, tratos, notas, tareas, reuniones (citas) y owners. Guía en `docs/adapters/hubspot.md`.
-- **GoHighLevel** (`src/core/crm/adapters/gohighlevel.ts`): contactos, oportunidades, pipelines, notas, tareas, calendarios y usuarios. Guía en `docs/adapters/gohighlevel.md`.
-- **Base común** (`adapters/hosted.ts`, `adapters/http.ts`): validación, eventos, límites de tasa, reintentos y leads guardados en el contacto.
-- **Pruebas:** el mismo contrato corre contra el mock, HubSpot y GoHighLevel; captura de leads y resúmenes corren sin cambios sobre los tres.
-- Registrados en `createCrm()`, `.env.example` y los README.
+- **Corrección de la Cola 11:** con los CRM reales, la limpieza del CRM no veía teléfonos ni emails mal escritos. Ahora el contacto trae `asStored` (lo que de verdad hay guardado).
+- **Pipedrive** (`adapters/pipedrive.ts`) y **Zoho CRM** (`adapters/zoho.ts`, OAuth con token de renovación).
+- **Salesforce** (`adapters/salesforce.ts`): Contact, Lead, Opportunity, Task, Event y Note.
+- **Airtable** y **Google Sheets** como CRM liviano (`adapters/tables.ts`, `airtable.ts`, `sheets.ts`). Las tablas y columnas se renombran con `CRM_TABLES_FILE`.
+- Guías en `docs/adapters/`, registro en `createCrm()`, `.env.example` y READMEs.
 
 ## Pruebas
-- `npm run check` en verde: 944 tests (Node 22). Corren todas las demos.
+- `npm run check` en verde: 1060 tests (Node 22). `npm run demo` corre.
+- Los 7 adaptadores pasan el mismo contrato que el mock.
+- Además, probé las 15 demos sobre los 5 adaptadores nuevos con un arnés temporal (no está en el repo): todas corren.
 
 ## Qué falló
 - Nada quedó bloqueado.
+- **Salesforce: su documentación oficial no se pudo leer** (respondía 403). El adaptador está escrito según su API REST habitual y **todo en él es `[VERIFICAR]`**. Probar primero en un sandbox.
 
 ## Qué queda
-- **Ningún adaptador se probó contra una cuenta real** `[VERIFICAR]`. Las respuestas de los tests están armadas según la documentación pública, no grabadas. Antes de usarlos con un cliente, revisar la lista "To check with a real account" de cada guía.
-- Lo primero a comprobar en GoHighLevel: que actualizar un campo personalizado no borre los demás.
-- Los cambios hechos a mano dentro del CRM no disparan eventos: hace falta un webhook o workflow del CRM.
-- Un lead solo existe si entra por la automatización; un contacto creado a mano no tiene lead.
-- Permisos (scopes) de HubSpot sin confirmar en la documentación `[VERIFICAR]`.
+- **Ningún adaptador se probó contra una cuenta real** `[VERIFICAR]`. Las respuestas de los tests están armadas a mano, no grabadas. Cada guía trae la lista de qué revisar primero.
+- Los cambios hechos a mano dentro del CRM no disparan eventos: hace falta un webhook o automatización del CRM.
+- Salesforce necesita campos personalizados `AA_*` antes de usarse (lista en `docs/adapters/salesforce.md`).
+- Sheets: no ordenar ni borrar filas mientras corre la automatización, y un solo proceso a la vez.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CORE DE CRM: LAS REGLAS Y LOS EVENTOS DEL MOCK AHORA VIVEN EN `rules.ts` Y `events.ts`.** MISMO COMPORTAMIENTO, TESTS EN VERDE.
-- **ERROR NUEVO `NotSupportedError`.** CON GOHIGHLEVEL, `google-reviews` NECESITA `GOHIGHLEVEL_INBOX_CONTACT_ID` Y LAS CITAS NECESITAN `GOHIGHLEVEL_CALENDAR_ID`.
-- **`createCrm()` ACEPTA `hosted` (roles, país del teléfono, logger) PARA LOS CRM REALES.**
-- **`google-reviews`: NO ENVÍA NADA A "NO CONTACTAR"; UNA QUEJA DESPUÉS DEL LINK CREA TAREA Y ALERTA.**
-- **`conversation-summaries`: LAS TAREAS CON FECHA VENCEN AL CIERRE DEL NEGOCIO, NO A LAS 23:00 UTC.**
-- **COLA 12:** EXTENDER `HostedCrm` Y CORRER `crmContract` (`tests/core/crm/contract.ts`) CON UN SERVIDOR FALSO.
+- **CAMBIÓ LA BASE COMÚN DE HUBSPOT Y GOHIGHLEVEL:** LOS LEADS GUARDADOS EN EL CONTACTO AHORA ESTÁN EN `ContactLeadsCrm` (`hosted.ts`); TAMBIÉN CAMBIARON `fields.ts` Y `http.ts`. MISMO COMPORTAMIENTO, TODOS LOS TESTS EN VERDE.
+- **`Contact` TIENE UN CAMPO NUEVO OPCIONAL, `asStored`,** Y `crm-cleanup` LO USA.
+- **SALESFORCE SIN MÚLTIPLES MONEDAS SOLO ACEPTA LA MONEDA DE LA ORG** (`NotSupportedError`). AFECTA A MÓDULOS CON MONTOS EN OTRA MONEDA.
+- **COLA 13:** LOS ADAPTADORES DE IA PUEDEN REUSAR `adapters/http.ts` (`CrmHttp`, `RateLimiter`) Y EL PATRÓN DE `tests/fixtures`.

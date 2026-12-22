@@ -30,7 +30,7 @@
 
 ## Fase 4: Adaptadores reales (solo con respuestas grabadas, sin cuentas)
 - [x] HubSpot y GoHighLevel
-- [ ] Pipedrive, Zoho, Salesforce y Airtable/Sheets
+- [x] Pipedrive, Zoho, Salesforce y Airtable/Sheets
 - [ ] Claude, OpenAI y Gemini
 
 ## Fase 5: Formatos
