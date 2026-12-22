@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "code": "DUPLICATE_DATA",
+      "details": {
+        "api_name": "Email",
+        "id": "501"
+      },
+      "message": "duplicate data",
+      "status": "error"
+    }
+  ]
+}

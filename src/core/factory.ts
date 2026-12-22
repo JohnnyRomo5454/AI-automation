@@ -1,5 +1,5 @@
 import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
-import { GoHighLevelCrm, HubSpotCrm, MockCrm, PipedriveCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
+import { GoHighLevelCrm, HubSpotCrm, MockCrm, PipedriveCrm, ZohoCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
 
 export const CRM_PROVIDERS = [
   "mock",
@@ -77,6 +77,18 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
       apiToken: required(env, "PIPEDRIVE_API_TOKEN"),
       companyDomain: required(env, "PIPEDRIVE_COMPANY_DOMAIN"),
       ...optional("pipelineId", "PIPEDRIVE_PIPELINE_ID"),
+    });
+  }
+  if (provider === "zoho") {
+    return new ZohoCrm({
+      ...options.hosted,
+      clientId: required(env, "ZOHO_CLIENT_ID"),
+      clientSecret: required(env, "ZOHO_CLIENT_SECRET"),
+      refreshToken: required(env, "ZOHO_REFRESH_TOKEN"),
+      ...optional("accountsUrl", "ZOHO_ACCOUNTS_URL"),
+      ...optional("layoutId", "ZOHO_LAYOUT_ID"),
+      ...optional("pipeline", "ZOHO_PIPELINE"),
+      ...optional("currency", "ZOHO_CURRENCY"),
     });
   }
   throw new Error(`CRM adapter "${provider}" is not implemented yet`);

@@ -1,0 +1,19 @@
+{
+  "id": "501",
+  "First_Name": null,
+  "Last_Name": "Diaz",
+  "Email": "Nora.Diaz@example.test",
+  "Phone": "(512) 555-0142",
+  "Account_Name": {
+    "name": "Diaz Homes",
+    "id": "601"
+  },
+  "Email_Opt_Out": true,
+  "Owner": {
+    "name": "Ben Ortiz",
+    "id": "802",
+    "email": "ben@acme.test"
+  },
+  "Created_Time": "2026-01-02T03:00:00-06:00",
+  "Modified_Time": "2026-01-02T03:00:00-06:00"
+}

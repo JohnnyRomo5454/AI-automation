@@ -40,7 +40,10 @@ export class FakeServer {
     this.#routes.push([method, path, handle]);
   }
 
-  readonly fetch: typeof fetch = async (input, init = {}) => {
+  readonly fetch: typeof fetch = (input, init) => this.serve(input, init);
+
+  /** A fake with a second host, such as a sign-in server, overrides this. */
+  protected async serve(input: Parameters<typeof fetch>[0], init: RequestInit = {}): Promise<Response> {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.origin !== this.#origin) throw new Error(`Unexpected host: ${url.origin}`);
     const request: FakeRequest = {
@@ -54,7 +57,7 @@ export class FakeServer {
     const answer = this.failures.shift() ?? this.#answer(request);
     const status = answer.status ?? 200;
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: answer.headers ?? {} });
-  };
+  }
 
   #answer(request: FakeRequest): FakeAnswer {
     for (const [method, path, handle] of this.#routes) {

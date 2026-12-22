@@ -5,6 +5,7 @@ export { ContactLeadsCrm, HostedCrm, type HostedCrmOptions, type New } from "./a
 export { RateLimiter, type Clock, type HttpOptions } from "./adapters/http.ts";
 export { HubSpotCrm, type HubSpotOptions } from "./adapters/hubspot.ts";
 export { PIPEDRIVE_DEAL_FIELDS, PIPEDRIVE_PERSON_FIELDS, PipedriveCrm, type PipedriveOptions } from "./adapters/pipedrive.ts";
+export { ZOHO_FIELDS, ZohoCrm, type ZohoOptions } from "./adapters/zoho.ts";
 export * from "./billing.ts";
 export * from "./mock-data.ts";
 export * from "./mock.ts";

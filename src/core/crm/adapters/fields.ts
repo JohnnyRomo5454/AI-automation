@@ -4,9 +4,9 @@ import { CrmValidationError, type CustomFieldValue, type Lead } from "../types.t
 /** HubSpot caps a multi-line text property at 65,536 characters. */
 const MAX_JSON = 65_000;
 
-export function toJson(value: unknown, what: string): string {
+export function toJson(value: unknown, what: string, max = MAX_JSON): string {
   const text = JSON.stringify(value);
-  if (text.length > MAX_JSON) throw new CrmValidationError(`${what} is too large to store: ${text.length} characters`);
+  if (text.length > max) throw new CrmValidationError(`${what} is too large to store: ${text.length} characters`);
   return text;
 }
 

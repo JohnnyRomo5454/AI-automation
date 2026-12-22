@@ -1,0 +1,40 @@
+{
+  "pipeline": [
+    {
+      "display_value": "Standard (Standard)",
+      "actual_value": "Standard (Standard)",
+      "default": true,
+      "id": "7050",
+      "maps": [
+        {
+          "display_value": "Qualification",
+          "actual_value": "Qualification",
+          "sequence_number": 1,
+          "forecast_type": "Open",
+          "id": "7101"
+        },
+        {
+          "display_value": "Proposal/Price Quote",
+          "actual_value": "Proposal/Price Quote",
+          "sequence_number": 2,
+          "forecast_type": "Open",
+          "id": "7102"
+        },
+        {
+          "display_value": "Closed Won",
+          "actual_value": "Closed Won",
+          "sequence_number": 3,
+          "forecast_type": "Closed Won",
+          "id": "7103"
+        },
+        {
+          "display_value": "Closed Lost",
+          "actual_value": "Closed Lost",
+          "sequence_number": 4,
+          "forecast_type": "Closed Lost",
+          "id": "7104"
+        }
+      ]
+    }
+  ]
+}

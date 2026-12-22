@@ -1,0 +1,40 @@
+{
+  "users": [
+    {
+      "id": "801",
+      "full_name": "Ana Reyes",
+      "email": "ana@acme.test",
+      "status": "active",
+      "profile": {
+        "name": "Administrator",
+        "id": "9"
+      }
+    },
+    {
+      "id": "802",
+      "full_name": "Ben Ortiz",
+      "email": "ben@acme.test",
+      "status": "active",
+      "profile": {
+        "name": "Standard",
+        "id": "9"
+      }
+    },
+    {
+      "id": "803",
+      "full_name": "Old Rep",
+      "email": "old@acme.test",
+      "status": "disabled",
+      "profile": {
+        "name": "Standard",
+        "id": "9"
+      }
+    }
+  ],
+  "info": {
+    "per_page": 200,
+    "count": 3,
+    "page": 1,
+    "more_records": false
+  }
+}

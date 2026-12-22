@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { CrmCleanup } from "../../../modulos/crm-cleanup/src/index.ts";
 import { ConversationSummaries } from "../../../modulos/conversation-summaries/src/index.ts";
 import { LeadCapture } from "../../../modulos/lead-capture/src/index.ts";
-import { createLogger, GoHighLevelCrm, HubSpotCrm, MockAi, MockCrm, PipedriveCrm, type CrmAdapter } from "../../../src/core/index.ts";
+import { createLogger, GoHighLevelCrm, HubSpotCrm, MockAi, MockCrm, PipedriveCrm, ZohoCrm, type CrmAdapter } from "../../../src/core/index.ts";
 import { FakeGoHighLevel } from "./fake-gohighlevel.ts";
 import { FakeHubSpot } from "./fake-hubspot.ts";
 import { FakePipedrive } from "./fake-pipedrive.ts";
 import { fakeClock } from "./fake-server.ts";
+import { FakeZoho } from "./fake-zoho.ts";
 
 const logger = createLogger({ sink: () => undefined });
 const now = () => new Date("2026-01-12T16:00:00Z");
@@ -17,6 +18,7 @@ describe.each<[string, () => CrmAdapter]>([
   ["hubspot", () => new HubSpotCrm({ accessToken: "test-token", fetch: new FakeHubSpot(now).fetch, clock: fakeClock(), now, logger })],
   ["gohighlevel", () => new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", fetch: new FakeGoHighLevel(now).fetch, clock: fakeClock(), now, logger })],
   ["pipedrive", () => new PipedriveCrm({ apiToken: "test-token", companyDomain: "acme", fetch: new FakePipedrive(now).fetch, clock: fakeClock(), now, logger })],
+  ["zoho", () => new ZohoCrm({ clientId: "test-id", clientSecret: "test-secret", refreshToken: "test-refresh", fetch: new FakeZoho(now).fetch, clock: fakeClock(), now, logger })],
 ])("modules on %s", (_name, make) => {
   it("captures a hot lead once and summarizes a call about it", async () => {
     const crm = make();
@@ -57,6 +59,15 @@ describe.each<[string, () => { crm: CrmAdapter; typed: () => Promise<string>; he
       const crm = new PipedriveCrm({ apiToken: "test-token", companyDomain: "acme", fetch: server.fetch, clock: fakeClock(), now, logger });
       const typed = async () => String(server.addPerson({ first_name: "Emma", phones: [{ value: "(512) 555-0177", primary: true }] }).id);
       return { crm, typed, held: (id) => (server.persons.get(id)?.phones as { value: string }[] | undefined)?.[0]?.value };
+    },
+  ],
+  [
+    "zoho",
+    () => {
+      const server = new FakeZoho(now);
+      const crm = new ZohoCrm({ clientId: "test-id", clientSecret: "test-secret", refreshToken: "test-refresh", fetch: server.fetch, clock: fakeClock(), now, logger });
+      const typed = async () => server.add("Contacts", { Last_Name: "Emma", Phone: "(512) 555-0177" }).id;
+      return { crm, typed, held: (id) => server.records.Contacts.get(id)?.Phone };
     },
   ],
   [
