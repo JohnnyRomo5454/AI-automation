@@ -1,35 +1,32 @@
-# Reporte: Cola 04 (citas + reporte semanal)
+# Reporte: Cola 05 (verificación de pagos + factura/contrato en PDF)
 
-Estado: **terminada**. Revisión de la Cola 03: **CORREGIR**, ya corregida (`REVISIONES/cola-03.md`).
+Estado: **terminada**. Revisión de la Cola 04: **CORREGIR**, ya corregida (`REVISIONES/cola-04.md`).
 
 ## Qué se hizo
-- **Corrección de la Cola 03:** un "STOP" por email con el historial citado ahora cuenta; quien vuelve a escribir por el formulario ya no recibe seguimiento; una respuesta que entra durante una corrida detiene el envío.
-- **Módulo `modulos/appointments/`:** webhooks de Cal.com y Calendly con verificación de firma, recordatorios (24 h y 1 h), no-show con tarea y mensaje para reagendar, y resumen previo con IA para el vendedor.
-- **Módulo `modulos/weekly-report/`:** leads por fuente, tiempo de respuesta, conversión por etapa, ganados y perdidos, montos, vendedores y leads olvidados. Correo HTML, texto para Slack o WhatsApp, resumen de 5 líneas y 3 recomendaciones. La demo guarda el HTML en `modulos/weekly-report/output/`.
-- **Demos** `demo:appointments` y `demo:weekly-report`, también en el CI. Flujos de n8n y READMEs en inglés y español.
+- **Corrección de la Cola 04:** cita fantasma al llegar tarde el aviso original de una reprogramada; la IA podía intercambiar cifras en el resumen semanal; notas del equipo fuera del resumen previo.
+- **Módulo `modulos/payment-verification/`:** la IA lee el comprobante (texto o imagen) y reglas en código aprueban, rechazan o mandan a una persona. Detecta duplicados, avisa si es sospechoso y deja nota y tarea en el CRM.
+- **Módulo `modulos/deal-to-invoice/`:** trato ganado → factura o contrato en PDF (PDFKit, licencia MIT), numeración correlativa, impuestos y moneda, alcance y correo con IA, envío por regla o tarea para una persona.
+- **Demos** `demo:payment-verification` y `demo:deal-to-invoice`, también en el CI. Flujos de n8n y READMEs en inglés y español.
 
 ## Pruebas
-- `npm run check` en verde en Node 22 y 20: 416 tests. Corren las 6 demos.
-- Los 2 flujos se importaron y ejecutaron en un n8n 2.50 real, incluidos los webhooks de citas.
-- El correo del reporte se revisó con capturas en ancho de escritorio y de teléfono.
+- `npm run check` en verde en Node 22 y 20: 520 tests. Corren las 8 demos.
+- Los 2 flujos se importaron y ejecutaron en un n8n 2.50 real, con sus webhooks y el PDF.
+- Los PDF se revisaron como imagen.
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- **[VERIFICAR] con una cuenta real:** el campo `additionalNotes` de Cal.com y el cuerpo de `invitee_no_show` de Calendly.
-- El CRM no guarda historial de etapas: la conversión muestra hasta dónde llegaron los leads recientes, no cuánto tardaron.
-- El reporte no se manda solo por WhatsApp (necesita plantilla aprobada por Meta).
-- El flujo de n8n de citas guarda sus datos en la memoria del flujo: si llegan varios webhooks al mismo tiempo puede perder uno. Es solo el CRM de demo.
-- No hay canal real de email ni de WhatsApp: cada cliente implementa `MessageChannel`.
-- Un proceso a la vez: las colas están en memoria.
-- `[UPWORK_LINK]` en el README principal.
+- **Un comprobante no prueba que el dinero llegó.** No hay conexión con el banco.
+- La IA de demo no lee imágenes: lee el texto que las imágenes de ejemplo llevan dentro. Con un cliente, el adaptador de IA real debe usar un modelo con visión.
+- La factura no es un CFDI ni está validada para ningún país; las cláusulas del contrato son de ejemplo.
+- No hay canal real de email: `send: "auto"` necesita uno que mande adjuntos.
+- Los flujos de n8n son versiones reducidas (lo dice cada README) y guardan datos en la memoria del flujo.
+- Un proceso a la vez: la numeración y la detección de duplicados usan una cola en memoria.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CAMBIO EN EL CRM: `Appointment` AHORA TIENE `customFields`.** Los adaptadores reales deben guardarlo.
-- **CAMBIO EN LEAD-CAPTURE: SI UNA PERSONA CONOCIDA VUELVE A ESCRIBIR, SE MARCA COMO QUE RESPONDIÓ.**
-- **CAMBIO EN FOLLOW-UP: `recordReply` YA NO ESPERA EN LA COLA, Y LAS NOTAS Y TAREAS DE LOS TRATOS CUENTAN COMO ACTIVIDAD DEL EQUIPO.**
-- **CAMBIO EN EL CORE:** `OutgoingMessage.html`; `DraftRequest.instructions` (los adaptadores de IA reales deben pasarlo al modelo); nuevos `whatsAppTemplate`, `teamWork`, `lastTeamActivity`, `formatDateTime`, `startOfDay` e `INSTANT_REPLY_AT_FIELD`.
-- **WEBHOOKS PÚBLICOS:** verificar la firma y no repetir enlaces sin filtrarlos (ver `modulos/appointments`).
-- **CAMPOS DE LA CITA RESERVADOS:** `booking_*`, `booked_at`, `attendee_*`, `reschedule_url`, `reminders_done`, `reminder_failures`, `brief_sent`, `attendance_asked`, `no_show_*`.
-- **EL BOT DE WHATSAPP (COLA 08) DEBE REGISTRAR CADA MENSAJE ENTRANTE CON `recordReply`.**
+- **CAMBIO EN EL CORE DE IA: `ExtractRequest` AHORA ACEPTA `image`.** LOS ADAPTADORES REALES DEBEN MANDARLA A UN MODELO CON VISIÓN. EL MOCK CUENTA 1000 TOKENS POR IMAGEN.
+- **CAMBIO EN MENSAJERÍA: `OutgoingMessage.attachments`.** TODO CANAL REAL DEBE MANDAR LOS ADJUNTOS O FALLAR, NUNCA IGNORARLOS.
+- **CAMPOS DEL TRATO RESERVADOS:** `invoice_number`, `invoice_total`, `invoice_issued_at`, `invoice_due_at`, `invoice_sent_at`, `document_type`, `document_task`, `contract_total`, `payment_status`, `paid_at`, `paid_amount`, `payment_bank`, `payment_references`, `payment_receipts`, `payment_pending`, `payment_review_task`.
+- **LA COBRANZA (COLA 06) DEBE USAR `INVOICE_FIELDS` Y `PAYMENT_FIELDS` DE `src/core/crm`:** PAGADA ES `payment_status = "paid"`; `"review"` ES UN COMPROBANTE ESPERANDO, NO SE LE DEBE COBRAR SIN MIRARLO.
+- **DEPENDENCIA NUEVA:** `pdfkit` (correr `npm ci`).

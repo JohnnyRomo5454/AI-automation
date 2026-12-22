@@ -15,8 +15,8 @@
 - [x] 5. Reporte semanal al dueño, resumido por IA
 
 ## Fase 2: Plata
-- [ ] 6. Verificación de pagos por transferencia (la IA lee comprobantes)
-- [ ] 7. Trato ganado → factura o contrato en PDF
+- [x] 6. Verificación de pagos por transferencia (la IA lee comprobantes)
+- [x] 7. Trato ganado → factura o contrato en PDF
 - [ ] 8. Cobranza de facturas vencidas
 - [ ] 9. Horas y pagos de personal
 
