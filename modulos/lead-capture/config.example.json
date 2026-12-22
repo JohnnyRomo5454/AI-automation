@@ -1,0 +1,15 @@
+{
+  "phone": { "countryCode": "1", "nationalLength": 10 },
+  "assignment": { "roles": ["rep"], "userIds": [] },
+  "ai": {
+    "enabled": true,
+    "instructions": "hot = wants to act now, warm = interested but not in a hurry, cold = only looking",
+    "minConfidence": 0.5,
+    "timeoutMs": 10000
+  },
+  "hotLead": { "createTask": true, "dueInMinutes": 15 },
+  "form": {
+    "fieldNames": { "service": ["project type"], "message": ["how can we help"] },
+    "honeypot": "website_url"
+  }
+}

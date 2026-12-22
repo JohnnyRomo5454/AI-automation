@@ -1,0 +1,339 @@
+{
+  "name": "Lead capture (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Lead capture\nWeb forms and Facebook leads go into the CRM without duplicates, with an owner and an AI score. Hot leads create an urgent task.\n\nIt runs without credentials: the CRM and the AI are **demo Code nodes**. Activate the workflow so the demo CRM remembers contacts between runs.",
+        "width": 660,
+        "height": 220
+      },
+      "id": "lead-capture-note-1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Facebook\nThis webhook expects the lead with its answers (`field_data`). For a client, replace it with the **Facebook Lead Ads Trigger** node and their credentials.",
+        "width": 420,
+        "height": 220
+      },
+      "id": "lead-capture-note-2",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-capture/web-form",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "lead-capture-form",
+      "name": "Web form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "lead-capture-form"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-capture/facebook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "lead-capture-facebook",
+      "name": "Facebook lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        280
+      ],
+      "webhookId": "lead-capture-facebook"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turns a web form or a Facebook lead into one common shape.\nconst fold = (text) => text.normalize('NFD').replace(/\\p{Mn}/gu, '').toLowerCase().replace(/[^\\p{L}\\p{N}]/gu, '');\nconst NAMES = {\n  firstName: ['firstname', 'fname', 'nombre'],\n  lastName: ['lastname', 'surname', 'apellido', 'apellidos'],\n  fullName: ['fullname', 'name', 'nombrecompleto'],\n  email: ['email', 'emailaddress', 'correo', 'correoelectronico'],\n  phone: ['phone', 'phonenumber', 'mobile', 'cell', 'telefono', 'celular', 'whatsapp'],\n  company: ['company', 'companyname', 'empresa'],\n  service: ['service', 'product', 'servicio', 'producto'],\n  message: ['message', 'comments', 'details', 'mensaje', 'comentarios'],\n};\n// Phones without a country code are read as this country.\nconst COUNTRY_CODE = '1';\nconst NATIONAL_LENGTH = 10;\n\nfunction normalizeEmail(raw) {\n  const email = (raw ?? '').trim().toLowerCase();\n  return /^[^\\s@,;<>()\"]+@[^\\s@,;<>()\"]+\\.[^\\s@,;<>()\".]+$/.test(email) ? email : null;\n}\nfunction normalizePhone(raw) {\n  const text = (raw ?? '').trim();\n  const digits = text.replace(/\\(0\\)/g, '').replace(/\\D/g, '').replace(/^00/, '');\n  if (/^(\\+|00)/.test(text)) return digits.length >= 8 && digits.length <= 15 ? '+' + digits : null;\n  if (digits.length === NATIONAL_LENGTH) return '+' + COUNTRY_CODE + digits;\n  if (digits.length === COUNTRY_CODE.length + NATIONAL_LENGTH && digits.startsWith(COUNTRY_CODE)) return '+' + digits;\n  return null;\n}\n\nreturn $input.all().map((item) => {\n  const body = item.json.body ?? item.json;\n  const isFacebook = Array.isArray(body.field_data);\n  const answers = isFacebook\n    ? Object.fromEntries(body.field_data.map((field) => [field.name, (field.values ?? []).join(', ')]))\n    : body;\n\n  const lead = { source: isFacebook ? 'facebook_lead_ads' : 'web_form', externalId: isFacebook ? String(body.id) : null };\n  for (const [name, value] of Object.entries(answers)) {\n    const field = Object.keys(NAMES).find((key) => NAMES[key].includes(fold(name)));\n    if (field && !lead[field] && String(value ?? '').trim()) lead[field] = String(value).trim();\n  }\n  if (lead.fullName && !lead.firstName) {\n    const [first, ...rest] = lead.fullName.split(/\\s+/);\n    lead.firstName = first;\n    lead.lastName = lead.lastName ?? rest.join(' ');\n  }\n  delete lead.fullName;\n  lead.firstName = lead.firstName ?? 'Unknown';\n  lead.email = normalizeEmail(lead.email);\n  lead.phone = normalizePhone(lead.phone);\n  lead.valid = Boolean(lead.email || lead.phone);\n  return { json: lead };\n});\n"
+      },
+      "id": "lead-capture-normalize",
+      "name": "Normalize lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has-contact-data",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "lead-capture-valid",
+      "name": "Has contact data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM: kept in the workflow's static data (saved only while the workflow is active).\n// For a client, replace this node with \"search contact\" and \"create or update\" nodes of their CRM.\nconst crm = $getWorkflowStaticData('global');\ncrm.contacts = crm.contacts ?? [];\ncrm.turn = crm.turn ?? 0;\nconst REPS = ['Ana Torres', 'Ben Carter', 'Carla Ruiz'];\n\nreturn $input.all().map(({ json: entry }) => {\n  const same = (field) => entry[field] && crm.contacts.find((contact) => contact[field] === entry[field]);\n  let contact = same('email') || same('phone');\n  const status = contact ? 'updated' : 'created';\n  if (contact && entry.externalId && contact.entries.includes(entry.externalId)) {\n    return { json: { ...entry, status: 'repeated', contact } };\n  }\n  if (!contact) {\n    contact = { id: 'contact_' + (crm.contacts.length + 1), owner: REPS[crm.turn % REPS.length], entries: [], notes: [], tasks: [] };\n    crm.turn += 1;\n    crm.contacts.push(contact);\n  }\n  // Fill empty fields only, never overwrite.\n  for (const field of ['firstName', 'lastName', 'email', 'phone', 'company', 'service', 'source']) {\n    if (entry[field] && !contact[field]) contact[field] = entry[field];\n  }\n  if (entry.externalId) contact.entries.push(entry.externalId);\n  return { json: { ...entry, status, contact } };\n});\n"
+      },
+      "id": "lead-capture-save",
+      "name": "Save without duplicates (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI: keywords. For a client, replace this node with a \"Text Classifier\" and their AI model.\n// Set AI_ENABLED to false to save leads without a score.\nconst AI_ENABLED = true;\nconst RULES = {\n  cold: ['just looking', 'no rush', 'not urgent', 'not interested', 'next year', 'sin apuro', 'no es urgente', 'no me interesa'],\n  hot: ['urgent', 'asap', 'today', 'this week', 'call me', 'urgente', 'lo antes posible', 'hoy', 'esta semana'],\n  warm: ['price', 'quote', 'how much', 'interested', 'precio', 'presupuesto', 'cuanto cuesta', 'me interesa'],\n};\nconst crm = $getWorkflowStaticData('global');\n\nreturn $input.all().map(({ json: entry }) => {\n  if (entry.status === 'repeated') return { json: { ...entry, score: null } };\n  let score = null;\n  let reason = 'AI is off or there was no message';\n  if (AI_ENABLED && entry.message) {\n    const text = ' ' + entry.message.normalize('NFD').replace(/\\p{Mn}/gu, '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ') + ' ';\n    score = 'warm';\n    reason = 'No clear signals in the text';\n    for (const [label, keywords] of Object.entries(RULES)) {\n      const found = keywords.filter((keyword) => text.includes(' ' + keyword + ' '));\n      if (found.length === 0) continue;\n      score = label;\n      reason = 'Mentions \"' + found.join('\", \"') + '\"';\n      break;\n    }\n  }\n  const note = 'Request from ' + entry.source + '. ' + (entry.message ?? '') + ' AI score: ' + (score ?? 'none') + '. ' + reason + '.';\n  const saved = (crm.contacts ?? []).find((contact) => contact.id === entry.contact.id);\n  if (saved) {\n    saved.notes.push(note);\n    const heat = { cold: 1, warm: 2, hot: 3 };\n    if (score && heat[score] > (heat[saved.score] ?? 0)) saved.score = score;\n  }\n  return { json: { ...entry, score, reason, note, contact: saved ?? entry.contact } };\n});\n"
+      },
+      "id": "lead-capture-score",
+      "name": "Score with AI (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-hot",
+              "leftValue": "={{ $json.score ?? \"\" }}",
+              "rightValue": "hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "lead-capture-hot",
+      "name": "Is it hot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM: replace with the \"create task\" node of the client's CRM.\nconst DUE_IN_MINUTES = 15;\nconst crm = $getWorkflowStaticData('global');\n\nreturn $input.all().map(({ json: entry }) => {\n  const task = {\n    title: 'Contact hot lead: ' + [entry.contact.firstName, entry.contact.lastName].filter(Boolean).join(' '),\n    priority: 'urgent',\n    assignee: entry.contact.owner,\n    dueAt: new Date(Date.now() + DUE_IN_MINUTES * 60000).toISOString(),\n    status: 'open',\n  };\n  const saved = (crm.contacts ?? []).find((contact) => contact.id === entry.contact.id);\n  // One open urgent task per person is enough.\n  const open = saved?.tasks.find((item) => item.status === 'open');\n  if (saved && !open) saved.tasks.push(task);\n  return { json: { ...entry, task: open ?? task } };\n});\n"
+      },
+      "id": "lead-capture-task",
+      "name": "Create urgent task (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $json.status, contactId: $json.contact.id, owner: $json.contact.owner, score: $json.score, task: $json.task ?? null }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "lead-capture-ok",
+      "name": "Answer OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"rejected\", reason: \"no_contact_data\" }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "lead-capture-rejected",
+      "name": "Answer rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        280
+      ]
+    }
+  ],
+  "connections": {
+    "Web form": {
+      "main": [
+        [
+          {
+            "node": "Normalize lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook lead": {
+      "main": [
+        [
+          {
+            "node": "Normalize lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize lead": {
+      "main": [
+        [
+          {
+            "node": "Has contact data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has contact data?": {
+      "main": [
+        [
+          {
+            "node": "Save without duplicates (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save without duplicates (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Score with AI (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score with AI (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Is it hot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it hot?": {
+      "main": [
+        [
+          {
+            "node": "Create urgent task (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create urgent task (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Answer OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

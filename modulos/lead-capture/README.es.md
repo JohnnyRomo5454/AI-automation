@@ -1,0 +1,23 @@
+# Captura de leads
+
+Cada lead de tu web y de Facebook entra al CRM en segundos: sin duplicados, con vendedor asignado y calificado por IA. Documentación completa en [inglés](README.md).
+
+- **Sin duplicados:** busca por email y por teléfono, sin importar cómo estén escritos. Si la persona ya existe, completa lo que falta y agrega una nota.
+- **Reparto justo:** asigna por turnos entre los vendedores activos. Quien vuelve conserva su vendedor.
+- **IA:** califica el mensaje como hot, warm o cold y explica por qué. Solo califica: no escribe a clientes ni descarta leads. Se apaga con `ai.enabled: false`.
+- **Leads urgentes:** un lead hot crea una tarea para su vendedor, con 15 minutos de plazo.
+- **Nada se pierde:** el lead se guarda antes de usar la IA.
+
+## Demo
+
+Sin cuentas ni llaves:
+
+```bash
+npm run demo:lead-capture
+```
+
+También hay un flujo de n8n para importar: [`n8n/lead-capture.json`](n8n/lead-capture.json).
+
+## Configuración
+
+Todo se ajusta en [`config.example.json`](config.example.json): país de los teléfonos, quién recibe leads, qué significa hot para tu negocio, el plazo de la tarea y los nombres de los campos de tu formulario.

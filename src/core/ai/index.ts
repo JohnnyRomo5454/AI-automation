@@ -1,6 +1,6 @@
 export { DEFAULT_RULES, DEFAULT_TEMPLATES, type DraftTemplate, type KeywordRule } from "./mock-rules.ts";
 export * from "./mock.ts";
 export { parseAmount, parseDate } from "./parse.ts";
-export { detectLanguage } from "./text.ts";
+export { detectLanguage, fold } from "./text.ts";
 export * from "./types.ts";
 export * from "./usage.ts";

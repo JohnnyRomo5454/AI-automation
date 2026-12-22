@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "demo": "tsx scripts/demo-core.ts"
+    "demo": "tsx scripts/demo-core.ts",
+    "demo:lead-capture": "tsx modulos/lead-capture/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -24,5 +25,8 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

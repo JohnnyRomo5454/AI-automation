@@ -19,11 +19,17 @@ npm run demo
 
 Three invented leads come in. The demo saves them, scores them with AI, assigns them round-robin, adds a note and drafts a reply in the lead's language. It uses an in-memory CRM and a rule-based AI, so nothing leaves your computer.
 
+Each finished module has its own demo:
+
+```bash
+npm run demo:lead-capture
+```
+
 ## Modules
 
 | # | Module | What it does | Status |
 |---|---|---|---|
-| 1 | Lead capture | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | 🔜 Planned |
+| 1 | [Lead capture](modulos/lead-capture/README.md) | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | ✅ Ready |
 | 2 | Instant reply | Email or WhatsApp answer in under a minute, drafted by AI | 🔜 Planned |
 | 3 | Follow-up | Automatic sequences and alerts for forgotten leads | 🔜 Planned |
 | 4 | Appointments | Cal.com and Calendly bookings, reminders and no-shows | 🔜 Planned |
