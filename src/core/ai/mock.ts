@@ -1,0 +1,160 @@
+import { DEFAULT_RULES, DEFAULT_TEMPLATES, type DraftTemplate, type KeywordRule } from "./mock-rules.ts";
+import { findField } from "./parse.ts";
+import { fold, phrasePattern, splitSentences } from "./text.ts";
+import {
+  AiRequestError,
+  type AiAdapter,
+  type AiOperation,
+  type AiUsage,
+  type Classification,
+  type ClassifyRequest,
+  type Draft,
+  type DraftRequest,
+  type ExtractRequest,
+  type Extraction,
+  type FieldSpec,
+  type SummarizeRequest,
+} from "./types.ts";
+import { UsageMeter } from "./usage.ts";
+
+export interface MockAiOptions {
+  /** Added to the default rules. Use `replaceRules` to start from zero. */
+  rules?: readonly KeywordRule[];
+  replaceRules?: boolean;
+  /** Added to the default templates. The same purpose overrides the default. */
+  templates?: Readonly<Record<string, DraftTemplate>>;
+}
+
+interface Vote {
+  label: string;
+  keyword: string;
+  weight: number;
+}
+
+/** Rough size, about 4 characters per token. Real adapters report the provider's own count. */
+function estimateTokens(value: unknown): number {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return Math.ceil(text.length / 4);
+}
+
+/**
+ * Deterministic stand-in for a language model: the same input always gives the same output.
+ * It works with keywords, patterns and templates, so tests and demos need no key and cost nothing.
+ */
+export class MockAi implements AiAdapter {
+  readonly provider = "mock";
+
+  readonly #rules: readonly KeywordRule[];
+  readonly #templates: ReadonlyMap<string, DraftTemplate>;
+  readonly #meter = new UsageMeter();
+
+  constructor(options: MockAiOptions = {}) {
+    this.#rules = [...(options.replaceRules ? [] : DEFAULT_RULES), ...(options.rules ?? [])];
+    this.#templates = new Map(Object.entries({ ...DEFAULT_TEMPLATES, ...options.templates }));
+  }
+
+  async classify<const L extends string>(request: ClassifyRequest<L>): Promise<Classification<L>> {
+    const fallback = request.fallback ?? request.labels.at(-1);
+    if (fallback === undefined) throw new AiRequestError("classify needs at least one label");
+    if (!request.labels.includes(fallback)) throw new AiRequestError(`Fallback "${fallback}" is not one of the labels`);
+
+    const votes = this.#vote(request.text, request.labels);
+    if (votes.length === 0) {
+      return this.#done("classify", request, { label: fallback, confidence: 0.3, reason: "No clear signals in the text" });
+    }
+
+    const scores = request.labels.map((label) => ({
+      label,
+      score: votes.filter((vote) => vote.label === label).reduce((sum, vote) => sum + vote.weight, 0),
+    }));
+    // On a tie, the label listed first wins.
+    const best = scores.reduce((top, item) => (item.score > top.score ? item : top));
+    const total = scores.reduce((sum, item) => sum + item.score, 0);
+    // Agreement between signals, scaled so that a single weak signal never looks certain.
+    const confidence = (best.score / total) * (1 - 0.5 / (1 + best.score));
+    const keywords = votes.filter((vote) => vote.label === best.label).map((vote) => `"${vote.keyword}"`);
+
+    return this.#done("classify", request, {
+      label: best.label,
+      confidence: Math.round(confidence * 100) / 100,
+      reason: `Mentions ${keywords.join(", ")}`,
+    });
+  }
+
+  async extract<const F extends Record<string, FieldSpec>>(request: ExtractRequest<F>): Promise<Extraction<F>> {
+    const found = Object.fromEntries(
+      Object.entries(request.fields).map(([name, spec]) => [name, findField(request.text, name, spec)]),
+    ) as Extraction<F>;
+    return this.#done("extract", request, found);
+  }
+
+  /** Picks the most informative sentences and keeps their order. It cannot translate. */
+  async summarize(request: SummarizeRequest): Promise<string> {
+    const { text, maxSentences = 2 } = request;
+    if (!Number.isInteger(maxSentences) || maxSentences < 1) {
+      throw new AiRequestError("maxSentences must be an integer >= 1");
+    }
+    const labels = [...new Set(this.#rules.map((rule) => rule.label))];
+    const summary = splitSentences(text)
+      .map((sentence, index) => ({
+        sentence,
+        index,
+        score: this.#vote(sentence, labels).length * 2 + (/\d/.test(sentence) ? 1 : 0) + (index === 0 ? 1 : 0),
+      }))
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .slice(0, maxSentences)
+      .sort((a, b) => a.index - b.index)
+      .map((item) => item.sentence)
+      .join(" ");
+
+    return this.#done("summarize", request, summary);
+  }
+
+  async draft(request: DraftRequest): Promise<Draft> {
+    const template = this.#templates.get(request.purpose)?.[request.language];
+    if (!template) throw new AiRequestError(`No mock template for "${request.purpose}" in "${request.language}"`);
+
+    const fill = (text: string): string =>
+      text.replace(/\{\{(\w+)(?:\|([^}]*))?\}\}/g, (_, name: string, alternative: string | undefined) => {
+        const value = Object.hasOwn(request.context, name) ? request.context[name] : undefined;
+        if (value !== undefined && String(value).trim() !== "") return String(value).trim();
+        if (alternative !== undefined) return alternative;
+        // Never let a customer see "{{company}}".
+        throw new AiRequestError(`The "${request.purpose}" draft needs "${name}" in the context`);
+      });
+
+    const { channel = "email" } = request;
+    const draft: Draft = { body: fill(template.body) };
+    if (channel === "email" && template.subject !== undefined) draft.subject = fill(template.subject);
+    return this.#done("draft", request, draft);
+  }
+
+  usage(): AiUsage {
+    return this.#meter.totals();
+  }
+
+  /**
+   * Finds the keywords of the requested labels, longest first. Matched text is blanked out,
+   * so "not urgent" does not count again as "urgent".
+   */
+  #vote(text: string, labels: readonly string[]): Vote[] {
+    const candidates = this.#rules
+      .flatMap(({ label, keywords, weight = 1 }) => keywords.map((keyword) => ({ label, keyword, weight })))
+      .sort((a, b) => b.keyword.length - a.keyword.length);
+
+    let rest = fold(text);
+    const votes: Vote[] = [];
+    for (const candidate of candidates) {
+      const next = rest.replace(phrasePattern(candidate.keyword), " | ");
+      if (next === rest) continue;
+      rest = next;
+      if (labels.includes(candidate.label)) votes.push(candidate);
+    }
+    return votes;
+  }
+
+  #done<T>(operation: AiOperation, request: unknown, result: T): T {
+    this.#meter.record(operation, estimateTokens(request), estimateTokens(result));
+    return result;
+  }
+}

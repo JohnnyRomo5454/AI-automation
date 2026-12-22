@@ -1,0 +1,103 @@
+export type Language = "en" | "es";
+
+export interface ClassifyRequest<L extends string = string> {
+  text: string;
+  /** Allowed answers. The result is always one of them. */
+  labels: readonly L[];
+  /** What the labels mean for this business. */
+  instructions?: string;
+  /** Answer when the text gives no signal. Defaults to the last label. */
+  fallback?: NoInfer<L>;
+}
+
+export interface Classification<L extends string = string> {
+  label: L;
+  /** 0 to 1. Modules should send low values to a human. */
+  confidence: number;
+  /** Short explanation a salesperson can read. */
+  reason: string;
+}
+
+/**
+ * - `amount`: number, without currency symbols
+ * - `date`: YYYY-MM-DD
+ * - `email` / `phone`: normalized like the CRM does
+ */
+export type FieldType = "text" | "number" | "amount" | "date" | "email" | "phone";
+
+export interface FieldSpec {
+  type: FieldType;
+  /** What to look for. */
+  description?: string;
+  /** Other names the text may use for it: ["ref", "referencia"]. */
+  aliases?: readonly string[];
+}
+
+export interface ExtractRequest<F extends Record<string, FieldSpec> = Record<string, FieldSpec>> {
+  text: string;
+  fields: F;
+}
+
+/** null means "not in the text". An adapter must never guess a value. */
+export type Extraction<F extends Record<string, FieldSpec> = Record<string, FieldSpec>> = {
+  [K in keyof F]: (F[K]["type"] extends "number" | "amount" ? number : string) | null;
+};
+
+export interface SummarizeRequest {
+  text: string;
+  /** Default 2. */
+  maxSentences?: number;
+  /** Language of the summary. Defaults to the language of the text. */
+  language?: Language;
+}
+
+export interface DraftRequest {
+  /** What the message is for: "lead_reply", "follow_up"... */
+  purpose: string;
+  language: Language;
+  /** Facts the message may use. An adapter must not add facts that are not here. */
+  context: Record<string, string | number | undefined>;
+  channel?: "email" | "whatsapp" | "sms";
+  tone?: string;
+}
+
+export interface Draft {
+  /** Only for email. */
+  subject?: string;
+  body: string;
+}
+
+export type AiOperation = "classify" | "extract" | "summarize" | "draft";
+
+export interface TokenUsage {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface AiUsage extends TokenUsage {
+  byOperation: Record<AiOperation, TokenUsage>;
+}
+
+/**
+ * The only door between modules and an AI model.
+ * It returns suggestions: money decisions and messages to customers need a rule in the module.
+ */
+export interface AiAdapter {
+  /** "mock", "claude"... */
+  readonly provider: string;
+  classify<const L extends string>(request: ClassifyRequest<L>): Promise<Classification<L>>;
+  extract<const F extends Record<string, FieldSpec>>(request: ExtractRequest<F>): Promise<Extraction<F>>;
+  summarize(request: SummarizeRequest): Promise<string>;
+  draft(request: DraftRequest): Promise<Draft>;
+  /** Totals since the adapter was created. */
+  usage(): AiUsage;
+}
+
+/** The request cannot be answered: no labels, unknown purpose, missing context... */
+export class AiRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiRequestError";
+  }
+}
