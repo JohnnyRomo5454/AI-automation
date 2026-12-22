@@ -119,3 +119,19 @@ describe("config", () => {
     expect(() => parseConfig({ task: {} })).toThrow("Invalid conversation-summaries config");
   });
 });
+
+describe("after the review of Cola 10", () => {
+  it("hears an upset customer who has the first name of somebody in the team", async () => {
+    const t = await setup();
+    const contact = await t.crm.createContact({ firstName: "Ana", lastName: "Lopez" });
+    const lead = await t.crm.createLead({ contactId: contact.id, ownerId: "user_ben" });
+    const result = await t.run({ target: { type: "lead", id: lead.id }, text: "Ana: This is unacceptable, nobody answers.\nBen Carter: I will call you tomorrow." });
+    expect(result).toMatchObject({ sentiment: "upset", alerted: true });
+  });
+
+  it("sets the due date at closing time in the time zone of the business", async () => {
+    const t = await setup({ config: { businessHours: { timezone: "Europe/Madrid", end: "18:00" } } });
+    const result = await t.run({ text: "Ana: I will send you the quote by Friday." });
+    expect((await t.crm.getTask(result.nextSteps[0]!.taskId!)).dueAt).toBe("2026-01-16T17:00:00.000Z");
+  });
+});

@@ -40,7 +40,7 @@ export const FIELDS = {
   linkSentAt: "review_link_sent_at",
 } as const;
 
-/** `asked` how it went · `unhappy`, with the team · `link_sent` · `closed` without a link */
+/** `asked` how it went · `unhappy`, with the team · `link_sent` · `closed`, nothing more to send */
 export type Stage = "asked" | "unhappy" | "link_sent" | "closed";
 
 export type Mood = "good" | "bad" | "unclear";
@@ -99,11 +99,14 @@ const GOOD = [
   "bien", "excelente", "perfecto", "genial", "feliz", "encanto", "gracias",
 ];
 
+/** "No problem at all" and "sin quejas" are not complaints. */
+const NO_COMPLAINT = /\b(?:no|sin|without|ningun)(?: ningun| any)? (?:problems?|issues?|complaints?|leaks?|problemas?|quejas?|goteras?)\b/g;
+
 /** A number decides. Words only when they point one way. */
 export function moodByRules(text: string): Mood {
   const number = /^\W*([1-5])(?:\s*(?:\/\s*5|stars?|estrellas?))?\W*$/i.exec(text.trim())?.[1];
   if (number !== undefined) return Number(number) >= 4 ? "good" : "bad";
-  const clean = fold(text);
+  const clean = fold(text).replace(NO_COMPLAINT, " ");
   const has = (words: readonly string[]): boolean => words.some((word) => phrasePattern(word).test(clean));
   if (has(BAD)) return "bad";
   return has(GOOD) && !/\b(?:not|no|but|pero)\b/.test(clean) ? "good" : "unclear";
@@ -172,12 +175,20 @@ export class GoogleReviews {
         return { optOut: true, stage: "closed" };
       }
       await this.#note(contactId, `Answer to the review request, by ${reply.channel}\n${reply.text.slice(0, 1000)}`);
-      if (contact.customFields[FIELDS.stage] !== "asked") return { optOut: false };
+      const stage = contact.customFields[FIELDS.stage];
+      if (stage !== "asked" && stage !== "link_sent") return { optOut: false };
 
       const mood = await this.#mood(reply.text);
+      if (stage === "link_sent") {
+        // A complaint that arrives after the link still reaches a person. Once: the stage closes.
+        if (mood !== "bad") return { optOut: false };
+        const task = await this.#toTeam(contact, mood, reply.text, "closed");
+        await this.#send(contact, "thanks", reply.channel);
+        return { mood, optOut: false, stage: "closed", taskId: task.id };
+      }
       if (mood === "good") {
-        await this.#sendLink(contact, undefined, reply.channel);
-        return { mood, optOut: false, stage: "link_sent" };
+        const sent = await this.#sendLink(contact, undefined, reply.channel);
+        return { mood, optOut: false, stage: sent ? "link_sent" : "asked" };
       }
       const task = await this.#toTeam(contact, mood, reply.text);
       await this.#send(contact, "thanks", reply.channel);
@@ -211,7 +222,10 @@ export class GoogleReviews {
       const [, reviewId] = /^\[review:([^\]]+)\]/.exec(task.description ?? "") ?? [];
       if (reviewId === undefined) throw new Error("That task is not a review reply");
       if (task.status !== "open") throw new Error("That reply was already handled");
-      const answer = (text ?? task.description?.split(DRAFT_MARK)[1] ?? "").trim();
+      // The last mark is ours: the review above it was written by a stranger and may copy it.
+      const description = task.description ?? "";
+      const mark = description.lastIndexOf(DRAFT_MARK);
+      const answer = (text ?? (mark < 0 ? "" : description.slice(mark + DRAFT_MARK.length))).trim();
       if (answer === "") throw new Error("There is no text to publish");
       await this.#source.reply(reviewId, answer);
       await this.#crm.updateTask(taskId, { status: "done" });
@@ -311,6 +325,7 @@ export class GoogleReviews {
 
   /** `only` is the channel they just wrote on: WhatsApp accepts free text then. */
   async #send(contact: Contact, kind: "check" | "link" | "thanks", only?: ChannelName): Promise<{ channel: ChannelName; message: OutgoingMessage } | undefined> {
+    if (contact.doNotContact) return undefined;
     const lead: Lead | undefined = (await this.#crm.listLeads({ contactId: contact.id })).at(-1);
     const channels = this.#channels.filter(
       (channel) => (only === undefined || channel.name === only) && (channel.name !== "whatsapp" || only === "whatsapp" || hasWhatsAppOptIn(contact, lead, this.#config.whatsapp)),
@@ -343,17 +358,17 @@ export class GoogleReviews {
     return { channel: delivered.channel, message: delivered.message };
   }
 
-  async #toTeam(contact: Contact, mood: Mood, said: string): Promise<Task> {
+  async #toTeam(contact: Contact, mood: Mood, said: string, stage: Stage = "unhappy"): Promise<Task> {
     const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
     const task = await this.#crm.createTask({
       title: `${mood === "bad" ? "Unhappy customer" : "Check on customer"}: ${name}`,
-      description: `${said.slice(0, 500)}\n\nTalk to them and complete this task.${this.#config.linkAfterResolution ? " The review link is sent after that." : ""}`,
+      description: `${said.slice(0, 500)}\n\nTalk to them and complete this task.${stage === "unhappy" && this.#config.linkAfterResolution ? " The review link is sent after that." : ""}`,
       target: { type: "contact", id: contact.id },
       priority: mood === "bad" ? "urgent" : "normal",
       dueAt: new Date(this.#now().getTime() + 4 * HOUR).toISOString(),
       ...(contact.ownerId !== undefined && { assigneeId: contact.ownerId }),
     });
-    await this.#save(contact.id, { [FIELDS.stage]: "unhappy", [FIELDS.taskId]: task.id });
+    await this.#save(contact.id, { [FIELDS.stage]: stage, [FIELDS.taskId]: task.id });
     if (mood === "bad") {
       await this.#alerts?.send({
         level: "critical",
@@ -369,7 +384,7 @@ export class GoogleReviews {
   async #reviewTask(review: Review, draft: ReplyDraft): Promise<Task> {
     const task = await this.#crm.createTask({
       title: `Approve reply to a ${review.stars}★ review by ${review.author.slice(0, 60)}`,
-      description: [marker(review.id), `Review: ${review.text ?? "(no text)"}`, draft.aiProblem === undefined ? "" : `AI not used: ${draft.aiProblem}.`, "", DRAFT_MARK, draft.text].join("\n"),
+      description: [marker(review.id), `Review: ${review.text?.replaceAll(DRAFT_MARK, "").replace(/\s+/g, " ") ?? "(no text)"}`, draft.aiProblem === undefined ? "" : `AI not used: ${draft.aiProblem}.`, "", DRAFT_MARK, draft.text].join("\n"),
       priority: draft.positive ? "normal" : "urgent",
       dueAt: new Date(this.#now().getTime() + (draft.positive ? 48 : 4) * HOUR).toISOString(),
     });

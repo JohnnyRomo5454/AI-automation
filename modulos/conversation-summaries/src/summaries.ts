@@ -12,6 +12,8 @@ import {
   type CrmAdapter,
   type Lead,
   type Logger,
+  startOfDay,
+  type Contact,
   type RecordRef,
   type User,
 } from "../../../src/core/index.ts";
@@ -59,6 +61,12 @@ const DAY = 86_400_000;
 const MAX_TEXT = 12_000;
 const marker = (id: string): string => `[conversation:${id}]`;
 
+/** Names a user may appear with. A first name the customer also has does not tell them apart. */
+function namesOf(user: User, customer: Contact): string[] {
+  const first = user.name.split(" ")[0]!;
+  return fold(first) === fold(customer.firstName) ? [user.name, user.email] : [user.name, first, user.email];
+}
+
 interface Reading {
   summary: string;
   steps: string[];
@@ -101,16 +109,17 @@ export class ConversationSummaries {
     if (turns.length === 0) return { ...empty, status: "empty" };
 
     const users = await this.#crm.listUsers();
-    const team = [...users.flatMap((user) => [user.name, user.name.split(" ")[0]!, user.email]), ...this.#config.teamSpeakers];
-    const customer = customerTurns(turns, team);
     const lead = await this.#leadOf(target);
+    const contact = await this.#contactOf(target, lead);
+    const team = [...users.flatMap((user) => namesOf(user, contact)), ...this.#config.teamSpeakers];
+    const customer = customerTurns(turns, team);
     const reading = await this.#read(turns, customer);
     const at = conversation.occurredAt === undefined ? this.#now() : new Date(conversation.occurredAt);
     const { timezone } = this.#config.businessHours;
 
     const nextSteps: NextStep[] = reading.steps.slice(0, this.#config.tasks.max).map((text) => {
       const date = dateIn(text, at, timezone);
-      const assigneeId = this.#assignee(text, users, lead);
+      const assigneeId = this.#assignee(text, users, contact, lead);
       return { text, ...(date !== undefined && { date }), ...(assigneeId !== undefined && { assigneeId }) };
     });
     const committedDate = nextSteps.map((step) => step.date).find((date) => date !== undefined);
@@ -216,10 +225,15 @@ export class ConversationSummaries {
     return (await this.#crm.listLeads({ contactId })).at(-1);
   }
 
+  async #contactOf(target: RecordRef, lead: Lead | undefined): Promise<Contact> {
+    if (target.type === "contact") return this.#crm.getContact(target.id);
+    return this.#crm.getContact(target.type === "deal" ? (await this.#crm.getDeal(target.id)).contactId : lead!.contactId);
+  }
+
   /** Whoever said it, if they are in the team; otherwise the salesperson of the lead. */
-  #assignee(step: string, users: readonly User[], lead: Lead | undefined): string | undefined {
+  #assignee(step: string, users: readonly User[], customer: Contact, lead: Lead | undefined): string | undefined {
     const speaker = fold(step.split(":")[0] ?? "");
-    const user = users.find((item) => item.active && step.includes(":") && [item.name, item.name.split(" ")[0]!, item.email].map(fold).includes(speaker));
+    const user = users.find((item) => item.active && step.includes(":") && namesOf(item, customer).map(fold).includes(speaker));
     return user?.id ?? lead?.ownerId;
   }
 
@@ -234,11 +248,19 @@ export class ConversationSummaries {
     return new Date(time).toISOString().slice(0, 10);
   }
 
+  /** When the business closes that day, in its own time zone. */
+  #closing(day: string): string {
+    const { timezone, end } = this.#config.businessHours;
+    const [hours, minutes] = end.split(":").map(Number);
+    const start = startOfDay(new Date(`${day}T12:00:00Z`), timezone).getTime();
+    return new Date(start + (hours! * 60 + minutes!) * 60_000).toISOString();
+  }
+
   /** `due` is a day (end of the business day there) or a moment. */
   async #task(target: RecordRef, title: string, description: string, priority: "normal" | "high" | "urgent", due: Date | string, assigneeId: string | undefined): Promise<string> {
     const open = (await this.#crm.listTasks({ target })).find((task) => task.title === title && task.description === description);
     if (open) return open.id;
-    const dueAt = typeof due === "string" ? `${due}T23:00:00Z` : due.toISOString();
+    const dueAt = typeof due === "string" ? this.#closing(due) : due.toISOString();
     const task = await this.#crm.createTask({ target, title, description, priority, dueAt, ...(assigneeId !== undefined && { assigneeId }) });
     return task.id;
   }
