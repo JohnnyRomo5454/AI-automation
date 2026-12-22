@@ -1,6 +1,7 @@
 /** The list of invoices, read from the deals, and the accounts receivable report by age. */
 import {
   balanceOf,
+  CrmNotFoundError,
   daysBetween,
   formatMoney,
   INVOICE_FIELDS,
@@ -25,6 +26,8 @@ export const COLLECTION_FIELDS = {
   failures: "collection_failures",
   /** Tasks asking a person to step in, one id per line. */
   tasks: "collection_tasks",
+  /** Invoice number and due date the fields above belong to. */
+  schedule: "collection_schedule",
 } as const;
 
 export interface InvoiceRow {
@@ -65,7 +68,11 @@ export async function toInvoiceRow(
   const outcome = outcomes.get(deal.stageId);
   if (outcome === "lost") return undefined;
 
-  const contact = await crm.getContact(deal.contactId);
+  // A deleted contact does not erase the debt, nor hide the other invoices.
+  const contact = await crm.getContact(deal.contactId).catch((error: unknown) => {
+    if (error instanceof CrmNotFoundError) return undefined;
+    throw error;
+  });
   const status = textField(deal, PAYMENT_FIELDS.status);
   const issuedAt = textField(deal, INVOICE_FIELDS.issuedAt);
   const dueOn = localDate(new Date(dueAt), timezone);
@@ -75,8 +82,8 @@ export async function toInvoiceRow(
   return {
     dealId: deal.id,
     number,
-    contactId: contact.id,
-    customer: [contact.firstName, contact.lastName].filter(Boolean).join(" "),
+    contactId: deal.contactId,
+    customer: contact ? [contact.firstName, contact.lastName].filter(Boolean).join(" ") : "Unknown customer",
     currency: deal.currency,
     total: invoiceTotal(deal),
     balance,

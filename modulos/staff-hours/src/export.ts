@@ -9,6 +9,7 @@ export function summaryCsv(summary: PayrollSummary): string {
   return toCsv([
     ["employee_id", "name", "from", "to", "regular_hours", "overtime_hours", "rate", "pay", "currency", "unconfirmed_hours"],
     ...summary.employees.map((row) => [row.employeeId, row.name, from, to, row.regular, row.overtime, row.rate, row.pay, summary.currency, row.pending]),
+    ...summary.unlisted.map((row) => [row.employeeId, "NOT IN THE CONFIG: NO RATE", from, to, row.hours, null, null, null, summary.currency, null]),
   ]);
 }
 
@@ -68,6 +69,9 @@ export function summaryPdf(summary: PayrollSummary, company: string, createdAt: 
   }
   rule();
   row(["Total", `${summary.totals.regular} h`, `${summary.totals.overtime} h`, "", money(summary.totals.pay)], true);
+  for (const { employeeId, hours } of summary.unlisted) {
+    doc.font("Helvetica-Bold").fontSize(9).fillColor("#b42318").text(`Not in the total: ${hours} h of "${employeeId}", who has no rate in the config.`, left, doc.y + 4, { width });
+  }
   doc.y += 24;
   doc.font("Helvetica").fontSize(8).fillColor("#666666").text("Gross pay before taxes and deductions.", left, doc.y, { width });
   doc.end();

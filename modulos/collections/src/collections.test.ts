@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   Alerts,
   createLogger,
+  CrmNotFoundError,
   INVOICE_FIELDS,
   MockAi,
   MockAlertChannel,
@@ -290,6 +291,29 @@ describe("channels and failures", () => {
     expect((await other.collections.tick()).skipped).toMatchObject([{ reason: "no_channel" }]);
     await other.collections.tick();
     expect(other.tasks()).toMatchObject([{ title: "Add an email or phone to collect INV-1" }]);
+  });
+
+  it("starts over when the invoice gets a new due date", async () => {
+    const t = await setup();
+    const { dealId } = await t.invoice({ due: 0 });
+    expect((await t.collections.tick()).sent.map((item) => item.reminder)).toEqual(["due"]);
+    await t.crm.updateDeal(dealId, { customFields: { [INVOICE_FIELDS.dueAt]: new Date(MONDAY + 14 * DAY).toISOString() } });
+    t.at(1);
+    expect((await t.collections.tick()).sent).toEqual([]);
+    t.at(14);
+    expect((await t.collections.tick()).sent.map((item) => item.reminder)).toEqual(["due"]);
+  });
+
+  it("keeps going, and keeps counting the debt, when a contact was deleted", async () => {
+    const t = await setup();
+    const broken = await t.invoice({ number: "INV-1", due: 0 });
+    await t.invoice({ number: "INV-2", due: 0, contact: { email: "carlos@example.test" } });
+    const getContact = t.crm.getContact.bind(t.crm);
+    t.crm.getContact = (id) => (id === broken.contactId ? Promise.reject(new CrmNotFoundError("contact", id)) : getContact(id));
+    const report = await t.collections.tick();
+    expect(report.sent.map((item) => item.number)).toEqual(["INV-2"]);
+    expect(report.failed.map((item) => item.number)).toEqual(["INV-1"]);
+    expect((await t.collections.aging()).currencies[0]?.total).toBe(200);
   });
 
   it("tries again, then gives the job to a person", async () => {

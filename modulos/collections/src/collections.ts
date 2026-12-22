@@ -224,6 +224,14 @@ export class Collections {
       return;
     }
 
+    // A new due date, or the invoice made again, starts the reminders over.
+    const schedule = `${row.number} ${row.dueOn}`;
+    const known = textField(deal, FIELDS.schedule);
+    if (known !== schedule) {
+      const restart: Record<string, null> = known === undefined ? {} : { [FIELDS.done]: null, [FIELDS.escalated]: null, [FIELDS.failures]: null };
+      deal = await this.#save(deal.id, { [FIELDS.schedule]: schedule, ...restart });
+    }
+
     const next = this.#due(deal, row);
     const escalate = row.daysOverdue >= this.#config.escalateAfterDays && textField(deal, FIELDS.escalated) === undefined;
     if (!next && !escalate) return;

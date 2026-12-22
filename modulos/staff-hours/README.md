@@ -50,6 +50,8 @@ Start from [`config.example.json`](config.example.json).
 | `maxBackdateDays` | How late a message can report a day |
 | `currency`, `timezone` | Money and dates |
 
+When someone leaves, set `active: false` instead of deleting them: without a rate their hours are listed but not paid. A new `rate` also applies to past periods, so export before changing it.
+
 Every record is a note on the job's deal, so the team sees hours next to the job. Nothing is edited: a correction adds a note that says who did it.
 
 ## Supported CRMs

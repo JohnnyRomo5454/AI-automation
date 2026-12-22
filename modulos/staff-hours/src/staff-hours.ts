@@ -17,7 +17,7 @@ import {
 import { parseConfig, type Employee, type StaffHoursConfig } from "./config.ts";
 import { readEntries, writeChange, type TimeEntry } from "./log.ts";
 import { addDays, periodOf, summarize, weekday, weekStart, type PayrollSummary, type PeriodKind } from "./pay.ts";
-import { matchProject, understand } from "./understand.ts";
+import { matchProject, namesNoJob, understand } from "./understand.ts";
 
 export interface MessageResult {
   /**
@@ -54,6 +54,19 @@ export interface StaffHoursOptions {
 const YES = new Set(["yes", "y", "yep", "ok", "okay", "confirm", "si", "claro", "correcto", "confirmo", "va"]);
 const NO = new Set(["no", "n", "nope", "cancel", "cancelar", "mal", "incorrecto"]);
 
+/** What people add to a yes or a no. */
+const POLITE = new Set("gracias thanks thank you please por favor esta bien correct right perfecto perfect sir boss jefe".split(" "));
+
+/** "Sí, gracias" and 👍 are a yes. Anything with more to say is a new message. */
+function answerIn(text: string): "yes" | "no" | undefined {
+  const said = fold(text.replace(/[👍✅]/gu, " yes ").replace(/[👎❌]/gu, " no "))
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "" && !POLITE.has(word));
+  if (said.length === 0) return undefined;
+  if (said.every((word) => YES.has(word))) return "yes";
+  return said.every((word) => NO.has(word)) ? "no" : undefined;
+}
+
 /** A yes days later may be about something else. */
 const PENDING_HOURS = 48;
 
@@ -64,6 +77,7 @@ const TEXT = {
     discarded: "Discarded. Send it again when you like.",
     nothing: "There is nothing waiting for your yes.",
     noHours: 'How many hours? For example: "8h at Main St today".',
+    unclear: 'I did not get all the hours. Send one line per day and job, like "Monday 8h Main St".',
     tooMany: "A day cannot have more than 24 hours. Please send it again.",
     future: "That day has not arrived yet. Please send it again.",
     old: "That day is too far back. Ask your manager to add it.",
@@ -76,6 +90,7 @@ const TEXT = {
     discarded: "Descartado. Mándalo de nuevo cuando quieras.",
     nothing: "No hay nada esperando tu confirmación.",
     noHours: '¿Cuántas horas? Por ejemplo: "hoy 8h en Main St".',
+    unclear: 'No entendí todas las horas. Manda una línea por día y obra, como "lunes 8h Main St".',
     tooMany: "Un día no puede tener más de 24 horas. Mándalo de nuevo.",
     future: "Ese día todavía no llega. Mándalo de nuevo.",
     old: "Ese día es muy antiguo. Pide a tu encargado que lo agregue.",
@@ -123,9 +138,8 @@ export class StaffHours {
         return { status: "ignored", entries: [] };
       }
       const language: Language = employee.language ?? detectLanguage(message.text, this.#config.defaultLanguage);
-      const answer = fold(message.text).replace(/[^\p{L}]/gu, "");
-      if (YES.has(answer)) return this.#answer(employee, language, true);
-      if (NO.has(answer)) return this.#answer(employee, language, false);
+      const answer = answerIn(message.text);
+      if (answer !== undefined) return this.#answer(employee, language, answer === "yes");
       return this.#record(employee, language, message.text);
     });
   }
@@ -141,6 +155,12 @@ export class StaffHours {
     const words = TEXT[language];
     const waiting = await this.#waiting(employee.id);
     if (waiting.length === 0) return { status: "question", reply: words.nothing, employeeId: employee.id, entries: [] };
+    // The manager may have added hours to that day in the meantime.
+    if (yes) {
+      const counted = (await readEntries(this.#crm)).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
+      const over = waiting.some(({ date }) => [...counted, ...waiting].filter((entry) => entry.date === date).reduce((sum, entry) => sum + entry.hours, 0) > 24);
+      if (over) return { status: "question", reply: words.tooMany, employeeId: employee.id, entries: [] };
+    }
     for (const entry of waiting) {
       await writeChange(this.#crm, entry.dealId, { kind: yes ? "confirm" : "void", id: entry.id }, `${yes ? "confirmed by" : "discarded by"} ${employee.name}: ${this.#line(entry)}`);
       if (yes) entry.status = "confirmed";
@@ -169,6 +189,7 @@ export class StaffHours {
     });
     const question = (reply: string): MessageResult => ({ status: "question", reply, employeeId: employee.id, entries: [] });
 
+    if (found.some((item) => item.unclear)) return question(words.unclear);
     const records = found.filter((item) => item.hours !== null);
     if (records.length === 0) return question(words.noHours);
     const projects = await this.projects();
@@ -181,8 +202,8 @@ export class StaffHours {
       if (hours <= 0 || day.reduce((sum, other) => sum + other.hours!, 0) > 24) return question(words.tooMany);
       if (item.date > today) return question(words.future);
       if (daysBetween(item.date, today) > this.#config.maxBackdateDays) return question(words.old);
-      // With one part, the whole message can name the project.
-      const deal = matchProject(records.length === 1 ? message : item.text, projects);
+      // With one part, or in "Monday 8h, Tuesday 9h Main St", the whole message names the project.
+      const deal = matchProject(records.length === 1 || namesNoJob(item.text) ? message : item.text, projects);
       if (!deal) return question(words.project(projects.map((project) => `• ${project.title}`).join("\n")));
       ready.push({ hours, date: item.date, deal });
     }

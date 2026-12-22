@@ -84,6 +84,8 @@ export interface PayrollSummary {
   period: Period;
   currency: string;
   employees: EmployeePay[];
+  /** Confirmed hours of people who are no longer in the config: without a rate, they are not in the totals. */
+  unlisted: { employeeId: string; hours: number }[];
   totals: { regular: number; overtime: number; pay: number; pending: number };
 }
 
@@ -115,11 +117,17 @@ export function summarize(entries: readonly TimeEntry[], employees: readonly Emp
       },
     ];
   });
+  const listed = new Set(employees.map((employee) => employee.id));
+  const unlisted = new Map<string, number>();
+  for (const { employeeId, date, hours, status } of entries) {
+    if (status === "confirmed" && inside(date) && !listed.has(employeeId)) unlisted.set(employeeId, round((unlisted.get(employeeId) ?? 0) + hours));
+  }
   const sum = (key: "regular" | "overtime" | "pending" | "pay") => round(rows.reduce((total, row) => total + row[key], 0));
   return {
     period,
     currency: config.currency,
     employees: rows,
+    unlisted: [...unlisted].map(([employeeId, hours]) => ({ employeeId, hours })),
     totals: { regular: sum("regular"), overtime: sum("overtime"), pending: sum("pending"), pay: roundMoney(sum("pay"), config.currency) },
   };
 }

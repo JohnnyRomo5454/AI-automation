@@ -71,6 +71,51 @@ describe("understanding a message", () => {
     expect(splitMessage("Main St 3h, 2h Oak; 1h shop y 1h Oak")).toEqual(["Main St 3h", "2h Oak", "1h shop", "1h Oak"]);
   });
 
+  it.each([
+    ["el lunes 8h y el viernes 9h en Main St", [[8, "2026-01-12"], [9, "2026-01-09"]]],
+    ["Friday 8h, Saturday 4h Main St", [[8, "2026-01-09"], [4, "2026-01-10"]]],
+    ["8 horas y media en Main St", [[8.5, "2026-01-12"]]],
+    ["8h y 30 minutos Main St", [[8.5, "2026-01-12"]]],
+    ["8h el 9 de enero en Main St", [[8, "2026-01-09"]]],
+    ["8h on Dec 30 Main St", [[8, "2025-12-30"]]],
+    ["hoy en la mañana 4h Main St", [[4, "2026-01-12"]]],
+  ])("loses no hours: %s", async (text, expected) => {
+    const t = await setup({ maxBackdateDays: 30 });
+    expect((await t.say(text)).entries.map(({ hours, date }) => [hours, date])).toEqual(expected);
+  });
+
+  it("asks again instead of saving half of a message", async () => {
+    const t = await setup();
+    for (const text of ["6h on Main St and 2 on Oak Avenue", "8h 4h Main St", "Monday 8h Main St, Tuesday 9h on Elm St", "mañana 8h Main St"]) {
+      expect((await t.say(text)).status, text).toBe("question");
+    }
+  });
+
+  it("takes a polite yes or no, and nothing else", async () => {
+    const t = await setup();
+    for (const [text, status] of [["Sí, gracias", "saved"], ["👍", "saved"], ["yes please", "saved"], ["no, gracias", "discarded"], ["no, 7h Main St", "confirm"], ["gracias", "question"]] as const) {
+      await t.say("1h Main St");
+      expect((await t.say(text)).status, text).toBe(status);
+    }
+  });
+
+  it("checks the 24 hours again when the yes arrives", async () => {
+    const t = await setup();
+    await t.say("8h Main St");
+    await t.staff.log({ employeeId: "diego", hours: 20, project: "Main St" });
+    expect((await t.say("sí")).status).toBe("question");
+    expect((await t.staff.summary()).totals.regular).toBe(20);
+  });
+
+  it("shows the hours of someone taken out of the config", async () => {
+    const t = await setup();
+    await t.staff.log({ employeeId: "diego", hours: 8, project: "Main St" });
+    const without = new StaffHours({ crm: t.crm, ai: t.ai, logger: silent, now: () => new Date(MONDAY), config: { ...example, employees: example.employees.slice(1) } });
+    const summary = await without.summary();
+    expect(summary).toMatchObject({ employees: [], unlisted: [{ employeeId: "diego", hours: 8 }] });
+    expect(summaryCsv(summary)).toContain("diego,NOT IN THE CONFIG: NO RATE");
+  });
+
   it("answers in the worker's language", async () => {
     const t = await setup();
     expect((await t.say("hoy 8h en Main St")).reply).toContain("Responde SÍ");
