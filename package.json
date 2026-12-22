@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "demo": "tsx scripts/demo-core.ts",
-    "demo:lead-capture": "tsx modulos/lead-capture/demo.ts"
+    "demo:lead-capture": "tsx modulos/lead-capture/demo.ts",
+    "demo:instant-reply": "tsx modulos/instant-reply/demo.ts",
+    "demo:follow-up": "tsx modulos/follow-up/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -23,6 +23,7 @@ Each finished module has its own demo:
 
 ```bash
 npm run demo:lead-capture
+npm run demo:instant-reply
 ```
 
 ## Modules
@@ -30,7 +31,7 @@ npm run demo:lead-capture
 | # | Module | What it does | Status |
 |---|---|---|---|
 | 1 | [Lead capture](modulos/lead-capture/README.md) | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | ✅ Ready |
-| 2 | Instant reply | Email or WhatsApp answer in under a minute, drafted by AI | 🔜 Planned |
+| 2 | [Instant reply](modulos/instant-reply/README.md) | Email or WhatsApp answer in under a minute, drafted by AI | ✅ Ready |
 | 3 | Follow-up | Automatic sequences and alerts for forgotten leads | 🔜 Planned |
 | 4 | Appointments | Cal.com and Calendly bookings, reminders and no-shows | 🔜 Planned |
 | 5 | Weekly report | Sales numbers for the owner, summarized by AI | 🔜 Planned |

@@ -1,0 +1,15 @@
+{
+  "company": "Acme Roofing",
+  "channels": ["email", "whatsapp"],
+  "defaultLanguage": "en",
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": ["2026-01-01", "2026-12-25"]
+  },
+  "whatsapp": { "optInSources": ["whatsapp"], "optInTag": "whatsapp_opt_in" },
+  "ai": { "enabled": true, "tone": "friendly and short", "timeoutMs": 10000 },
+  "rules": { "sources": [], "maxLeadAgeMinutes": 60, "cooldownHours": 24, "targetSeconds": 60 }
+}

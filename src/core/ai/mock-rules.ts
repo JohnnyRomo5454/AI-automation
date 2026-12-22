@@ -50,7 +50,7 @@ export type DraftTemplate = Record<Language, Draft>;
 export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
   lead_reply: {
     en: {
-      subject: "Thanks for reaching out, {{firstName|there}}",
+      subject: "Thanks for reaching out{{#firstName}}, {{firstName}}{{/firstName}}",
       body: "Hi {{firstName|there}},\n\nThanks for contacting {{company}} about {{service|your project}}. {{agent|Our team}} will get back to you shortly. If you want to speed things up, reply with the best time to call you.\n\n{{company}}",
     },
     es: {
@@ -60,8 +60,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
   },
   lead_reply_after_hours: {
     en: {
-      subject: "Got your message, {{firstName|there}}",
-      body: "Hi {{firstName|there}},\n\nThanks for contacting {{company}} about {{service|your project}}. We are closed right now, so {{agent|our team}} will get back to you {{#opensAt}}from {{opensAt}}{{/opensAt}}{{opensAt|as soon as we open}}.\n\n{{company}}",
+      subject: "Got your message{{#firstName}}, {{firstName}}{{/firstName}}",
+      body: "Hi {{firstName|there}},\n\nThanks for contacting {{company}} about {{service|your project}}. We are closed right now, so {{agent|our team}} will get back to you{{#opensAt}} from {{opensAt}}{{/opensAt}}.\n\n{{company}}",
     },
     es: {
       subject: "{{company}}: recibimos tu mensaje",

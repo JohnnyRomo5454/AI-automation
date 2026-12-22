@@ -6,11 +6,19 @@ import { fold, phrasePattern } from "../ai/text.ts";
 
 const LINK = /(https?:|www\.|[\p{L}\p{N}-]\.(?:com|net|org|io|info|biz|xyz|ru|cn|ly|me|co|app|link|top|shop|test)\b|@)/iu;
 
+const PROMISES: readonly [RegExp, string][] = [
+  [/[$€£]\s?\d|\d\s?(?:%|usd|mxn|eur|dollars?|pesos|d[oó]lares)(?![\p{L}])/iu, "mentions an amount"],
+  [/(?<![\p{L}])(?:discount|descuento|gratis|free of charge|sin costo|refund|reembolso)/iu, "offers money or a discount"],
+  [/(?<![\p{L}])(?:guarantee|we promise|garantiza|garantizamos|te prometemos)/iu, "makes a promise"],
+  [/https?:|www\./iu, "contains a link"],
+  [/\{\{|\}\}|\[[^\]]*(?:name|nombre|company|empresa)[^\]]*\]/iu, "has an unfilled placeholder"],
+];
+
 /** A typed value that is safe to repeat in a message, or undefined. */
 export function safeValue(value: string | undefined, maxLength = 60): string | undefined {
   const text = value?.replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!text || LINK.test(text) || /[<>{}]/.test(text) || text.length > maxLength) return undefined;
-  return text;
+  return PROMISES.some(([pattern]) => pattern.test(text)) ? undefined : text;
 }
 
 /** Only letters, spaces, apostrophes, dots and hyphens: the first word of a name. */
@@ -19,14 +27,6 @@ export function safeName(value: string | undefined): string | undefined {
   if (!first || first.length > 30 || first === "Unknown") return undefined;
   return /^\p{L}[\p{L}\p{M}'’.-]*$/u.test(first) ? first : undefined;
 }
-
-const PROMISES: readonly [RegExp, string][] = [
-  [/[$€£]\s?\d|\d\s?(?:%|usd|mxn|eur|dollars?|pesos|d[oó]lares)(?![\p{L}])/iu, "mentions an amount"],
-  [/(?<![\p{L}])(?:discount|descuento|gratis|free of charge|sin costo|refund|reembolso)/iu, "offers money or a discount"],
-  [/(?<![\p{L}])(?:guarantee|we promise|garantiza|garantizamos|te prometemos)/iu, "makes a promise"],
-  [/https?:|www\./iu, "contains a link"],
-  [/\{\{|\}\}|\[[^\]]*(?:name|nombre|company|empresa)[^\]]*\]/iu, "has an unfilled placeholder"],
-];
 
 export const MAX_MESSAGE_LENGTH = 1200;
 
