@@ -1,37 +1,33 @@
-# Reporte: Cola 02 (captura de leads)
+# Reporte: Cola 03 (respuesta rápida + seguimiento)
 
-Estado: **terminada**. Revisión de la Cola 01: **CORREGIR**, ya corregida (`REVISIONES/cola-01.md`).
+Estado: **terminada**. Revisión de la Cola 02: **CORREGIR**, ya corregida (`REVISIONES/cola-02.md`).
 
 ## Qué se hizo
-- **Correcciones del core:** montos con espacios (`1 250,00` se leía como `1`), validación de contactos sin nombre, negaciones en la IA mock, secretos en el logger y teléfonos incompletos.
-- **Módulo `modulos/lead-capture/`:** formulario web y Facebook Lead Ads, sin duplicados, reparto por turnos que sobrevive a un reinicio, calificación con IA y tarea urgente para los leads hot.
-- **Demo:** `npm run demo:lead-capture`, también en el CI.
-- **Flujo de n8n** importable, sin credenciales.
-- README en inglés con guion de video, y README en español.
+- **Corrección de la Cola 02:** la captura ya no cambia el dueño de un contacto reasignado a mano.
+- **Core nuevo `src/core/messaging/`:** interfaz `MessageChannel`, canal mock, reintentos, respuestas del lead, opt-out, reglas de WhatsApp y filtro de borradores de IA. En `utils`: horario de atención, plantillas y límite de tiempo.
+- **Módulo `modulos/instant-reply/`:** respuesta por email o WhatsApp en inglés o español, mensaje distinto fuera de horario, plantilla de respaldo, nota con el tiempo de respuesta y alerta si no se pudo enviar.
+- **Módulo `modulos/follow-up/`:** secuencias por estado, parada por respuesta, cambio de estado u opt-out, alerta de lead olvidado a vendedor y gerente, reloj inyectable.
+- **Demos** `demo:instant-reply` y `demo:follow-up`, también en el CI. Flujos de n8n, READMEs en inglés y español.
 
 ## Pruebas
-- `npm run check` en verde: 257 tests.
-- El flujo se importó y se ejecutó en un n8n 2.50 real, con 5 envíos por webhook. Todos respondieron lo esperado.
-- El formato de Facebook se comprobó en la documentación oficial de Meta.
+- `npm run check` en verde en Node 20 y 22: 338 tests. Las 4 demos corren.
+- Los 2 flujos se importaron y ejecutaron en un n8n 2.50 real.
+- Las reglas de plantillas y opt-in de WhatsApp se confirmaron en la documentación oficial de Meta (links en los README).
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- `[VERIFICAR]` en el README del módulo: el cálculo exacto de `X-Hub-Signature-256` y el nombre `phone_number` del campo de teléfono de Facebook. Las páginas consultadas no lo detallan.
-- El módulo no incluye servidor web: la verificación de Meta (`hub.challenge` y la firma) va en el servidor del cliente. Está explicado en Setup.
-- La cola en memoria evita duplicados en un solo proceso. Con varias copias hace falta una cola compartida.
+- No hay canal real de email ni de WhatsApp: cada cliente implementa `MessageChannel`. No estaba en la cola.
+- Las respuestas del cliente deben avisarse con `recordReply`; sin eso el seguimiento no sabe que contestó.
+- El seguimiento toma la hora de cambio de estado de `lead.updatedAt`, que es aproximada.
+- Un proceso a la vez: las colas están en memoria.
 - `[UPWORK_LINK]` en el README principal.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CAMBIO EN EL CORE: `parseAmount` DEVUELVE `null` SI EL MONTO ES AMBIGUO.** Afecta a la verificación de pagos (Cola 05).
-- **CAMBIO EN EL CORE: `normalizePhone` RECHAZA NÚMEROS +1 QUE NO TENGAN 10 DÍGITOS MÁS.**
-- **DEPENDENCIA NUEVA: `zod`, PARA VALIDAR LA CONFIG.** Usarla igual en los demás módulos.
-
-## Cómo usar este módulo como molde
-- `src/config.ts` valida la config con zod: valores por defecto y error si hay una opción mal escrita.
-- `src/index.ts` tiene las funciones públicas. El bot de WhatsApp (Cola 08) puede usar `capture()`.
-- El lead se guarda antes de llamar a la IA, y la IA tiene límite de tiempo.
-- `lead.created` se emite ya con vendedor, pero **sin score**: el score llega después en `lead.updated`. Importa para la respuesta rápida (Cola 03).
-- `n8n/*.test.ts` ejecuta los nodos Code del flujo.
-- n8n 2.50 pide Node 24 para correr en local. No afecta al repo.
+- **CAMBIO EN LEAD-CAPTURE: UN DUEÑO DE CONTACTO ACTIVO YA NO SE REEMPLAZA.**
+- **CAMBIO EN EL CORE: `MockAi` TIENE PLANTILLAS NUEVAS Y LAS PLANTILLAS ADMITEN BLOQUES `{{#dato}}…{{/dato}}`.**
+- **TODO MENSAJE A CLIENTES DEBE PASAR POR `core/messaging`** (`deliver`, `safeValue`, `draftProblem`, `hasWhatsAppOptIn`). Aplica a las Colas 04, 06, 08, 09 y 10.
+- **EL BOT DE WHATSAPP (COLA 08) DEBE REGISTRAR CADA MENSAJE ENTRANTE CON `recordReply`.**
+- **CAMPOS DEL LEAD RESERVADOS:** `instant_reply*`, `follow_up_*`, `lead_replied_at`, `lead_whatsapp_at`.
+- **RECORDATORIOS DE CITAS (COLA 04):** `isWithinBusinessHours` y `formatOpening` ya existen en `core/utils`.

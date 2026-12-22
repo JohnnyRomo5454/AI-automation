@@ -9,8 +9,8 @@
 
 ## Fase 1: Módulos estrella (cada uno con su paso de IA)
 - [x] 1. Captura de leads (formulario web y Facebook Lead Ads): sin duplicados, round-robin y calificación con IA
-- [ ] 2. Respuesta en menos de 1 minuto por email o WhatsApp, redactada con IA
-- [ ] 3. Seguimiento automático con alerta de lead olvidado
+- [x] 2. Respuesta en menos de 1 minuto por email o WhatsApp, redactada con IA
+- [x] 3. Seguimiento automático con alerta de lead olvidado
 - [ ] 4. Citas con Cal.com o Calendly: recordatorios y no-show
 - [ ] 5. Reporte semanal al dueño, resumido por IA
 
