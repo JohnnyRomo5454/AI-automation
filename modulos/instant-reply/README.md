@@ -34,7 +34,7 @@ flowchart LR
 | Out-of-hours wording | A separate draft that says when you open |
 | Fallback | If AI is off, fails, is slow or breaks a rule, a fixed template goes out instead |
 
-**Limits, by rule and not by AI.** A draft is not sent if it mentions an amount, offers money or a discount, makes a promise, has a link or an unfilled placeholder. The AI receives only the name, the service and your company: never the free text of the form. Turn it off with `ai.enabled: false`.
+**Limits, by rule and not by AI.** A draft is not sent if it mentions an amount, offers money or a discount, makes a promise, has a link or an unfilled placeholder. The AI receives only facts (first name, service, your company, the salesperson and the opening time), never the free text of the form. Turn it off with `ai.enabled: false`.
 
 **Protection against form abuse.** Public forms can be used to send adverts in your name. Links, amounts and odd characters typed in the name or service are never repeated.
 

@@ -124,7 +124,8 @@ export class InstantReply {
    */
   start(): () => void {
     return this.#crm.on("lead.created", (event) => {
-      void this.reply(event.record.id);
+      // `reply` does not throw; this covers an `onResult` of yours that does.
+      this.reply(event.record.id).catch((error: unknown) => this.#logger.error("Instant reply handler failed", { error }));
     });
   }
 
@@ -136,7 +137,7 @@ export class InstantReply {
         result = await this.#process(leadId);
       } catch (error) {
         this.#logger.error("Instant reply failed", { leadId, error });
-        await this.#alert(leadId, undefined, "The reply could not be processed. Please contact this lead.");
+        await this.#alert(leadId, undefined, "The reply could not be completed. Check this lead and contact them if nothing was sent.");
         result = { status: "failed", leadId, error };
       }
       this.#onResult?.(result);

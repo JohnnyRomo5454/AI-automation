@@ -39,7 +39,7 @@ export function draftProblem(body: string, allowed: readonly string[] = []): str
   return PROMISES.find(([pattern]) => pattern.test(text))?.[1];
 }
 
-const OPT_OUT_WORDS = new Set(["stop", "unsubscribe", "baja", "alto", "cancelar"]);
+const OPT_OUT_WORDS = new Set(["stop", "unsubscribe", "baja", "alto"]);
 const OPT_OUT_PHRASES = [
   "unsubscribe",
   "stop messaging",

@@ -251,6 +251,15 @@ describe("failures", () => {
     await expect(t.replies.reply("lead_404")).resolves.toMatchObject({ status: "failed" });
   });
 
+  it("never sends again when the CRM fails right after sending", async () => {
+    const t = setup();
+    const lead = await t.lead();
+    vi.spyOn(t.crm, "createNote").mockRejectedValueOnce(new Error("CRM down"));
+    await expect(t.replies.reply(lead.id)).resolves.toMatchObject({ status: "failed" });
+    await expect(t.replies.reply(lead.id)).resolves.toMatchObject({ reason: "already_replied" });
+    expect(t.email.sent).toHaveLength(1);
+  });
+
   it("falls back to WhatsApp when email is refused", async () => {
     const email = new MockChannel("email", { failures: [new HttpError(400)] });
     const whatsapp = new MockChannel("whatsapp");

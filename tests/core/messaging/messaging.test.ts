@@ -78,7 +78,7 @@ describe("guard", () => {
     for (const text of ["STOP", "Unsubscribe please", "Por favor no me escriban más", "baja"]) {
       expect(isOptOut(text), text).toBe(true);
     }
-    for (const text of ["Can you stop by tomorrow?", "Sí, me interesa", "The roof will not stop leaking"]) {
+    for (const text of ["Can you stop by tomorrow?", "Cancelar", "Sí, me interesa", "The roof will not stop leaking"]) {
       expect(isOptOut(text), text).toBe(false);
     }
   });
