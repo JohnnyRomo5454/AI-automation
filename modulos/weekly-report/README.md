@@ -39,7 +39,7 @@ Amounts in different currencies are listed side by side, never added together.
 | Recommendations | Three actions, most urgent first |
 | Fallback | If AI is off, fails or breaks a rule, the rule-written lines go out |
 
-**Limits.** Every number is counted in code. Rules write the lines and choose the recommendations; AI only rewords them. Its text is thrown away if it changes the number of lines, adds a number that is not in the data or adds a link. No customer names are sent to it. Turn it off with `ai.enabled: false`.
+**Limits.** Every number is counted in code. Rules write the lines and choose the recommendations; AI only rewords them. Its text is thrown away if a line does not keep exactly the numbers of the line it rewords, if it changes the number of lines or if it adds a link. The words themselves are not checked: turn AI off if every word must be fixed. No customer names are sent to it. Turn it off with `ai.enabled: false`.
 
 ## How it adapts to your process
 

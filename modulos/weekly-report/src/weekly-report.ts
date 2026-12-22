@@ -73,7 +73,6 @@ export class WeeklyReport {
     const config = this.#config;
     const metrics = await computeMetrics(this.#crm, config, this.#now());
     const rules = { summary: summaryLines(metrics, config), recommendations: recommendationLines(metrics, config) };
-    const facts = [...rules.summary, ...rules.recommendations];
     const write = async (kind: "summary" | "recommendations"): Promise<Written> => {
       if (!config.ai.enabled) return { lines: rules[kind], writtenBy: "rules" };
       const written = await rewrite({
@@ -81,7 +80,6 @@ export class WeeklyReport {
         purpose: kind === "summary" ? "weekly_summary" : "weekly_recommendations",
         key: kind === "summary" ? "line" : "rec",
         lines: rules[kind],
-        facts,
         language: config.language,
         timeoutMs: config.ai.timeoutMs,
       });

@@ -246,7 +246,7 @@ describe("report", () => {
   });
 
   it.each([
-    ["invents a number", "a 99\nb\nc\nd\ne", "the number 99 is not in the data"],
+    ["changes a number", "a 99\nb\nc\nd\ne", "line 1 changes the numbers"],
     ["adds a line", "a\nb\nc\nd\ne\nf", "expected 5 lines, got 6"],
     ["adds a link", "a\nb\nc\nd\nsee https://evil.test", "it has a link"],
   ])("uses the fixed lines when the AI %s", async (_name, body, reason) => {
@@ -263,7 +263,27 @@ describe("report", () => {
   });
 
   it("accepts a reworded list with bullets", () => {
-    expect(checkLines("- One thing: 2 leads\n2) Another\n• Third", 3, ["2 leads"])).toEqual(["One thing: 2 leads", "Another", "Third"]);
+    expect(checkLines("- One thing: 2 leads\n2) Another\n• Third", ["2 leads", "Else", "More"])).toEqual([
+      "One thing: 2 leads",
+      "Another",
+      "Third",
+    ]);
+  });
+
+  it.each([
+    ["swapped", "Won 2 deals for $6,400; lost 4 for $33,700."],
+    ["without its sign", "Won 4 deals for $33,700 (56%); lost 2 for $6,400."],
+    ["dropped", "Won several deals; lost 2 for $6,400."],
+  ])("rejects numbers that are %s", (_name, body) => {
+    const original = body.includes("56") ? "Won 4 deals for $33,700 (+56%); lost 2 for $6,400." : "Won 4 deals for $33,700; lost 2 for $6,400.";
+    expect(checkLines(body, [original])).toBe("line 1 changes the numbers");
+  });
+
+  it("does not leave a gap when nobody on the team has acted", async () => {
+    const { crm, lead } = setup();
+    await lead(6, "Auto", { customFields: { [INSTANT_REPLY_AT_FIELD]: new Date(at(6) + 120_000).toISOString() } });
+    const built = await report(crm).build();
+    expect(built.summary.lines[1]).toBe("First answer in 2 min (median); nobody on the team has acted yet. Unanswered: 0.");
   });
 });
 

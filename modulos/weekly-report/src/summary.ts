@@ -8,25 +8,25 @@ export interface Written {
 }
 
 const MAX_LINE = 240;
-const NUMBER = /\d+(?:[.,]\d+)*/g;
+/** With its sign: "+56%" and "-56%" are not the same news. */
+const NUMBER = /[+-]?\d+(?:[.,]\d+)*/g;
 
-const numbers = (text: string): string[] => (text.match(NUMBER) ?? []).map((value) => value.replaceAll(",", ""));
+const numbers = (text: string): string => (text.match(NUMBER) ?? []).map((value) => value.replaceAll(",", "")).join(" ");
 
 /**
- * An owner makes decisions with these lines, so the AI may reword them but not add to them:
- * same number of lines, no number that is not in the facts, no links.
+ * An owner makes decisions with these lines, so the AI may reword them but not touch the figures:
+ * each line keeps exactly the numbers of the line it rewords, in the same order, and no links are added.
  */
-export function checkLines(body: string, expected: number, facts: readonly string[]): string[] | string {
+export function checkLines(body: string, originals: readonly string[]): string[] | string {
   const lines = body
     .split("\n")
     .map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").trim())
     .filter(Boolean);
-  if (lines.length !== expected) return `expected ${expected} lines, got ${lines.length}`;
+  if (lines.length !== originals.length) return `expected ${originals.length} lines, got ${lines.length}`;
   if (lines.some((line) => line.length > MAX_LINE)) return "a line is too long";
   if (lines.some((line) => /https?:\/\/|www\./i.test(line))) return "it has a link";
-  const known = new Set(facts.flatMap(numbers));
-  const invented = lines.flatMap(numbers).find((value) => !known.has(value));
-  return invented === undefined ? lines : `the number ${invented} is not in the data`;
+  const changed = lines.findIndex((line, index) => numbers(line) !== numbers(originals[index] ?? ""));
+  return changed === -1 ? lines : `line ${changed + 1} changes the numbers`;
 }
 
 export async function rewrite(options: {
@@ -35,11 +35,10 @@ export async function rewrite(options: {
   /** `line1`… or `rec1`… for the draft. */
   key: "line" | "rec";
   lines: readonly string[];
-  facts: readonly string[];
   language: Language;
   timeoutMs: number;
 }): Promise<Written> {
-  const { ai, purpose, key, lines, facts, language, timeoutMs } = options;
+  const { ai, purpose, key, lines, language, timeoutMs } = options;
   const rules = (reason: string): Written => ({ lines: [...lines], writtenBy: "rules", reason });
   const what = key === "line" ? "an executive summary" : "three recommendations";
   try {
@@ -48,11 +47,11 @@ export async function rewrite(options: {
         purpose,
         language,
         context: Object.fromEntries(lines.map((line, index) => [`${key}${index + 1}`, line])),
-        instructions: `Rewrite these facts as ${what} for a business owner: exactly ${lines.length} lines, plain words, no greeting, no new numbers, no links.`,
+        instructions: `Rewrite these facts as ${what} for a business owner: exactly ${lines.length} lines in the same order, plain words, no greeting, keep the numbers of each line as written, no links.`,
       }),
       timeoutMs,
     );
-    const checked = checkLines(draft.body, lines.length, facts);
+    const checked = checkLines(draft.body, lines);
     return typeof checked === "string" ? rules(checked) : { lines: checked, writtenBy: "ai" };
   } catch (error) {
     return rules(error instanceof Error ? error.message : "the AI failed");

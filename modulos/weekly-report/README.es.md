@@ -3,7 +3,7 @@
 Cada lunes el dueño recibe un correo: leads nuevos por fuente, tiempo de respuesta, conversión por etapa, tratos ganados y perdidos, vendedores y leads olvidados, con tres cosas que hacer. Documentación completa en [inglés](README.md).
 
 - **Las cifras se cuentan en código**, no las inventa la IA. Cada moneda va por separado.
-- **IA:** reescribe el resumen de 5 líneas y las 3 recomendaciones. Si agrega un número, un enlace o una línea, se usan los textos fijos.
+- **IA:** reescribe el resumen de 5 líneas y las 3 recomendaciones. Si una línea cambia sus cifras, o agrega un enlace o una línea, se usan los textos fijos.
 - **Salida:** correo HTML y texto corto para Slack o WhatsApp.
 - **Idioma:** inglés o español.
 

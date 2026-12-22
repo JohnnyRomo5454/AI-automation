@@ -36,15 +36,22 @@ export function summaryLines(metrics: Metrics, config: WeeklyReportConfig): stri
         ? `${count(leads.total, "lead nuevo", "leads nuevos")}${versus}; la fuente principal fue ${source.source} (${source.count}).`
         : `${count(leads.total, "new lead", "new leads")}${versus}; most came from ${source.source} (${source.count}).`;
 
-  const waitingReply = response.unanswered;
+  const person = response.personMedianMinutes;
+  const bySomeone = es
+    ? person === null
+      ? "nadie del equipo ha actuado todavía"
+      : `${duration(person, "es")} hasta que actúa una persona`
+    : person === null
+      ? "nobody on the team has acted yet"
+      : `${duration(person, "en")} until a person acts`;
   const second =
     response.medianMinutes === null
       ? es
-        ? `Ningún lead nuevo ha recibido respuesta (${waitingReply}).`
-        : `No new lead has been answered (${waitingReply}).`
+        ? `Ningún lead nuevo ha recibido respuesta (${response.unanswered}).`
+        : `No new lead has been answered (${response.unanswered}).`
       : es
-        ? `Primera respuesta en ${duration(response.medianMinutes, "es")} (mediana); ${duration(response.personMedianMinutes, "es")} hasta que actúa una persona. Sin respuesta: ${waitingReply}.`
-        : `First answer in ${duration(response.medianMinutes, "en")} (median); ${duration(response.personMedianMinutes, "en")} until a person acts. Unanswered: ${waitingReply}.`;
+        ? `Primera respuesta en ${duration(response.medianMinutes, "es")} (mediana); ${bySomeone}. Sin respuesta: ${response.unanswered}.`
+        : `First answer in ${duration(response.medianMinutes, "en")} (median); ${bySomeone}. Unanswered: ${response.unanswered}.`;
 
   const third = es
     ? `Ganados: ${won.count} por ${money(won.amounts, "es")}; perdidos: ${lost.count} por ${money(lost.amounts, "es")}.`

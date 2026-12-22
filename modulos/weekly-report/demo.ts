@@ -58,7 +58,7 @@ row("Lost", color.red(`${lost.count} · ${money(lost.amounts, "en")}`));
 row("Forgotten", color.yellow(`${forgotten.total} leads, ${forgotten.waiting} waiting for a reply`));
 
 section("Summary");
-row("Written by", report.summary.writtenBy === "ai" ? color.magenta("✦ AI, checked against the numbers") : "fixed rules");
+row("Written by", report.summary.writtenBy === "ai" ? color.magenta("✦ AI, figures checked line by line") : "fixed rules");
 for (const line of report.summary.lines) print(`  ${line}`);
 
 section("3 things to do this week");

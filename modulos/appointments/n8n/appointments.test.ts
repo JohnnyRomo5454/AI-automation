@@ -81,6 +81,13 @@ describe("n8n flow", () => {
     expect(after.sent).toContainEqual(expect.objectContaining({ kind: "noShow", to: "laura@example.test" }));
   });
 
+  it("does not bring the old time back when the first booking arrives late", () => {
+    const { webhook } = runner();
+    webhook(MONDAY, calcomCreated);
+    webhook(MONDAY, calcomRescheduled);
+    expect(webhook(MONDAY, calcomCreated)).toEqual([{ id: "calDemo111", action: "unchanged", known: true }]);
+  });
+
   it("ignores what it does not use, and a booking it does not know", () => {
     const { webhook } = runner();
     expect(webhook(MONDAY, { triggerEvent: "MEETING_ENDED", payload: {} })).toEqual([]);

@@ -96,6 +96,8 @@ export interface AppointmentsOptions {
 /** Custom fields of the appointment. */
 const F = {
   booking: "booking_id",
+  /** Ids this appointment had before it was moved, one per line. */
+  previous: "booking_previous_ids",
   provider: "booking_provider",
   /** When the current time was agreed. */
   bookedAt: "booked_at",
@@ -186,21 +188,33 @@ export class Appointments {
   }
 
   async #book(event: Booked): Promise<HandleResult> {
+    // A late copy of the booking as it was before it moved: it must not bring the old time back.
+    const moved = (await this.#crm.listAppointments()).find(
+      (item) =>
+        text(item, F.provider) === event.provider && (text(item, F.previous)?.split("\n").includes(event.bookingId) ?? false),
+    );
+    if (moved) return { status: "unchanged", appointmentId: moved.id, contactId: moved.contactId };
+
     const existing =
       (await this.#find(event.provider, event.bookingId)) ??
       (event.previousId === undefined ? undefined : await this.#find(event.provider, event.previousId));
     const startsAt = new Date(event.startsAt).toISOString();
     const endsAt = new Date(event.endsAt).toISOString();
-    const moved = existing && (existing.startsAt !== startsAt || existing.endsAt !== endsAt);
+    const newTime = existing && (existing.startsAt !== startsAt || existing.endsAt !== endsAt);
     // A late copy of the original booking must not bring back a cancelled one.
-    if (existing && text(existing, F.booking) === event.bookingId && !moved) {
+    if (existing && text(existing, F.booking) === event.bookingId && !newTime) {
       return { status: "unchanged", appointmentId: existing.id, contactId: existing.contactId };
     }
 
     const contact = existing ? await this.#crm.getContact(existing.contactId) : await this.#findOrCreate(event);
     const owner = await this.#owner(event.hostEmail, contact);
     const url = safeLink(event.rescheduleUrl, this.#hosts);
+    const formerId = existing && text(existing, F.booking);
     const customFields: Record<string, CustomFieldValue> = {
+      ...(formerId !== undefined &&
+        formerId !== event.bookingId && {
+          [F.previous]: [...(text(existing as Appointment, F.previous)?.split("\n") ?? []), formerId].slice(-10).join("\n"),
+        }),
       [F.booking]: event.bookingId,
       [F.provider]: event.provider,
       [F.bookedAt]: this.#now().toISOString(),

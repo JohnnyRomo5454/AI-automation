@@ -38,7 +38,8 @@ async function history(crm: CrmAdapter, contact: Contact, leads: readonly Lead[]
     notes.push(...(await crm.listNotes({ type: "deal", id: deal.id })));
   }
   return notes
-    .filter((note) => !AUTOMATED.test(note.body))
+    // A person of the team may start a note with the same words: theirs are always read.
+    .filter((note) => note.authorId !== undefined || !AUTOMATED.test(note.body))
     .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
 }
 

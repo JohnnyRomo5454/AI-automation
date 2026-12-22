@@ -99,9 +99,26 @@ describe("bookings", () => {
     await t.appointments.handleCalcom(calcomCreated);
     await expect(t.appointments.handleCalcom(calcomRescheduled)).resolves.toMatchObject([{ status: "rescheduled" }]);
     expect(t.only()).toMatchObject({ startsAt: "2026-01-08T18:00:00.000Z", customFields: { booking_id: "calDemo222" } });
-    // A late copy of the first booking changes nothing.
+    // A repeated delivery of the reschedule changes nothing.
     await t.appointments.handleCalcom(calcomRescheduled);
     t.only();
+  });
+
+  it("does not bring the old time back when the first booking arrives late", async () => {
+    const t = setup();
+    await t.appointments.handleCalcom(calcomCreated);
+    await t.appointments.handleCalcom(calcomRescheduled);
+    await expect(t.appointments.handleCalcom(calcomCreated)).resolves.toMatchObject([{ status: "unchanged" }]);
+    expect(t.only().startsAt).toBe("2026-01-08T18:00:00.000Z");
+    // Moved twice: the two earlier ids are both remembered.
+    const third = {
+      ...calcomRescheduled,
+      payload: { ...calcomRescheduled.payload, uid: "calDemo333", rescheduleUid: "calDemo222", startTime: "2026-01-09T18:00:00Z", endTime: "2026-01-09T19:00:00Z" },
+    };
+    await t.appointments.handleCalcom(third);
+    await t.appointments.handleCalcom(calcomCreated);
+    await t.appointments.handleCalcom(calcomRescheduled);
+    expect(t.only()).toMatchObject({ startsAt: "2026-01-09T18:00:00.000Z", customFields: { booking_id: "calDemo333" } });
   });
 
   it("handles a Calendly reschedule in either order", async () => {
@@ -275,6 +292,16 @@ describe("pre-appointment brief", () => {
     await t.crm.createNote({ target: { type: "contact", id: contactId }, body: "Instant reply sent by email: hello" });
     const [brief] = (await t.tickAt("2026-01-06T17:00:00Z")).briefs;
     expect(brief?.text).not.toContain("Instant reply");
+  });
+
+  it("keeps a team note that starts like an automatic one", async () => {
+    const t = setup();
+    await t.appointments.handleCalcom(calcomCreated);
+    const { contactId } = t.only();
+    const body = "Appointment went badly last year: they want a written quote.";
+    await t.crm.createNote({ target: { type: "contact", id: contactId }, body, authorId: "user_ana" });
+    const [brief] = (await t.tickAt("2026-01-06T17:00:00Z")).briefs;
+    expect(brief?.text).toContain("written quote");
   });
 });
 
