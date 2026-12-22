@@ -22,7 +22,8 @@
     "demo:payment-verification": "tsx modulos/payment-verification/demo.ts",
     "demo:deal-to-invoice": "tsx modulos/deal-to-invoice/demo.ts",
     "demo:collections": "tsx modulos/collections/demo.ts",
-    "demo:staff-hours": "tsx modulos/staff-hours/demo.ts"
+    "demo:staff-hours": "tsx modulos/staff-hours/demo.ts",
+    "demo:ai-lead-agent": "tsx modulos/ai-lead-agent/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

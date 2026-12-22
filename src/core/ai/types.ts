@@ -78,7 +78,47 @@ export interface Draft {
   body: string;
 }
 
-export type AiOperation = "classify" | "extract" | "summarize" | "draft";
+/** A function the model may ask for. It never runs anything itself: the caller decides. */
+export interface ToolSpec {
+  name: string;
+  /** When to use it. */
+  description: string;
+  /** JSON Schema of the arguments, always an object. */
+  parameters: Record<string, unknown>;
+}
+
+export interface ToolCall {
+  /** Links the call with its result. */
+  id: string;
+  name: string;
+  /** Exactly what the model wrote: validate it before using it. */
+  arguments: unknown;
+}
+
+export type AgentMessage =
+  | { role: "user"; text: string }
+  | { role: "assistant"; text?: string; toolCalls: ToolCall[] }
+  /** Every call needs its result before the next step. */
+  | { role: "tool"; callId: string; name: string; content: string; isError?: boolean };
+
+export interface StepRequest {
+  /** Role and rules of the agent. */
+  system: string;
+  messages: readonly AgentMessage[];
+  tools: readonly ToolSpec[];
+  /** A real adapter must pass it to the provider: the cost limit counts on it. */
+  maxOutputTokens: number;
+}
+
+export interface Step {
+  /** With no tool calls, this is the final answer. */
+  text?: string;
+  toolCalls: ToolCall[];
+  /** Of this step alone, as the provider counts it. */
+  usage: Pick<TokenUsage, "inputTokens" | "outputTokens">;
+}
+
+export type AiOperation = "classify" | "extract" | "summarize" | "draft" | "step";
 
 export interface TokenUsage {
   calls: number;
@@ -101,6 +141,8 @@ export interface AiAdapter {
   extract<const F extends Record<string, FieldSpec>>(request: ExtractRequest<F>): Promise<Extraction<F>>;
   summarize(request: SummarizeRequest): Promise<string>;
   draft(request: DraftRequest): Promise<Draft>;
+  /** One turn of an agent: the model answers, or asks for tools. `runAgent` drives it and sets the limits. */
+  step(request: StepRequest): Promise<Step>;
   /** Totals since the adapter was created. */
   usage(): AiUsage;
 }

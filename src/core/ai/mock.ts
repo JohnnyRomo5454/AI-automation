@@ -1,5 +1,6 @@
 import { fillTemplate } from "../utils/template.ts";
 import { DEFAULT_RULES, DEFAULT_TEMPLATES, type DraftTemplate, type KeywordRule } from "./mock-rules.ts";
+import { crmAgent, type MockAgent } from "./mock-agent.ts";
 import { demoImageText } from "./demo-image.ts";
 import { findField } from "./parse.ts";
 import { fold, phrasePattern, splitSentences } from "./text.ts";
@@ -15,6 +16,8 @@ import {
   type ExtractRequest,
   type Extraction,
   type FieldSpec,
+  type Step,
+  type StepRequest,
   type SummarizeRequest,
 } from "./types.ts";
 import { UsageMeter } from "./usage.ts";
@@ -25,6 +28,8 @@ export interface MockAiOptions {
   replaceRules?: boolean;
   /** Added to the default templates. The same purpose overrides the default. */
   templates?: Readonly<Record<string, DraftTemplate>>;
+  /** Decides each step of an agent. Defaults to one that works a lead with CRM tools. */
+  agent?: MockAgent;
 }
 
 interface Vote {
@@ -55,21 +60,27 @@ export class MockAi implements AiAdapter {
 
   readonly #rules: readonly KeywordRule[];
   readonly #templates: ReadonlyMap<string, DraftTemplate>;
+  readonly #agent: MockAgent;
   readonly #meter = new UsageMeter();
 
   constructor(options: MockAiOptions = {}) {
     this.#rules = [...(options.replaceRules ? [] : DEFAULT_RULES), ...(options.rules ?? [])];
     this.#templates = new Map(Object.entries({ ...DEFAULT_TEMPLATES, ...options.templates }));
+    this.#agent = options.agent ?? crmAgent;
   }
 
   async classify<const L extends string>(request: ClassifyRequest<L>): Promise<Classification<L>> {
+    return this.#done("classify", request, this.#classify(request));
+  }
+
+  #classify<const L extends string>(request: ClassifyRequest<L>): Classification<L> {
     const fallback = request.fallback ?? request.labels.at(-1);
     if (fallback === undefined) throw new AiRequestError("classify needs at least one label");
     if (!request.labels.includes(fallback)) throw new AiRequestError(`Fallback "${fallback}" is not one of the labels`);
 
     const votes = this.#vote(request.text, request.labels);
     if (votes.length === 0) {
-      return this.#done("classify", request, { label: fallback, confidence: 0.3, reason: "No clear signals in the text" });
+      return { label: fallback, confidence: 0.3, reason: "No clear signals in the text" };
     }
 
     const scores = request.labels.map((label) => ({
@@ -83,11 +94,11 @@ export class MockAi implements AiAdapter {
     const confidence = (best.score / total) * (1 - 0.5 / (1 + best.score));
     const keywords = votes.filter((vote) => vote.label === best.label).map((vote) => `"${vote.keyword}"`);
 
-    return this.#done("classify", request, {
+    return {
       label: best.label,
       confidence: Math.round(confidence * 100) / 100,
       reason: `Mentions ${keywords.join(", ")}`,
-    });
+    };
   }
 
   async extract<const F extends Record<string, FieldSpec>>(request: ExtractRequest<F>): Promise<Extraction<F>> {
@@ -135,6 +146,18 @@ export class MockAi implements AiAdapter {
     const draft: Draft = { body: fill(template.body) };
     if (channel === "email" && template.subject !== undefined) draft.subject = fill(template.subject);
     return this.#done("draft", request, draft);
+  }
+
+  async step(request: StepRequest): Promise<Step> {
+    const made = request.messages.filter((message) => message.role === "assistant").flatMap((message) => message.toolCalls).length;
+    const { text, calls = [] } = this.#agent(request, { classify: (item) => this.#classify(item) });
+    const step = {
+      ...(text !== undefined && { text }),
+      toolCalls: calls.map((call, index) => ({ id: `call_${made + index + 1}`, ...call })),
+    };
+    const usage = { inputTokens: estimateTokens(request), outputTokens: estimateTokens(step) };
+    this.#meter.record("step", usage.inputTokens, usage.outputTokens);
+    return { ...step, usage };
   }
 
   usage(): AiUsage {

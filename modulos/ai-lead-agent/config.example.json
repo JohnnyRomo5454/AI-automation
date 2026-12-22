@@ -1,0 +1,20 @@
+{
+  "company": "Acme Roofing",
+  "language": "en",
+  "scoring": "hot = wants to act now, warm = interested but not in a hurry, cold = only looking, or not possible for now",
+  "tools": ["find_contact", "read_notes", "update_lead_score", "create_task", "add_note"],
+  "mode": "auto",
+  "limits": {
+    "maxSteps": 8,
+    "maxToolCalls": 12,
+    "maxWrites": 4,
+    "maxRefusals": 3,
+    "maxTokens": 40000,
+    "maxCostUsd": 0.1,
+    "maxOutputTokens": 1000
+  },
+  "pricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
+  "maxTaskHours": 336,
+  "concurrency": 2,
+  "ai": { "enabled": true, "timeoutMs": 30000 }
+}

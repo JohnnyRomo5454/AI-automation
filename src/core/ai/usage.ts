@@ -9,6 +9,7 @@ export class UsageMeter {
     extract: empty(),
     summarize: empty(),
     draft: empty(),
+    step: empty(),
   };
 
   record(operation: AiOperation, inputTokens: number, outputTokens: number): void {
