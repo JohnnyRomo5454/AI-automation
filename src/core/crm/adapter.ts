@@ -44,7 +44,7 @@ export interface AppointmentFilter {
  *
  * - `get*`, `update*` and any call that points to a missing record reject with `CrmNotFoundError`.
  * - `find*` returns `null` when nothing matches.
- * - In patches, a key set to `undefined` clears the field; a missing key leaves it alone.
+ * - In patches, a key set to `undefined` clears an optional field; a missing key leaves it alone.
  */
 export interface CrmAdapter {
   readonly name: string;

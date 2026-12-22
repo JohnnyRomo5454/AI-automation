@@ -355,7 +355,10 @@ export class MockCrm implements CrmAdapter {
     event: K,
     patch: Partial<T>,
   ): T {
-    const record = { ...map.get(id), ...copy(patch), updatedAt: this.timestamp() } as T;
+    const changes = Object.fromEntries(
+      Object.entries(copy(patch)).filter(([key, value]) => value !== undefined || !REQUIRED_FIELDS.has(key)),
+    );
+    const record = { ...map.get(id), ...changes, updatedAt: this.timestamp() } as T;
     map.set(id, record);
     this.emit(event, record);
     return copy(record);
@@ -411,6 +414,12 @@ export class MockCrm implements CrmAdapter {
     return this.now().toISOString();
   }
 }
+
+/** `undefined` clears optional fields only; for these it is ignored. */
+const REQUIRED_FIELDS = new Set([
+  "firstName", "lastName", "tags", "customFields", "source", "status", "title", "amount", "currency", "stageId",
+  "startsAt", "endsAt",
+]);
 
 const copy = <T>(value: T): T => structuredClone(value);
 const is = <T>(wanted: T | undefined, actual: T | undefined): boolean => wanted === undefined || wanted === actual;

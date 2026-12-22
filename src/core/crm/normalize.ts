@@ -28,6 +28,8 @@ export function normalizePhone(raw: string | undefined | null, options: PhoneOpt
     else if (digits.length === nationalLength + 1 && digits.startsWith("0")) digits = cc + digits.slice(1);
     else if (!(digits.startsWith(cc) && digits.length === cc.length + nationalLength)) return undefined;
   }
+  // Mexico dropped the mobile "1" after +52, but people and apps still send it.
+  if (/^521\d{10}$/.test(digits)) digits = `52${digits.slice(3)}`;
   return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : undefined;
 }
 

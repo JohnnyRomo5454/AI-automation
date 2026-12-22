@@ -20,10 +20,10 @@ export const DEFAULT_RULES: readonly KeywordRule[] = [
     weight: 2,
     keywords: [
       "urgent", "asap", "right away", "immediately", "today", "tomorrow", "this week", "ready to start",
-      "ready to buy", "sign up", "budget approved", "how much", "quote", "call me",
+      "ready to buy", "sign up", "budget approved", "how much", "quote", "call me", "need it now", "right now",
       "urgente", "lo antes posible", "de inmediato", "hoy", "manana", "esta semana", "listo para empezar",
       "listos para empezar", "queremos contratar", "quiero contratar", "presupuesto aprobado", "cuanto cuesta",
-      "cotizacion", "llamenme",
+      "cotizacion", "llamenme", "ya mismo",
     ],
   },
   {
@@ -40,9 +40,9 @@ export const DEFAULT_RULES: readonly KeywordRule[] = [
     weight: 2,
     keywords: [
       "just browsing", "just looking", "no rush", "no hurry", "next year", "someday", "maybe later",
-      "student", "school project", "unsubscribe",
+      "student", "school project", "unsubscribe", "not interested",
       "solo mirando", "solo estoy viendo", "sin prisa", "no hay prisa", "proximo ano", "algun dia",
-      "tal vez despues", "estudiante", "tarea escolar",
+      "tal vez despues", "estudiante", "tarea escolar", "no tengo prisa", "no me interesa", "no estoy interesado", "no estoy interesada",
     ],
   },
 ];
@@ -173,12 +173,14 @@ export class MockAi implements AiAdapter {
 const round = (n: number): number => Math.round(n * 100) / 100;
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** A negation up to three words before, in the same clause: "don't need it today", but not "no, call me today". */
+const NEGATED = /\b(?:not|no|never|nunca|tampoco|\w+n['’]t)(?:\s+(?!but\b|pero\b)[\w'’]+){0,3}\s+$/;
+
 /** Whole-phrase match on folded text. Ignores negated mentions: "not urgent", "no es urgente". */
 function mentions(text: string, phrase: string): boolean {
   const pattern = new RegExp(`(?<![a-z0-9])${escapeRegExp(phrase)}(?![a-z0-9])`, "g");
   for (const match of text.matchAll(pattern)) {
-    const before = text.slice(0, match.index);
-    if (!/(?:\bnot|\bno|\bnever|\bnunca|\bisn't|\bdon't|\btampoco)(?:\s+(?:a|an|that|so|very|es|estoy|estamos|muy|tan|need|needed))?\s+$/.test(before)) {
+    if (!NEGATED.test(text.slice(0, match.index))) {
       return true;
     }
   }
@@ -210,7 +212,11 @@ function extractField(text: string, field: ExtractField): string | number | null
 
   const value = VALUE_PATTERNS[field.type];
   // A value next to a hint beats the first value of that type in the text.
-  const near = new RegExp(`(?<!\\p{L})(?:${hints})(?!\\p{L})[^\\n\\d$€£]{0,25}?(${value})`, "iu").exec(text)?.[1];
+  // Next to its hint, an amount does not need a currency: "my budget is 5000".
+  const nearValue = field.type === "money" ? `${value}|${VALUE_PATTERNS.number}\\s*k?` : value;
+  const near =
+    new RegExp(`(?<!\\p{L})(?:${hints})(?!\\p{L})[^\\n\\d$€£]{0,25}?(${nearValue})`, "iu").exec(text)?.[1] ??
+    (field.type === "number" ? new RegExp(`(${value})\\s+(?:${hints})(?!\\p{L})`, "iu").exec(text)?.[1] : undefined);
   // A bare number without its hint could be anything, so it is not a match.
   const found = near ?? (field.type === "number" ? undefined : new RegExp(value, "iu").exec(text)?.[0]);
   if (found === undefined) return null;

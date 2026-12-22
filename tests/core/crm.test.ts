@@ -17,6 +17,7 @@ describe("normalize", () => {
     ["(305) 555-0101", "+13055550101"],
     ["1 305 555 0101", "+13055550101"],
     ["+52 55 5555 0101", "+525555550101"],
+    ["+52 1 55 5555 0101", "+525555550101"],
     ["0052 55 5555 0101", "+525555550101"],
     ["305-555-0101 ext. 22", "+13055550101"],
     ["12345", undefined],
@@ -66,9 +67,10 @@ describe("MockCrm", () => {
   it("patches only the given fields; undefined clears", async () => {
     const { id } = await crm.createContact({ ...laura, company: "Blue Door" });
     time = new Date("2026-01-05T16:00:00Z");
-    const updated = await crm.updateContact(id, { firstName: "Lau", company: undefined });
+    const updated = await crm.updateContact(id, { firstName: "Lau", company: undefined, tags: undefined });
     expect(updated).toMatchObject({ firstName: "Lau", email: "laura@example.test", updatedAt: time.toISOString() });
     expect(updated.company).toBeUndefined();
+    expect(updated.tags).toEqual([]);
     expect(updated.createdAt).not.toBe(updated.updatedAt);
   });
 

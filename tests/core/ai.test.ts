@@ -12,6 +12,9 @@ describe("MockAi.classify", () => {
     ["Busco más información", "warm"],
     ["Just browsing, no rush", "cold"],
     ["Solo estoy viendo, sin prisa", "cold"],
+    ["We don't need it today, just browsing", "cold"],
+    ["I am not interested", "cold"],
+    ["No, call me today", "hot"],
     ["This is not urgent, just browsing", "cold"],
     ["No es urgente, solo estoy viendo", "cold"],
   ])("%s -> %s", async (text, label) => {
@@ -69,6 +72,11 @@ describe("MockAi.extract", () => {
     const text = "Anticipo $200. Presupuesto: $3.500,50 en total";
     const fields = [{ name: "budget", type: "money", hints: ["presupuesto"] }] as const;
     expect(await ai.extract({ text, fields })).toEqual({ budget: 3500.5 });
+  });
+
+  it("reads amounts without currency and numbers before their hint", async () => {
+    const fields = [{ name: "budget", type: "money" }, { name: "employees", type: "number" }] as const;
+    expect(await ai.extract({ text: "My budget is 5000 and we are 12 employees", fields })).toEqual({ budget: 5000, employees: 12 });
   });
 
   it.each([["1,234.50", 1234.5], ["1.234,50", 1234.5], ["$5k", 5000], ["2,500", 2500], ["99.9", 99.9], ["$", null]])(
