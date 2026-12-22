@@ -281,3 +281,14 @@ export class CrmValidationError extends Error {
     this.name = "CrmValidationError";
   }
 }
+
+/** The CRM, or this adapter, has no way to do it. The message says what to do instead. */
+export class NotSupportedError extends Error {
+  readonly provider: string;
+
+  constructor(provider: string, message: string) {
+    super(`${provider}: ${message}`);
+    this.name = "NotSupportedError";
+    this.provider = provider;
+  }
+}

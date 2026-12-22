@@ -60,7 +60,8 @@ WhatsApp messages outside the 24-hour window use templates that Meta must approv
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 ## Demo
 

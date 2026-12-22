@@ -1,5 +1,5 @@
 import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
-import { MockCrm, type CrmAdapter, type MockCrmOptions } from "./crm/index.ts";
+import { HubSpotCrm, MockCrm, type CrmAdapter, type HostedCrmOptions, type HttpOptions, type MockCrmOptions } from "./crm/index.ts";
 
 export const CRM_PROVIDERS = [
   "mock",
@@ -22,6 +22,18 @@ export interface FactoryOptions<M> {
   mock?: M;
 }
 
+export interface CrmFactoryOptions extends FactoryOptions<MockCrmOptions> {
+  /** Used only by real CRMs: phone country, roles of users, logger... Keys come from `env`. */
+  hosted?: HostedCrmOptions & HttpOptions;
+}
+
+/** A key the adapter cannot work without. */
+function required(env: Env, variable: string): string {
+  const value = env[variable]?.trim();
+  if (!value) throw new Error(`Set ${variable} in your .env file (see .env.example)`);
+  return value;
+}
+
 /** Empty or missing means mock: nothing connects to a real account by accident. */
 function readProvider<P extends string>(env: Env, variable: string, known: readonly P[]): P | "mock" {
   const value = env[variable]?.trim().toLowerCase();
@@ -32,9 +44,22 @@ function readProvider<P extends string>(env: Env, variable: string, known: reado
 }
 
 /** Builds the adapter named in CRM_PROVIDER. */
-export function createCrm(options: FactoryOptions<MockCrmOptions> = {}): CrmAdapter {
-  const provider = readProvider(options.env ?? process.env, "CRM_PROVIDER", CRM_PROVIDERS);
+export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
+  const env: Env = options.env ?? process.env;
+  const provider = readProvider(env, "CRM_PROVIDER", CRM_PROVIDERS);
+  const optional = <K extends string>(key: K, variable: string): Partial<Record<K, string>> => {
+    const value = env[variable]?.trim();
+    return (value ? { [key]: value } : {}) as Partial<Record<K, string>>;
+  };
   if (provider === "mock") return new MockCrm(options.mock);
+  if (provider === "hubspot") {
+    return new HubSpotCrm({
+      ...options.hosted,
+      accessToken: required(env, "HUBSPOT_ACCESS_TOKEN"),
+      ...optional("pipelineId", "HUBSPOT_PIPELINE_ID"),
+      ...optional("currency", "HUBSPOT_CURRENCY"),
+    });
+  }
   throw new Error(`CRM adapter "${provider}" is not implemented yet`);
 }
 

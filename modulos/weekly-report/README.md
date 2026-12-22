@@ -64,7 +64,8 @@ The CRM model keeps no history of stage changes: conversion shows how far recent
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 ## Demo
 

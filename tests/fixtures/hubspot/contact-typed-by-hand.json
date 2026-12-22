@@ -1,0 +1,18 @@
+{
+  "id": "501",
+  "createdAt": "2026-01-02T15:04:05.123Z",
+  "updatedAt": "2026-01-03T09:00:00.000Z",
+  "archived": false,
+  "properties": {
+    "firstname": "Nora",
+    "lastname": "Diaz",
+    "email": "Nora.Diaz@Example.test",
+    "phone": "(512) 555-0142",
+    "company": null,
+    "hubspot_owner_id": "42",
+    "hs_email_optout": "true",
+    "aa_do_not_contact": null,
+    "aa_tags": "vip; bad_experience",
+    "aa_custom_fields": null
+  }
+}

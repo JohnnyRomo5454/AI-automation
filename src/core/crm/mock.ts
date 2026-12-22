@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { createLogger, type Logger } from "../utils/logger.ts";
+import { CrmEvents } from "./events.ts";
 import { DEMO_STAGES, DEMO_USERS } from "./mock-data.ts";
 import { normalizeEmail, normalizePhone, type PhoneOptions } from "./normalize.ts";
+import { appointmentTimes, compact, mergeRecord, oldestFirst, requireAmount, requireText, toIso } from "./rules.ts";
 import {
   CrmNotFoundError,
   CrmValidationError,
@@ -16,7 +18,6 @@ import {
   type CreateNote,
   type CreateTask,
   type CrmAdapter,
-  type CrmEvent,
   type CrmEventHandler,
   type CrmEventMap,
   type CrmEventType,
@@ -67,27 +68,10 @@ interface Stored {
 const byId = <T extends { id: string }>(items: readonly T[]): Map<string, T> =>
   new Map(structuredClone(items as T[]).map((item) => [item.id, item]));
 
-/** Drops null and undefined, so an empty optional field is simply missing. */
-function compact<T extends object>(record: T): T {
-  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined && value !== null)) as T;
-}
-
 function matches<T extends object>(record: T, filter: Partial<T>): boolean {
   return Object.entries(filter).every(
     ([key, value]) => value === undefined || isDeepStrictEqual(record[key as keyof T], value),
   );
-}
-
-/** Accepts undefined because webhook data can skip the type check. */
-function requireText(value: string | undefined, field: string): void {
-  if (!value?.trim()) throw new CrmValidationError(`${field} is required`);
-}
-
-/** Dates become UTC ISO strings, so they can be compared as text. */
-function toIso(value: string, field: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new CrmValidationError(`${field} is not a valid date: ${value}`);
-  return date.toISOString();
 }
 
 /**
@@ -99,7 +83,7 @@ export class MockCrm implements CrmAdapter {
 
   readonly #now: () => Date;
   readonly #phone: PhoneOptions;
-  readonly #logger: Logger;
+  readonly #events: CrmEvents;
   readonly #contacts: Map<string, Contact>;
   readonly #leads: Map<string, Lead>;
   readonly #stages: Map<string, Stage>;
@@ -108,14 +92,13 @@ export class MockCrm implements CrmAdapter {
   readonly #tasks: Map<string, Task>;
   readonly #appointments: Map<string, Appointment>;
   readonly #users: Map<string, User>;
-  readonly #handlers = new Map<CrmEventType | "*", Set<CrmEventHandler>>();
   readonly #counters = new Map<string, number>();
 
   constructor(options: MockCrmOptions = {}) {
     const { now = () => new Date(), seed = {}, phone = {}, logger = createLogger({ scope: "crm:mock" }) } = options;
     this.#now = now;
     this.#phone = phone;
-    this.#logger = logger;
+    this.#events = new CrmEvents(logger);
     this.#contacts = byId(seed.contacts ?? []);
     this.#leads = byId(seed.leads ?? []);
     this.#stages = byId(seed.stages ?? DEMO_STAGES);
@@ -148,7 +131,7 @@ export class MockCrm implements CrmAdapter {
     return this.#update(
       this.#contacts,
       previous,
-      this.#cleanContact(this.#merge(previous, changes)),
+      this.#cleanContact(mergeRecord(previous, changes)),
       "contact.updated",
     );
   }
@@ -187,7 +170,7 @@ export class MockCrm implements CrmAdapter {
   async updateLead(id: string, changes: UpdateLead): Promise<Lead> {
     const previous = this.#get(this.#leads, "lead", id);
     this.#checkUser(changes.ownerId);
-    return this.#update(this.#leads, previous, this.#merge(previous, changes), "lead.updated");
+    return this.#update(this.#leads, previous, mergeRecord(previous, changes), "lead.updated");
   }
 
   async listLeads(filter: LeadFilter = {}): Promise<Lead[]> {
@@ -217,7 +200,7 @@ export class MockCrm implements CrmAdapter {
 
   async updateDeal(id: string, changes: UpdateDeal): Promise<Deal> {
     const previous = this.#get(this.#deals, "deal", id);
-    const next = this.#cleanDeal(this.#merge(previous, changes));
+    const next = this.#cleanDeal(mergeRecord(previous, changes));
     if (next.leadId !== undefined) this.#get(this.#leads, "lead", next.leadId);
 
     const from = this.#get(this.#stages, "stage", previous.stageId);
@@ -269,7 +252,7 @@ export class MockCrm implements CrmAdapter {
 
   async updateTask(id: string, changes: UpdateTask): Promise<Task> {
     const previous = this.#get(this.#tasks, "task", id);
-    const next = this.#cleanTask(this.#merge(previous, changes));
+    const next = this.#cleanTask(mergeRecord(previous, changes));
     if (next.status === "open") delete next.completedAt;
     else next.completedAt ??= this.#now().toISOString();
     return this.#update(this.#tasks, previous, next, "task.updated");
@@ -298,7 +281,7 @@ export class MockCrm implements CrmAdapter {
 
   async updateAppointment(id: string, changes: UpdateAppointment): Promise<Appointment> {
     const previous = this.#get(this.#appointments, "appointment", id);
-    const next = this.#cleanAppointment(this.#merge(previous, changes));
+    const next = this.#cleanAppointment(mergeRecord(previous, changes));
     return this.#update(this.#appointments, previous, next, "appointment.updated");
   }
 
@@ -330,11 +313,7 @@ export class MockCrm implements CrmAdapter {
   on<T extends CrmEventType>(type: T, handler: CrmEventHandler<T>): () => void;
   on(type: "*", handler: CrmEventHandler): () => void;
   on(type: CrmEventType | "*", handler: CrmEventHandler<never>): () => void {
-    // Wrapped, so the same function can subscribe twice and each subscription is removed on its own.
-    const subscription: CrmEventHandler = (event) => handler(event as never);
-    const handlers = this.#handlers.get(type) ?? new Set();
-    this.#handlers.set(type, handlers.add(subscription));
-    return () => void handlers.delete(subscription);
+    return this.#events.on(type, handler);
   }
 
   /** Copy of everything stored. Can be passed back as `seed`. */
@@ -373,9 +352,7 @@ export class MockCrm implements CrmAdapter {
   #cleanDeal(deal: Deal): Deal {
     requireText(deal.title, "Deal title");
     this.#checkUser(deal.ownerId);
-    if (!Number.isFinite(deal.amount) || deal.amount < 0) {
-      throw new CrmValidationError(`Deal amount must be zero or more: ${deal.amount}`);
-    }
+    requireAmount(deal.amount);
     return deal;
   }
 
@@ -387,10 +364,7 @@ export class MockCrm implements CrmAdapter {
 
   #cleanAppointment(appointment: Appointment): Appointment {
     this.#checkUser(appointment.ownerId);
-    const startsAt = toIso(appointment.startsAt, "Appointment startsAt");
-    const endsAt = toIso(appointment.endsAt, "Appointment endsAt");
-    if (endsAt <= startsAt) throw new CrmValidationError("Appointment must end after it starts");
-    return { ...appointment, startsAt, endsAt };
+    return { ...appointment, ...appointmentTimes(appointment) };
   }
 
   #checkUser(id: string | null | undefined): void {
@@ -419,19 +393,7 @@ export class MockCrm implements CrmAdapter {
   }
 
   #list<T extends Stored>(store: ReadonlyMap<string, T>, keep: (record: T) => boolean): T[] {
-    return structuredClone([...store.values()].filter(keep)).sort((a, b) =>
-      a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0,
-    );
-  }
-
-  #merge<T extends Stored>(previous: T, changes: object): T {
-    const given = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
-    const next = { ...previous, ...given } as T & { customFields?: object };
-    if ("customFields" in previous) {
-      next.customFields = { ...(previous.customFields as object), ...(given.customFields as object | undefined) };
-    }
-    // Generated fields never change, even if untyped input tries to.
-    return compact({ ...next, id: previous.id, createdAt: previous.createdAt, updatedAt: previous.updatedAt });
+    return oldestFirst(structuredClone([...store.values()].filter(keep)));
   }
 
   async #create<T extends Stored, E extends CrmEventType>(store: Map<string, T>, record: T, type: E): Promise<T> {
@@ -454,18 +416,7 @@ export class MockCrm implements CrmAdapter {
     return record;
   }
 
-  /** Handlers run one by one and are awaited. A handler that fails is logged; the CRM write stands. */
-  async #emit<E extends CrmEventType>(type: E, payload: CrmEventMap[E]): Promise<void> {
-    const handlers = [...(this.#handlers.get(type) ?? []), ...(this.#handlers.get("*") ?? [])];
-    const count = (this.#counters.get("event") ?? 0) + 1;
-    this.#counters.set("event", count);
-    const event = { id: `event_${count}`, type, occurredAt: this.#now().toISOString(), ...payload } as CrmEvent;
-    for (const handler of handlers) {
-      try {
-        await handler(structuredClone(event));
-      } catch (error) {
-        this.#logger.error("Event handler failed", { type, error });
-      }
-    }
+  #emit<E extends CrmEventType>(type: E, payload: CrmEventMap[E]): Promise<void> {
+    return this.#events.emit(type, payload, this.#now());
   }
 }

@@ -1,0 +1,7 @@
+{
+  "results": [
+    { "id": "41", "email": "ana@acme-roofing.test", "firstName": "Ana", "lastName": "Torres", "userId": 9001, "archived": false },
+    { "id": "42", "email": "ben@acme-roofing.test", "firstName": "Ben", "lastName": "Carter", "userId": 9002, "archived": false },
+    { "id": "43", "email": "carla@acme-roofing.test", "firstName": "Carla", "lastName": "Ruiz", "userId": 9003, "archived": false }
+  ]
+}

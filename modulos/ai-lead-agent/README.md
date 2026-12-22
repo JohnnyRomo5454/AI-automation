@@ -71,7 +71,8 @@ New tools are a few lines with `defineTool`: name, input, rules and action. Limi
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 Searching by name reads all contacts: with a large CRM, ask with the email or phone.
 

@@ -3,16 +3,21 @@ import { AI_PROVIDERS, createAi, createCrm, CRM_PROVIDERS } from "../../src/core
 
 afterEach(() => vi.unstubAllEnvs());
 
+/** Built adapters, with the keys each one needs. */
+const CRM_KEYS: Record<string, Record<string, string>> = {
+  hubspot: { HUBSPOT_ACCESS_TOKEN: "test-token" },
+};
+
 describe.each([
-  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER", providers: CRM_PROVIDERS },
-  { name: "createAi", create: createAi, variable: "AI_PROVIDER", providers: AI_PROVIDERS },
-])("$name", ({ create, variable, providers }) => {
+  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER", providers: CRM_PROVIDERS, built: Object.keys(CRM_KEYS), missing: "pipedrive" },
+  { name: "createAi", create: createAi, variable: "AI_PROVIDER", providers: AI_PROVIDERS, built: [] as string[], missing: "claude" },
+])("$name", ({ create, variable, providers, built, missing }) => {
   it.each([undefined, "", "mock", " MOCK "])("gives the mock for %j", (value) => {
     expect(create({ env: { [variable]: value } }).provider).toBe("mock");
   });
 
   it("says which adapters are not implemented yet", () => {
-    for (const provider of providers.filter((item) => item !== "mock")) {
+    for (const provider of providers.filter((item) => item !== "mock" && !built.includes(item))) {
       expect(() => create({ env: { [variable]: provider } })).toThrow(`"${provider}" is not implemented yet`);
     }
   });
@@ -22,8 +27,17 @@ describe.each([
   });
 
   it("reads process.env by default", () => {
-    vi.stubEnv(variable, providers[1]);
+    vi.stubEnv(variable, missing);
     expect(() => create()).toThrow("not implemented yet");
+  });
+});
+
+describe("real CRMs", () => {
+  it.each(Object.entries(CRM_KEYS))("builds %s from its keys, and names the one that is missing", (provider, keys) => {
+    expect(createCrm({ env: { CRM_PROVIDER: provider, ...keys } }).provider).toBe(provider);
+    for (const key of Object.keys(keys)) {
+      expect(() => createCrm({ env: { CRM_PROVIDER: provider, ...keys, [key]: " " } })).toThrow(`Set ${key}`);
+    }
   });
 });
 

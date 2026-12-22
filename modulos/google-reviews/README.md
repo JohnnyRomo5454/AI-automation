@@ -53,7 +53,8 @@ On WhatsApp, messages the business starts use templates that Meta must approve f
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
 Reviews come from a `ReviewSource`. Only a mock is included: reading and answering through the Google Business Profile API needs your own access `[VERIFICAR requirements and endpoints]`.
 
