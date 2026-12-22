@@ -4,6 +4,19 @@ import { AiRequestError, DEMO_IMAGE_KEYWORD, estimateCostUsd, MockAi } from "../
 const labels = ["hot", "warm", "cold"] as const;
 
 describe("classify", () => {
+  it("learns labels from their examples", async () => {
+    const request = {
+      labels: ["prices", "hours", "other"],
+      examples: { prices: ["how much", "cuánto cuesta"], hours: ["are you open"] },
+    } as const;
+    const ai = new MockAi();
+    await expect(ai.classify({ ...request, text: "How much is it?" })).resolves.toMatchObject({ label: "prices" });
+    await expect(ai.classify({ ...request, text: "¿Cuanto cuesta?" })).resolves.toMatchObject({ label: "prices" });
+    // Two at once is not clear.
+    expect((await ai.classify({ ...request, text: "How much, and are you open?" })).confidence).toBeLessThan(0.5);
+    await expect(ai.classify({ ...request, text: "Hi" })).resolves.toMatchObject({ label: "other", confidence: 0.3 });
+  });
+
   it.each([
     ["My roof is leaking, it's URGENT", "hot"],
     ["Necesito ayuda lo antes posible", "hot"],

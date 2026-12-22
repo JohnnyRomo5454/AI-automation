@@ -9,8 +9,8 @@ import {
   fold,
   hasUnknownNumber,
   isReplyNote,
-  parseDate,
   repliesIn,
+  withoutContactData,
   ToolRefusal,
   type AgentTool,
   type Contact,
@@ -42,12 +42,6 @@ export async function notesAbout(crm: CrmAdapter, contactId: string): Promise<No
   const notes = (await Promise.all(targets.map((target) => crm.listNotes(target)))).flat();
   return notes.filter((note) => !note.body.startsWith(PRIVATE_NOTE)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-
-/** Emails and phones people type inside a text. The model does not need them to do its job. */
-export const withoutContactData = (text: string): string =>
-  text
-    .replace(/[^\s@,;<>()"']+@[^\s@,;<>()"']+\.\p{L}{2,}/gu, "[email]")
-    .replace(/(?<![\p{L}\d])\+?\(?\d[\d\s().-]{7,}\d(?![\p{L}\d])/gu, (found) => (found.replace(/\D/g, "").length < 9 || parseDate(found) !== null ? found : "[phone]"));
 
 export interface Scope {
   /** The only person this run can read or change. Set from the start, or by the first search. */

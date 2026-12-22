@@ -15,6 +15,8 @@ import {
   safeName,
   safeValue,
   whatsAppWindowOpen,
+  withoutContactData,
+  yesOrNo,
 } from "../../../src/core/index.ts";
 
 const now = new Date("2026-01-05T16:00:00Z");
@@ -134,5 +136,17 @@ describe("conversation and WhatsApp rules", () => {
     expect(hasWhatsAppOptIn({ ...contact, tags: ["whatsapp_opt_in"] }, lead, consent)).toBe(true);
     expect(hasWhatsAppOptIn(contact, lead, { ...consent, optInSources: ["web_form"] })).toBe(true);
     expect(hasWhatsAppOptIn(contact, { ...lead, source: "whatsapp" }, consent)).toBe(true);
+  });
+});
+
+describe("what people write", () => {
+  it("hides emails and phones, and leaves other numbers", () => {
+    expect(withoutContactData("Write to me@example.test or (512) 555-0199. Budget 12,000 on 2026-01-15, 1200 Oak St")).toBe(
+      "Write to [email] or [phone]. Budget 12,000 on 2026-01-15, 1200 Oak St",
+    );
+  });
+
+  it("reads a yes or a no, and nothing else", () => {
+    expect(["Sí, gracias", "👍", "no", "yes but later", ""].map(yesOrNo)).toEqual(["yes", "yes", "no", undefined, undefined]);
   });
 });

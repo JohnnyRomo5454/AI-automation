@@ -56,5 +56,6 @@ describe("detectLanguage", () => {
 
   it("uses the fallback when there are no clues", () => {
     expect(detectLanguage("ok", "es")).toBe("es");
+    expect([detectLanguage("Tell me"), detectLanguage("Call me", "en")]).toEqual(["en", "en"]);
   });
 });

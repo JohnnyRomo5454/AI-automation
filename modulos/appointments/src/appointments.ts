@@ -121,6 +121,12 @@ const text = (appointment: Appointment, field: string): string | undefined => {
   return typeof value === "string" && value !== "" ? value : undefined;
 };
 
+/** Which booking this appointment comes from. Undefined when a person created it in the CRM. */
+export function bookingOf(appointment: Appointment): { provider: string; bookingId: string } | undefined {
+  const [provider, bookingId] = [text(appointment, F.provider), text(appointment, F.booking)];
+  return provider === undefined || bookingId === undefined ? undefined : { provider, bookingId };
+}
+
 export class Appointments {
   readonly #crm: CrmAdapter;
   readonly #ai: AiAdapter;

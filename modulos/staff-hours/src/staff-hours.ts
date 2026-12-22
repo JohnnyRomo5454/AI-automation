@@ -3,10 +3,10 @@ import {
   createLogger,
   daysBetween,
   detectLanguage,
-  fold,
   localDate,
   MemoryQueue,
   normalizePhone,
+  yesOrNo,
   type AiAdapter,
   type Alerts,
   type CrmAdapter,
@@ -49,22 +49,6 @@ export interface StaffHoursOptions {
   config?: unknown;
   logger?: Logger;
   now?: () => Date;
-}
-
-const YES = new Set(["yes", "y", "yep", "ok", "okay", "confirm", "si", "claro", "correcto", "confirmo", "va"]);
-const NO = new Set(["no", "n", "nope", "cancel", "cancelar", "mal", "incorrecto"]);
-
-/** What people add to a yes or a no. */
-const POLITE = new Set("gracias thanks thank you please por favor esta bien correct right perfecto perfect sir boss jefe".split(" "));
-
-/** "Sí, gracias" and 👍 are a yes. Anything with more to say is a new message. */
-function answerIn(text: string): "yes" | "no" | undefined {
-  const said = fold(text.replace(/[👍✅]/gu, " yes ").replace(/[👎❌]/gu, " no "))
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word !== "" && !POLITE.has(word));
-  if (said.length === 0) return undefined;
-  if (said.every((word) => YES.has(word))) return "yes";
-  return said.every((word) => NO.has(word)) ? "no" : undefined;
 }
 
 /** A yes days later may be about something else. */
@@ -138,7 +122,7 @@ export class StaffHours {
         return { status: "ignored", entries: [] };
       }
       const language: Language = employee.language ?? detectLanguage(message.text, this.#config.defaultLanguage);
-      const answer = answerIn(message.text);
+      const answer = yesOrNo(message.text);
       if (answer !== undefined) return this.#answer(employee, language, answer === "yes");
       return this.#record(employee, language, message.text);
     });

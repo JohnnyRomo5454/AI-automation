@@ -2,6 +2,7 @@
  * Rules for automatic messages. Forms are public: anyone can type a victim's email and put an advert
  * in the "name" box, so what people type is cleaned before it goes back out in your company's name.
  */
+import { parseDate } from "../ai/parse.ts";
 import { fold, phrasePattern } from "../ai/text.ts";
 
 const LINK = /(https?:|www\.|[\p{L}\p{N}-]\.(?:com|net|org|io|info|biz|xyz|ru|cn|ly|me|co|app|link|top|shop|test)\b|@)/iu;
@@ -95,4 +96,26 @@ export function isOptOut(text: string): boolean {
   const [first = ""] = newText(text).split("\n");
   if (OPT_OUT_WORDS.has(letters(clean)) || OPT_OUT_WORDS.has(letters(fold(first)))) return true;
   return OPT_OUT_PHRASES.some((phrase) => phrasePattern(phrase).test(clean));
+}
+
+/** Emails and phones people type inside a text. The model does not need them to do its job. */
+export const withoutContactData = (text: string): string =>
+  text
+    .replace(/[^\s@,;<>()"']+@[^\s@,;<>()"']+\.\p{L}{2,}/gu, "[email]")
+    .replace(/(?<![\p{L}\d])\+?\(?\d[\d\s().-]{7,}\d(?![\p{L}\d])/gu, (found) => (found.replace(/\D/g, "").length < 9 || parseDate(found) !== null ? found : "[phone]"));
+
+const YES = new Set(["yes", "y", "yep", "ok", "okay", "confirm", "si", "claro", "correcto", "confirmo", "va"]);
+const NO = new Set(["no", "n", "nope", "cancel", "cancelar", "mal", "incorrecto"]);
+
+/** What people add to a yes or a no. */
+const POLITE = new Set("gracias thanks thank you please por favor esta bien correct right perfecto perfect sir boss jefe".split(" "));
+
+/** "Sí, gracias" and 👍 are a yes. Anything with more to say is a new message. */
+export function yesOrNo(text: string): "yes" | "no" | undefined {
+  const said = fold(text.replace(/[👍✅]/gu, " yes ").replace(/[👎❌]/gu, " no "))
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "" && !POLITE.has(word));
+  if (said.length === 0) return undefined;
+  if (said.every((word) => YES.has(word))) return "yes";
+  return said.every((word) => NO.has(word)) ? "no" : undefined;
 }

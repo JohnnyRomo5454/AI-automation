@@ -6,6 +6,8 @@ export interface ClassifyRequest<L extends string = string> {
   labels: readonly L[];
   /** What the labels mean for this business. */
   instructions?: string;
+  /** Typical phrases of each label, in any language. A real adapter shows them to the model. */
+  examples?: Readonly<Partial<Record<NoInfer<L>, readonly string[]>>>;
   /** Answer when the text gives no signal. Defaults to the last label. */
   fallback?: NoInfer<L>;
 }

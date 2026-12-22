@@ -1,5 +1,5 @@
-/** What every booking provider is converted to. */
-export type BookingProvider = "calcom" | "calendly";
+/** What every booking provider is converted to. `whatsapp_bot` is the bot of this repo. */
+export type BookingProvider = "calcom" | "calendly" | "whatsapp_bot";
 
 export interface Attendee {
   name?: string;

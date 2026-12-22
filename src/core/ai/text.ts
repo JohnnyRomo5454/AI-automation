@@ -29,7 +29,7 @@ export function splitSentences(text: string): string[] {
 
 const COMMON_WORDS: Record<Language, ReadonlySet<string>> = {
   en: new Set(
-    "the and is are you your we our i my need want for with to of in this that please hi hello how what can would have looking it do just".split(
+    "the and is are you your we our i my need want for with to of in this that please hi hello how what can would have looking it do just me".split(
       " ",
     ),
   ),

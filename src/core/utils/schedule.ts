@@ -29,10 +29,13 @@ export type BusinessHours = z.output<typeof businessHoursSchema>;
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Wall clock of the business at this instant. */
-function localTime(date: Date, timezone: string): { day: number; date: string; time: string } {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
+/** Creating one is slow, and looking for free times needs thousands of readings. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clock(timezone: string): Intl.DateTimeFormat {
+  let format = clocks.get(timezone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
       weekday: "short",
       year: "numeric",
@@ -41,7 +44,16 @@ function localTime(date: Date, timezone: string): { day: number; date: string; t
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    })
+    });
+    clocks.set(timezone, format);
+  }
+  return format;
+}
+
+/** Wall clock of the business at this instant. */
+function localTime(date: Date, timezone: string): { day: number; date: string; time: string } {
+  const parts = Object.fromEntries(
+    clock(timezone)
       .formatToParts(date)
       .map((part) => [part.type, part.value]),
   );
@@ -107,7 +119,7 @@ export function formatOpening(date: Date, hours: BusinessHours, language: "en" |
 }
 
 /** "Tuesday, January 6, 10:00 AM CST", as the customer reads it in their own time zone. */
-export function formatDateTime(date: Date, timezone: string, language: "en" | "es"): string {
+export function formatDateTime(date: Date, timezone: string, language: "en" | "es", options: { zone?: boolean } = {}): string {
   return new Intl.DateTimeFormat(language === "es" ? "es-MX" : "en-US", {
     timeZone: timezone,
     weekday: "long",
@@ -115,7 +127,7 @@ export function formatDateTime(date: Date, timezone: string, language: "en" | "e
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
+    ...((options.zone ?? true) && { timeZoneName: "short" }),
   }).format(date);
 }
 

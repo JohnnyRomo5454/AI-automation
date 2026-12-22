@@ -78,7 +78,7 @@ export class MockAi implements AiAdapter {
     if (fallback === undefined) throw new AiRequestError("classify needs at least one label");
     if (!request.labels.includes(fallback)) throw new AiRequestError(`Fallback "${fallback}" is not one of the labels`);
 
-    const votes = this.#vote(request.text, request.labels);
+    const votes = this.#vote(request.text, request.labels, request.examples);
     if (votes.length === 0) {
       return { label: fallback, confidence: 0.3, reason: "No clear signals in the text" };
     }
@@ -168,8 +168,11 @@ export class MockAi implements AiAdapter {
    * Finds the keywords of the requested labels, longest first. Matched text is blanked out,
    * so "not urgent" does not count again as "urgent". Negated keywords do not vote.
    */
-  #vote(text: string, labels: readonly string[]): Vote[] {
-    const candidates = this.#rules
+  #vote(text: string, labels: readonly string[], examples: Readonly<Partial<Record<string, readonly string[]>>> = {}): Vote[] {
+    const given = Object.entries(examples).map(([label, keywords = []]) => ({ label, keywords, weight: 2 }));
+    // With examples, the rules about other things must not use up the words.
+    const rules = given.length > 0 ? this.#rules.filter((rule) => labels.includes(rule.label)) : this.#rules;
+    const candidates = [...given, ...rules]
       .flatMap(({ label, keywords, weight = 1 }) => keywords.map((keyword) => ({ label, keyword, weight })))
       .sort((a, b) => b.keyword.length - a.keyword.length);
 
