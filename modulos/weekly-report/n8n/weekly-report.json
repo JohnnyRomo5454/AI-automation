@@ -1,0 +1,223 @@
+{
+  "name": "Weekly report for the owner (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly report for the owner\nEvery Monday: the numbers of the week, a five-line summary and three things to do, by email and Slack.\n\nIt runs without credentials: the CRM, AI and send nodes are demo Code nodes. Replace them with the client's nodes.",
+        "width": 660,
+        "height": 220
+      },
+      "id": "weekly-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "weekly-2",
+      "name": "Every Monday 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "weekly-3",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. For a client, replace this node with the \"get leads\" and \"get deals\" nodes of their CRM.\n// Invented records, dated relative to today, so there is always a week to report.\nconst ago = (days) => new Date(Date.now() - days * 86400000).toISOString();\nconst lead = (name, source, owner, days, status, answerMin, lastActivityDays) =>\n  ({ type: 'lead', name, source, owner, createdAt: ago(days), status, answerMin, lastActivityAt: ago(lastActivityDays) });\nconst deal = (owner, amount, outcome, closedDays) =>\n  ({ type: 'deal', owner, amount, currency: 'USD', outcome, closedAt: closedDays === undefined ? undefined : ago(closedDays) });\nreturn [\n  lead('Emma Davis', 'Facebook Ads', 'Ana Torres', 6, 'converted', 1, 2),\n  lead('Lucas Moore', 'Website', 'Ben Carter', 5, 'qualified', 2, 1),\n  lead('Amelia Hall', 'Facebook Ads', 'Carla Ruiz', 5, 'contacted', 1, 1),\n  lead('Ethan Ramos', 'Google', 'Ana Torres', 4, 'qualified', 2, 1),\n  lead('Harper Lewis', 'Facebook Ads', 'Ben Carter', 4, 'new', 1, 4),\n  lead('Jack Turner', 'Facebook Ads', 'Ben Carter', 3, 'contacted', 3, 1),\n  lead('Leo Morales', 'Facebook Ads', 'Carla Ruiz', 0.5, 'new', null, 0.5),\n  lead('Olivia Brown', 'Website', 'Ana Torres', 12, 'converted', 2, 9),\n  lead('Ava Flores', 'Facebook Ads', 'Ben Carter', 11, 'new', 2, 11),\n  lead('James Young', 'Google', 'Ana Torres', 10, 'qualified', 2, 8),\n  deal('Ana Torres', 8600, 'won', 2),\n  deal('Ana Torres', 11200, 'won', 3),\n  deal('Carla Ruiz', 9800, 'won', 5),\n  deal('Carla Ruiz', 2900, 'lost', 3),\n  deal('Ana Torres', 6200, 'won', 10),\n  deal('Ben Carter', 5200, 'open'),\n].map((json) => ({ json }));\n"
+      },
+      "id": "weekly-4",
+      "name": "Get leads and deals (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Numbers are counted here, never by the AI. Edit these values for your business.\nconst IDLE_DAYS = 3; // an open lead with no activity for this long is forgotten\nconst DAY = 86400000;\nconst now = Date.now();\nconst records = $input.all().map((item) => item.json);\nconst leads = records.filter((r) => r.type === 'lead');\nconst deals = records.filter((r) => r.type === 'deal');\nconst age = (iso) => now - Date.parse(iso);\nconst inWeek = (iso) => iso !== undefined && age(iso) >= 0 && age(iso) < 7 * DAY;\nconst before = (iso) => iso !== undefined && age(iso) >= 7 * DAY && age(iso) < 14 * DAY;\nconst newLeads = leads.filter((l) => inWeek(l.createdAt));\nconst bySource = {};\nfor (const l of newLeads) bySource[l.source] = (bySource[l.source] || 0) + 1;\nconst answers = newLeads.map((l) => l.answerMin).filter((m) => m !== null).sort((a, b) => a - b);\nconst middle = Math.floor(answers.length / 2);\nconst median = answers.length === 0 ? null : answers.length % 2 ? answers[middle] : (answers[middle - 1] + answers[middle]) / 2;\n// One total per currency: they are never added together.\nconst total = (list) => Object.entries(list.reduce((sum, d) => ({ ...sum, [d.currency]: (sum[d.currency] || 0) + d.amount }), {}))\n  .map(([currency, amount]) => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount))\n  .join(' + ') || '$0';\nconst won = deals.filter((d) => d.outcome === 'won' && inWeek(d.closedAt));\nconst lost = deals.filter((d) => d.outcome === 'lost' && inWeek(d.closedAt));\nconst open = ['new', 'contacted', 'qualified'];\nconst forgotten = leads.filter((l) => open.includes(l.status) && age(l.lastActivityAt) >= IDLE_DAYS * DAY)\n  .sort((a, b) => age(b.lastActivityAt) - age(a.lastActivityAt))\n  .map((l) => ({ name: l.name, owner: l.owner, days: Math.floor(age(l.lastActivityAt) / DAY) }));\nconst owners = [...new Set(records.map((r) => r.owner))];\nconst team = owners.map((name) => ({ name, leads: newLeads.filter((l) => l.owner === name).length,\n  won: won.filter((d) => d.owner === name).length, amount: total(won.filter((d) => d.owner === name)),\n  forgotten: forgotten.filter((l) => l.owner === name).length })).sort((a, b) => b.won - a.won);\nconst reached = (statuses) => leads.filter((l) => statuses.includes(l.status)).length;\nconst funnel = [['New', leads.length], ['Contacted', reached(['contacted', 'qualified', 'converted', 'unqualified'])],\n  ['Qualified', reached(['qualified', 'converted'])], ['Won', reached(['converted'])]];\nconst day = (time) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(time));\nreturn [{ json: {\n  period: day(now - 7 * DAY) + ' – ' + day(now - DAY),\n  newLeads: newLeads.length, previousLeads: leads.filter((l) => before(l.createdAt)).length,\n  bySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]),\n  answerMinutes: median, unanswered: newLeads.length - answers.length,\n  won: won.length, wonAmount: total(won), lost: lost.length, lostAmount: total(lost),\n  team, funnel, forgotten,\n} }];\n"
+      },
+      "id": "weekly-5",
+      "name": "Count the numbers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node and their model:\n// give it these lines and ask it to reword them. Keep these texts as the fallback, and check that\n// it does not add numbers. Set AI_ENABLED to false to skip it.\nconst AI_ENABLED = true;\nreturn $input.all().map(({ json: m }) => {\n  const best = m.team.find((row) => row.won > 0);\n  const lines = [\n    m.newLeads + ' new leads (' + m.previousLeads + ' the week before)' + (m.bySource[0] ? '; most came from ' + m.bySource[0][0] + ' (' + m.bySource[0][1] + ').' : '.'),\n    (m.answerMinutes === null ? 'No new lead has been answered.' : 'First answer in ' + m.answerMinutes + ' min (median).') + ' Unanswered: ' + m.unanswered + '.',\n    'Won: ' + m.won + ' for ' + m.wonAmount + '; lost: ' + m.lost + ' for ' + m.lostAmount + '.',\n    best ? best.name + ' closed the most: ' + best.won + ' for ' + best.amount + '.' : 'Nobody closed a deal this week.',\n    m.forgotten.length === 0 ? 'No lead is being neglected.' : 'Forgotten leads: ' + m.forgotten.length + '.',\n  ];\n  const todo = [];\n  if (m.forgotten.length > 0) todo.push('Call the forgotten leads, oldest first, starting with ' + m.forgotten[0].name + '.');\n  if (m.unanswered > 0) todo.push('Answer the new leads that have no answer (' + m.unanswered + ').');\n  if (m.lost > 0) todo.push('Write down why each lost deal was lost (' + m.lost + ').');\n  todo.push('Ask happy customers for a review or a referral.', 'Keep answering new leads fast.', 'Check that every lead has a salesperson.');\n  return { json: { ...m, summary: lines, recommendations: todo.slice(0, 3), writtenBy: AI_ENABLED ? 'ai' : 'rules' } };\n});\n"
+      },
+      "id": "weekly-6",
+      "name": "Write the summary (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The email (HTML) and the short text for WhatsApp or Slack.\nconst COMPANY = 'Acme Roofing';\nconst esc = (value) => String(value).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c]);\nconst cell = 'style=\"padding:6px 8px;border-bottom:1px solid #e6e6e3;text-align:left\"';\nconst table = (head, rows) => '<table style=\"border-collapse:collapse;width:100%;font-size:13px\"><tr>' +\n  head.map((h) => '<th ' + cell + '>' + h + '</th>').join('') + '</tr>' +\n  rows.map((r) => '<tr>' + r.map((v) => '<td ' + cell + '>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</table>';\nreturn $input.all().map(({ json: m }) => {\n  const title = COMPANY + ' · Weekly sales report · ' + m.period;\n  const max = Math.max(1, ...m.bySource.map(([, n]) => n));\n  const bars = m.bySource.map(([source, n]) => '<tr><td style=\"padding:3px 8px 3px 0;width:30%\">' + esc(source) +\n    '</td><td><div style=\"width:' + Math.round((n / max) * 100) + '%;height:10px;background:#257de0;border-radius:0 4px 4px 0\"></div></td><td style=\"width:32px;text-align:right\">' + n + '</td></tr>').join('');\n  const html = '<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>' +\n    '<body style=\"font-family:Helvetica,Arial,sans-serif;color:#191919;max-width:680px;margin:auto;padding:16px\">' +\n    '<h1 style=\"font-size:22px\">' + esc(title) + '</h1>' +\n    '<h2 style=\"font-size:16px\">Summary</h2>' + m.summary.map((line) => '<div style=\"margin-bottom:4px\">' + esc(line) + '</div>').join('') +\n    '<h2 style=\"font-size:16px\">3 things to do this week</h2><ol>' + m.recommendations.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ol>' +\n    '<h2 style=\"font-size:16px\">New leads by source</h2><table style=\"width:100%;font-size:13px\">' + bars + '</table>' +\n    '<h2 style=\"font-size:16px\">Conversion by stage (all leads)</h2>' + table(['Stage', 'Leads'], m.funnel) +\n    '<h2 style=\"font-size:16px\">Salespeople</h2>' + table(['Salesperson', 'New leads', 'Won', 'Amount', 'Forgotten'], m.team.map((r) => [r.name, r.leads, r.won, r.amount, r.forgotten])) +\n    '<h2 style=\"font-size:16px\">Forgotten leads</h2>' + table(['Lead', 'Salesperson', 'Days quiet'], m.forgotten.map((l) => [l.name, l.owner, l.days])) +\n    '</body></html>';\n  const text = ['*' + title + '*', '', ...m.summary, '', '*Do this week*', ...m.recommendations.map((r, i) => (i + 1) + '. ' + r)].join('\\n');\n  return { json: { subject: title, html, text } };\n});\n"
+      },
+      "id": "weekly-7",
+      "name": "Build the report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO send. Replace with a \"Send Email\" (SMTP) or Gmail node, with the HTML of the report.\nreturn $input.all().map(({ json }) => ({ json: { to: 'owner@acme-demo.test', subject: json.subject, html: json.html } }));\n"
+      },
+      "id": "weekly-8",
+      "name": "Email the owner (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO chat. Replace with a Slack node. For WhatsApp, Meta requires an approved template.\nreturn $input.all().map(({ json }) => ({ json: { channel: '#sales', text: json.text } }));\n"
+      },
+      "id": "weekly-9",
+      "name": "Post to Slack (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 8:00": {
+      "main": [
+        [
+          {
+            "node": "Get leads and deals (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Get leads and deals (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get leads and deals (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Count the numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count the numbers": {
+      "main": [
+        [
+          {
+            "node": "Write the summary (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the summary (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Build the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the report": {
+      "main": [
+        [
+          {
+            "node": "Email the owner (demo)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to Slack (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

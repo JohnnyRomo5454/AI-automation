@@ -1,0 +1,12 @@
+{
+  "company": "Acme Roofing",
+  "language": "en",
+  "timezone": "America/Chicago",
+  "periodDays": 7,
+  "funnelDays": 30,
+  "forgotten": { "idleDays": 3, "replyHours": 4, "max": 10 },
+  "responseTargetMinutes": 15,
+  "ai": { "enabled": true, "timeoutMs": 20000 },
+  "emailTo": ["owner@acme-demo.test"],
+  "chat": true
+}
