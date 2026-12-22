@@ -217,7 +217,7 @@ export class CrmCleanup {
       for (const [key, value] of Object.entries(other.customFields)) if (!(key in kept.customFields)) customFields[key] ??= value;
     }
     const number = (value: string | undefined): string | undefined => normalizePhone(value, this.#config.phone);
-    const phone = number(kept.phone ?? (fill.phone as string | undefined));
+    const phone = number(kept.phone ?? fill.phone);
     const carried = duplicates.flatMap((other) => other.tags.filter((item) => !numberConsentTags.includes(item) || (phone !== undefined && number(other.phone) === phone)));
     const tags = [...new Set([...kept.tags, ...carried])].filter((item) => item !== tag);
     await this.#crm.updateContact(kept.id, { ...fill, tags, customFields, ...(doNotContact && { doNotContact }) });
