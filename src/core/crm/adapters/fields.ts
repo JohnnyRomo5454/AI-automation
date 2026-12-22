@@ -52,6 +52,12 @@ export function readMarks(text: string): { body: string; marks: Record<string, s
   }
 }
 
+/** What the CRM holds, when the adapter reads it as something else. */
+export function asStored(raw: { email?: string; phone?: string }, read: { email?: string; phone?: string }): { email?: string; phone?: string } | undefined {
+  const differs = Object.entries(raw).filter(([field, value]) => value !== undefined && value !== read[field as "email" | "phone"]);
+  return differs.length > 0 ? Object.fromEntries(differs) : undefined;
+}
+
 /** The properties that differ, to write only those. */
 export function changed(after: Record<string, string>, before: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(after).filter(([key, value]) => value !== (before[key] ?? "")));

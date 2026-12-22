@@ -129,7 +129,7 @@ export class CrmHttp {
 /** Emails can be part of a path: they stay out of logs and errors. */
 const hidden = (path: string): string => path.replace(/[^/]*(?:@|%40)[^/]*/g, "[email]");
 
-/** The message of the CRM, short and without addresses. */
+/** The message of the CRM, short and without emails or international phone numbers. */
 function reason(body: string): string {
   let message = body;
   try {
@@ -138,5 +138,5 @@ function reason(body: string): string {
   } catch {
     // Not JSON: keep the text.
   }
-  return message.replace(/[^\s"'<>]+@[^\s"'<>]+/g, "[email]").slice(0, 300) || "no details";
+  return message.replace(/[^\s"'<>]+@[^\s"'<>]+/g, "[email]").replace(/\+\d{8,15}/g, "[phone]").slice(0, 300) || "no details";
 }

@@ -32,7 +32,7 @@ import {
   type TaskPriority,
   type User,
 } from "../types.ts";
-import { readCustomFields, readLeadList, readMarks, toJson, withMarks } from "./fields.ts";
+import { asStored, readCustomFields, readLeadList, readMarks, toJson, withMarks } from "./fields.ts";
 import { HostedCrm, type HostedCrmOptions, type New } from "./hosted.ts";
 import { CrmHttp, type HttpOptions } from "./http.ts";
 
@@ -241,14 +241,17 @@ export class GoHighLevelCrm extends HostedCrm {
   #contact(item: GhlContact, fields: Map<FieldKey, string>): Contact {
     const value = (key: FieldKey) => customValue(item.customFields, fields.get(key)!);
     const at = iso(item.dateAdded) ?? this.now().toISOString();
+    const email = item.email ? (normalizeEmail(item.email) ?? item.email.toLowerCase()) : undefined;
+    const phone = item.phone ? (normalizePhone(item.phone, this.phoneOptions) ?? item.phone) : undefined;
     return compact<Contact>({
       id: item.id,
       createdAt: at,
       updatedAt: iso(item.dateUpdated) ?? at,
       firstName: item.firstName ?? "",
       lastName: item.lastName || undefined,
-      email: item.email ? (normalizeEmail(item.email) ?? item.email.toLowerCase()) : undefined,
-      phone: item.phone ? (normalizePhone(item.phone, this.phoneOptions) ?? item.phone) : undefined,
+      email,
+      phone,
+      asStored: asStored({ ...(item.email && { email: item.email }), ...(item.phone && { phone: item.phone }) }, { email, phone }),
       company: item.companyName || undefined,
       language: value("contact.aa_language") || undefined,
       source: item.source || undefined,
@@ -264,8 +267,8 @@ export class GoHighLevelCrm extends HostedCrm {
     return {
       firstName: contact.firstName,
       lastName: contact.lastName ?? "",
-      email: contact.email ?? "",
-      phone: contact.phone ?? "",
+      email: contact.asStored?.email ?? contact.email ?? "",
+      phone: contact.asStored?.phone ?? contact.phone ?? "",
       companyName: contact.company ?? "",
       source: contact.source ?? "",
       assignedTo: contact.ownerId ?? null,

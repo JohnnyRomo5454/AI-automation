@@ -96,10 +96,10 @@ describe("HubSpot: calls and limits", () => {
     t.server.failures.push({ status: 500, body: { message: "boom for laura@example.test" } });
     await t.crm.listContacts({ email: "laura@example.test" });
     expect(t.server.requests[0]?.headers.Authorization).toBe("Bearer secret-token");
-    t.server.failures.push({ status: 401, body: { message: "Bad token for laura@example.test" } });
+    t.server.failures.push({ status: 401, body: { message: "Bad token for laura@example.test +15125550142" } });
     const error = await t.crm.listContacts({ email: "laura@example.test" }).then(() => "", (e: Error) => e.message);
     expect(error).toContain("answered 401");
-    expect(`${error}${t.lines.join()}`).not.toMatch(/secret-token|laura@example|laura%40/);
+    expect(`${error}${t.lines.join()}`).not.toMatch(/secret-token|laura@example|laura%40|5125550142/);
   });
 
   it("waits what a 429 asks, and gives up at once on the daily limit", async () => {

@@ -28,7 +28,7 @@ import {
   type TaskPriority,
   type User,
 } from "../types.ts";
-import { changed, readCustomFields, readLeadList, readMarks, readTags, toJson, withMarks } from "./fields.ts";
+import { asStored, changed, readCustomFields, readLeadList, readMarks, readTags, toJson, withMarks } from "./fields.ts";
 import { HostedCrm, type HostedCrmOptions, type New } from "./hosted.ts";
 import { CrmHttp, RateLimiter, type HttpOptions, type Request } from "./http.ts";
 
@@ -159,14 +159,17 @@ export class HubSpotCrm extends HostedCrm {
   }
 
   #contact({ id, properties: p, createdAt, updatedAt }: HsObject): Contact {
+    const email = p.email ? (normalizeEmail(p.email) ?? p.email.toLowerCase()) : undefined;
+    const phone = p.phone ? (normalizePhone(p.phone, this.phoneOptions) ?? p.phone) : undefined;
     return compact<Contact>({
       id,
       createdAt: iso(createdAt)!,
       updatedAt: iso(updatedAt)!,
       firstName: p.firstname ?? "",
       lastName: p.lastname || undefined,
-      email: p.email ? (normalizeEmail(p.email) ?? p.email.toLowerCase()) : undefined,
-      phone: p.phone ? (normalizePhone(p.phone, this.phoneOptions) ?? p.phone) : undefined,
+      email,
+      phone,
+      asStored: asStored({ ...(p.email && { email: p.email }), ...(p.phone && { phone: p.phone }) }, { email, phone }),
       company: p.company || undefined,
       language: p.aa_language || undefined,
       source: p.aa_source || undefined,
@@ -542,8 +545,8 @@ function contactProperties(contact: New<Contact>): Properties {
   return {
     firstname: contact.firstName,
     lastname: contact.lastName ?? "",
-    email: contact.email ?? "",
-    phone: contact.phone ?? "",
+    email: contact.asStored?.email ?? contact.email ?? "",
+    phone: contact.asStored?.phone ?? contact.phone ?? "",
     company: contact.company ?? "",
     hubspot_owner_id: contact.ownerId ?? "",
     aa_source: contact.source ?? "",

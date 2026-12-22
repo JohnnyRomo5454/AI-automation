@@ -128,7 +128,17 @@ export abstract class HostedCrm implements CrmAdapter {
       ...(typeof changes.email === "string" && { email: this.#emailKey(changes.email) || null }),
       ...(typeof changes.phone === "string" && { phone: this.#phoneKey(changes.phone) || null }),
     };
-    return this.#update("contact", id, "contact.updated", () => this.fetchContact(id), (previous) => mergeRecord(previous, given), (next, previous) => this.saveContact(next, previous));
+    const change = (previous: Contact): Contact => {
+      const next = mergeRecord(previous, given);
+      // A given email or phone replaces what is stored, even when it means the same.
+      if (next.asStored) {
+        const kept = Object.entries(next.asStored).filter(([field]) => given[field as "email" | "phone"] === undefined);
+        if (kept.length > 0) next.asStored = Object.fromEntries(kept);
+        else delete next.asStored;
+      }
+      return next;
+    };
+    return this.#update("contact", id, "contact.updated", () => this.fetchContact(id), change, (next, previous) => this.saveContact(next, previous));
   }
 
   async listContacts(filter: ContactFilter = {}): Promise<Contact[]> {

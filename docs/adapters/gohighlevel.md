@@ -61,6 +61,8 @@ Leave the `[aa:{...}]` lines in place.
 - **Duplicates:** if the location does not allow a second opportunity per contact, creating one fails with GoHighLevel's message.
 - **Rate limit:** 100 requests per 10 seconds, held on this side. A 429 is retried with backoff.
 - **Retries:** reads and updates are repeated after network errors and 5xx. A create is repeated only after a 429, so nothing is duplicated.
+- **The inbox contact is a real contact:** it shows up in contact lists, counts and cleanup reports. Give it a clear name, such as "Automation Inbox".
+- **Phones typed by hand** are read in international format. CRM cleanup sees what is really stored and can fix it.
 - **Run one process**, or two writes to the same contact field can overwrite each other.
 - **Large accounts:** listing without a filter reads every contact; appointments without a date range cover one year back and one ahead.
 

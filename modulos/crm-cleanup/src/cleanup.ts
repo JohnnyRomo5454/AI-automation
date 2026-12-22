@@ -82,6 +82,10 @@ export interface CrmCleanupOptions {
 const FILL = ["lastName", "email", "phone", "company", "language", "source", "ownerId"] as const;
 
 export const contactName = ({ firstName, lastName }: Pick<Contact, "firstName" | "lastName">): string => [firstName, lastName].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+/** The value as the CRM holds it: a real adapter may read a phone already formatted. */
+const stored = (contact: Contact, field: CleanField): string | undefined =>
+  field === "email" || field === "phone" ? (contact.asStored?.[field] ?? contact[field]) : contact[field];
+
 const isMerged = (contact: Contact): boolean => typeof contact.customFields[MERGED_INTO_FIELD] === "string";
 
 export class CrmCleanup {
@@ -113,7 +117,7 @@ export class CrmCleanup {
       this.#format(contact, add);
       this.#check(contact, name, issues);
       for (const { field, to, source, reason } of await suggestFor(context, contact)) {
-        const from = contact[field];
+        const from = stored(contact, field);
         // A typo fix and a format fix of the same field: the suggestion says it all.
         const earlier = changes.findIndex((change) => change.id === `${contact.id}:${field}`);
         if (earlier >= 0) changes.splice(earlier, 1);
@@ -157,14 +161,14 @@ export class CrmCleanup {
 
   #format(contact: Contact, add: (change: Omit<Change, "id" | "contactId" | "name">) => void): void {
     const format = (field: CleanField, to: string | undefined, reason: string): void => {
-      const from = contact[field];
+      const from = stored(contact, field);
       if (from !== undefined && to !== undefined && to !== "" && to !== from) add({ field, from, to, kind: "format", source: "rule", reason });
     };
     const fixCase = this.#config.fixNameCase;
     format("firstName", properName(contact.firstName, { fixCase }), "Capitals and spaces");
     format("lastName", contact.lastName === undefined ? undefined : properName(contact.lastName, { fixCase, isLastName: true }), "Capitals and spaces");
-    format("email", normalizeEmail(contact.email), "Lowercase, no spaces");
-    format("phone", normalizePhone(contact.phone, this.#config.phone), "International format (E.164)");
+    format("email", normalizeEmail(stored(contact, "email")), "Lowercase, no spaces");
+    format("phone", normalizePhone(stored(contact, "phone"), this.#config.phone), "International format (E.164)");
   }
 
   #check(contact: Contact, name: string, issues: Issue[]): void {
@@ -175,7 +179,7 @@ export class CrmCleanup {
 
   async #applyChanges(contactId: string, changes: readonly Change[], report: ApplyReport): Promise<void> {
     const contact = await this.#crm.getContact(contactId);
-    const current = changes.filter((change) => contact[change.field] === change.from && !isMerged(contact));
+    const current = changes.filter((change) => stored(contact, change.field) === change.from && !isMerged(contact));
     report.stale.push(...changes.filter((change) => !current.includes(change)).map((change) => change.id));
     if (current.length === 0) return;
     await this.#crm.updateContact(contactId, Object.fromEntries(current.map((change) => [change.field, change.to])));

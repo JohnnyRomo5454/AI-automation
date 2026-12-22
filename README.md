@@ -101,7 +101,7 @@ flowchart LR
 | [GoHighLevel](docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
 | Pipedrive, Zoho, Salesforce, Airtable, Google Sheets | 🔜 Planned |
 
-Both adapters pass the same contract tests as the mock CRM, and modules run on them unchanged. Neither has been run against a real account yet: each guide lists what to check first.
+Both adapters pass the same contract tests as the mock CRM. The test suite also runs lead capture, call summaries and CRM cleanup on them, with no module changes for each CRM. Neither has been run against a real account yet: each guide lists what to check first.
 
 ## Development
 

@@ -1,5 +1,6 @@
 /** Real modules, unchanged, on the real adapters: what they write is what they read back. */
 import { describe, expect, it } from "vitest";
+import { CrmCleanup } from "../../../modulos/crm-cleanup/src/index.ts";
 import { ConversationSummaries } from "../../../modulos/conversation-summaries/src/index.ts";
 import { LeadCapture } from "../../../modulos/lead-capture/src/index.ts";
 import { createLogger, GoHighLevelCrm, HubSpotCrm, MockAi, MockCrm, type CrmAdapter } from "../../../src/core/index.ts";
@@ -34,5 +35,42 @@ describe.each<[string, () => CrmAdapter]>([
     const call = { id: "call_1", type: "call" as const, target, text: "Laura: The price is too expensive.\nAna: I will send you a new quote by Friday." };
     expect(await summaries.process(call)).toMatchObject({ status: "saved", committedDate: "2026-01-16" });
     expect((await summaries.process(call)).status).toBe("repeated");
+  });
+});
+
+describe.each<[string, () => { crm: CrmAdapter; typed: () => Promise<string>; held: (id: string) => unknown }]>([
+  [
+    "hubspot",
+    () => {
+      const server = new FakeHubSpot(now);
+      const crm = new HubSpotCrm({ accessToken: "test-token", fetch: server.fetch, clock: fakeClock(), now, logger });
+      const typed = async () => server.add("contacts", { firstname: "Emma", phone: "(512) 555-0177" }, "77").id;
+      return { crm, typed, held: (id) => server.records.contacts?.get(id)?.properties.phone };
+    },
+  ],
+  [
+    "gohighlevel",
+    () => {
+      const server = new FakeGoHighLevel(now);
+      const crm = new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", fetch: server.fetch, clock: fakeClock(), now, logger });
+      const typed = async () => server.addContact({ firstName: "Emma", phone: "(512) 555-0177" }).id;
+      return { crm, typed, held: (id) => server.contacts.get(id)?.phone };
+    },
+  ],
+])("cleanup on %s", (_name, make) => {
+  it("sees a phone typed by hand and fixes it in the CRM, once", async () => {
+    const { crm, typed, held } = make();
+    const id = await typed();
+    expect(await crm.getContact(id)).toMatchObject({ phone: "+15125550177", asStored: { phone: "(512) 555-0177" } });
+    await crm.updateContact(id, { company: "Jones" });
+    expect(held(id)).toBe("(512) 555-0177");
+
+    const cleanup = new CrmCleanup({ crm, ai: new MockAi(), logger });
+    const plan = await cleanup.plan();
+    expect(plan.changes).toMatchObject([{ field: "phone", from: "(512) 555-0177", to: "+15125550177" }]);
+    expect((await cleanup.apply(plan, { confirm: true })).applied).toHaveLength(1);
+    expect(held(id)).toBe("+15125550177");
+    expect(await crm.getContact(id)).not.toHaveProperty("asStored");
+    expect((await cleanup.plan()).changes).toEqual([]);
   });
 });

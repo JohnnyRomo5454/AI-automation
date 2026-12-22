@@ -24,6 +24,11 @@ export interface Contact extends BaseRecord {
   doNotContact: boolean;
   tags: string[];
   customFields: Record<string, CustomFieldValue>;
+  /**
+   * Set by real adapters when the CRM holds the email or phone written another way than above, for
+   * example "(512) 555-0101". Cleanup reads it; writing the field replaces what is stored.
+   */
+  asStored?: { email?: string; phone?: string };
 }
 
 export type LeadStatus = "new" | "contacted" | "qualified" | "unqualified" | "converted";
@@ -128,8 +133,8 @@ type Update<T, Fixed extends keyof T = never> = {
   [K in Exclude<keyof T, Generated | Fixed>]?: T[K] | (K extends OptionalKeys<T> ? null : never);
 };
 
-export type CreateContact = Create<Contact, "doNotContact" | "tags" | "customFields">;
-export type UpdateContact = Update<Contact>;
+export type CreateContact = Omit<Create<Contact, "doNotContact" | "tags" | "customFields">, "asStored">;
+export type UpdateContact = Update<Contact, "asStored">;
 export type CreateLead = Create<Lead, "status" | "customFields">;
 export type UpdateLead = Update<Lead, "contactId">;
 /** Without `stageId` the deal starts in the first open stage. */

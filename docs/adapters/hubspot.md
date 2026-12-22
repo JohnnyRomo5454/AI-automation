@@ -58,6 +58,8 @@ Notes and tasks of a lead are linked to its contact and end with a line such as 
 - **Events are only for writes made through the adapter.** A stage moved by a person in HubSpot does not trigger `deal.stage_changed`: connect a HubSpot webhook or workflow that calls the module `[VERIFICAR for the client's plan]`.
 - **Rate limits:** 100 requests per 10 seconds (Free/Starter) and 5 searches per second, held on this side. A 429 is retried with backoff; the daily limit is not.
 - **Retries:** reads and updates are repeated after network errors and 5xx. A create is repeated only after a 429, so nothing is duplicated.
+- **Phones typed by hand** are read in international format. CRM cleanup sees what is really stored and can fix it.
+- **HubSpot search lags a few seconds behind writes** `[VERIFICAR]`: a phone-only lead sent twice within that window can create two contacts. CRM cleanup finds them.
 - **Run one process.** Two processes writing the leads of the same contact at once can lose one.
 - **Size:** `aa_leads` and `aa_custom_fields` hold 65,000 characters each. Past that the write fails with a clear error.
 - **Large accounts:** listing without a filter reads every record.
@@ -66,6 +68,7 @@ Notes and tasks of a lead are linked to its contact and end with a line such as 
 ## To check with a real account `[VERIFICAR]`
 
 - The `/crm/v3/` and `/crm/v4/` paths. HubSpot's newest docs also show dated paths (`/crm/objects/2026-09/...`).
+- Creating a contact with an email that is another contact's secondary email (after a merge in HubSpot) may be rejected as a duplicate.
 - `associations=` on the list endpoint of tasks and meetings.
 - `hs_task_status` values (`NOT_STARTED`, `COMPLETED`).
 - The `hs_searchable_calculated_phone_number` property, used to find a phone typed in another format.
