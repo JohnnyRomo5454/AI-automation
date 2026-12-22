@@ -1,0 +1,60 @@
+# Reglas del repo AI-automation
+
+Dueño: Johnny Romo. Este repo es su portafolio y su base de trabajo para venderse en Upwork como especialista en **AI automation** para CRM y procesos de empresas. La idea es tener menos módulos, pero que funcionen de verdad, con tests, demo y documentación clara. Tienen que verse mejor que los de la competencia.
+
+## TODO ES DEMO (regla fija)
+- Todo funciona con datos inventados, un CRM falso (mock) y una IA falsa (mock).
+- Nunca pedir a Johnny cuentas, llaves de API, pagos ni pruebas manuales.
+- Las conexiones reales se prueban solo con respuestas grabadas (fixtures).
+- Las llaves reales se documentan en `.env.example` y en la sección Setup de cada módulo. Las pondrá Johnny cuando tenga un cliente.
+
+## Forma de trabajo
+- **Una cola a la vez.** La cola activa está en `TAREAS.md`. La siguiente empieza solo cuando la anterior está al 100%.
+- `ESTADO.md` hace de candado:
+  - Al empezar una cola, escribir `en_progreso` con la hora y hacer commit.
+  - Al terminar, escribir `libre`.
+- **Antes de una cola nueva**, revisar críticamente la anterior en `REVISIONES/cola-N.md`. La revisión:
+  - Corre `npm run check` y las demos.
+  - Lee el código con ojo de cliente exigente.
+  - Da un veredicto: APROBADA o CORREGIR.
+  - Si es CORREGIR, la siguiente cola es de correcciones.
+- **Al terminar una cola:**
+  1. Escribir `REPORTE.md`: qué se hizo, qué falló y qué queda.
+  2. Marcar el avance en `PLAN.md`.
+  3. Escribir la siguiente cola en `TAREAS.md`.
+- `npm run check` (typecheck, lint y tests) tiene que pasar antes de cerrar.
+- Commits pequeños y claros. Push a `main`.
+- Nunca romper un módulo aprobado. Si un cambio afecta a otros, avisarlo EN MAYÚSCULAS en `REPORTE.md`.
+
+## Stack
+- Node.js 20+ con TypeScript estricto (ESM), Vitest para tests y ESLint para lint.
+- `tsx` para las demos.
+- Flujos de n8n exportados en JSON dentro de cada módulo. Más adelante, escenarios de Make.
+
+## Arquitectura
+- `src/core/crm`: un modelo común y la interfaz `CrmAdapter`. Cubre contactos, leads, tratos, etapas, notas, tareas, citas, usuarios y eventos (webhooks).
+  - Adaptadores: mock (el primero, base de todos los tests y demos), HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce y Airtable/Sheets.
+- `src/core/ai`: la interfaz `AiAdapter` con classify, extract, summarize, draft y usage (para medir el costo).
+  - Adaptadores: mock (determinista, con reglas por palabras clave), Claude, OpenAI y Gemini.
+- `src/core/utils`: logger con secretos ocultos, `retry` con backoff y jitter, cola simple y alertas.
+- Los módulos usan **solo** las interfaces. Nunca llaman a un CRM o a una IA directamente.
+
+## IA en todo
+- Cada módulo trae al menos un paso de IA útil y opcional, que se apaga con config.
+- La IA nunca toma sola decisiones de dinero ni manda mensajes a clientes sin una regla clara. Los límites se documentan.
+
+## Módulos
+- Ruta: `modulos/<nombre>/`. Cada módulo tiene:
+  - `src/` y tests (`*.test.ts`)
+  - `n8n/` con el flujo exportado
+  - `config.example.json`
+  - `demo.ts`
+  - `README.md` y `README.es.md`
+- El `README.md` va en **inglés**, con las secciones Problem, Solution, AI features, How it adapts to your process, Supported CRMs, Demo y Setup. Al final lleva un guion de video de 1 minuto.
+- La demo corre con un solo comando (`npm run demo:<nombre>`), sin llaves, y se ve clara y bonita en la terminal.
+- Cuando un módulo se aprueba, se actualiza su estado en la tabla del README principal.
+
+## Datos y honestidad
+- Solo datos inventados, con dominios `.test`. Nunca datos reales.
+- Las llaves van solo en `.env`, nunca en el código.
+- No inventar detalles de APIs. Lo que no esté confirmado en la documentación oficial se marca `[VERIFICAR]`.

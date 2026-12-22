@@ -1,0 +1,45 @@
+# Plan
+
+## Fase 0: Base
+- [ ] Estructura, configs, CI y README principal con el catálogo
+- [ ] core/crm: modelo, interfaz y adaptador mock
+- [ ] core/ai: interfaz y adaptador mock
+- [ ] core/utils: logger, retry, cola y alertas
+- [ ] Demo del core (`npm run demo`)
+
+## Fase 1: Módulos estrella (cada uno con su paso de IA)
+- [ ] 1. Captura de leads (formulario web y Facebook Lead Ads): sin duplicados, round-robin y calificación con IA
+- [ ] 2. Respuesta en menos de 1 minuto por email o WhatsApp, redactada con IA
+- [ ] 3. Seguimiento automático con alerta de lead olvidado
+- [ ] 4. Citas con Cal.com o Calendly: recordatorios y no-show
+- [ ] 5. Reporte semanal al dueño, resumido por IA
+
+## Fase 2: Plata
+- [ ] 6. Verificación de pagos por transferencia (la IA lee comprobantes)
+- [ ] 7. Trato ganado → factura o contrato en PDF
+- [ ] 8. Cobranza de facturas vencidas
+- [ ] 9. Horas y pagos de personal
+
+## Fase 3: Agentes de IA y datos
+- [ ] 10. Agente de IA que califica leads y escribe notas en el CRM
+- [ ] 11. Bot de WhatsApp con IA que responde, califica y agenda
+- [ ] 12. Limpieza del CRM con IA (duplicados, teléfonos y campos)
+- [ ] 13. Reactivación de leads fríos con mensajes personalizados por IA
+- [ ] 14. Pedido de reseñas de Google y respuesta a reseñas con IA
+- [ ] 15. Resumen de llamadas y correos en el CRM
+
+## Fase 4: Adaptadores reales (solo con respuestas grabadas, sin cuentas)
+- [ ] HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce y Airtable/Sheets
+- [ ] Claude, OpenAI y Gemini
+
+## Fase 5: Formatos
+- [ ] Cada módulo como flujo de n8n (con nodos de IA), escenario de Make y guía de workflow de GoHighLevel
+
+## Fase 6: Vender
+- [ ] Página del portafolio en `docs/` (GitHub Pages)
+- [ ] Textos para el perfil de Upwork:
+  - [ ] Título y resumen
+  - [ ] Servicios con precio sugerido
+  - [ ] 5 piezas de portafolio
+- [ ] 3 propuestas modelo y guiones de video
+- [ ] FINAL.md
