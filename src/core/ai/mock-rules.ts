@@ -58,4 +58,44 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|y gracias por escribir}},\n\nEn {{company}} recibimos tu mensaje sobre {{service|tu proyecto}}. {{agent|Nuestro equipo}} te responderá en breve. Si quieres avanzar más rápido, responde con el mejor horario para llamarte.\n\n{{company}}",
     },
   },
+  lead_reply_after_hours: {
+    en: {
+      subject: "Got your message, {{firstName|there}}",
+      body: "Hi {{firstName|there}},\n\nThanks for contacting {{company}} about {{service|your project}}. We are closed right now, so {{agent|our team}} will get back to you {{#opensAt}}from {{opensAt}}{{/opensAt}}{{opensAt|as soon as we open}}.\n\n{{company}}",
+    },
+    es: {
+      subject: "{{company}}: recibimos tu mensaje",
+      body: "Hola {{firstName|y gracias por escribir}},\n\nRecibimos tu mensaje sobre {{service|tu proyecto}}. Ahora estamos fuera de horario; {{agent|nuestro equipo}} te responderá en cuanto abramos{{#opensAt}} ({{opensAt}}){{/opensAt}}.\n\n{{company}}",
+    },
+  },
+  follow_up: {
+    en: {
+      subject: "Following up on {{service|your request}}",
+      body: "Hi {{firstName|there}},\n\nJust checking in about {{service|your request}}.{{#recap}} You told us: \"{{recap}}\"{{/recap}} Would a quick call this week help?\n\n{{agent|The team}} at {{company}}",
+    },
+    es: {
+      subject: "Seguimos pendientes de {{service|tu consulta}}",
+      body: "Hola {{firstName|de nuevo}},\n\nTe escribimos para saber cómo vas con {{service|tu consulta}}.{{#recap}} Nos contaste: \"{{recap}}\"{{/recap}} ¿Te ayuda una llamada corta esta semana?\n\n{{agent|El equipo}} de {{company}}",
+    },
+  },
+  follow_up_middle: {
+    en: {
+      subject: "Any questions about {{service|your request}}?",
+      body: "Hi {{firstName|there}},\n\nDo you have any questions about {{service|your request}}?{{#recap}} I kept your note: \"{{recap}}\"{{/recap}} Reply with a good time and I will call you.\n\n{{agent|The team}} at {{company}}",
+    },
+    es: {
+      subject: "¿Dudas sobre {{service|tu consulta}}?",
+      body: "Hola {{firstName|de nuevo}},\n\n¿Te quedó alguna duda sobre {{service|tu consulta}}?{{#recap}} Tengo presente lo que nos dijiste: \"{{recap}}\"{{/recap}} Responde con un buen horario y te llamo.\n\n{{agent|El equipo}} de {{company}}",
+    },
+  },
+  follow_up_last: {
+    en: {
+      subject: "Should I close your request?",
+      body: "Hi {{firstName|there}},\n\nThis is my last message about {{service|your request}}, so I don't fill your inbox. If you still want help, just reply and we will pick it up right away.\n\n{{agent|The team}} at {{company}}",
+    },
+    es: {
+      subject: "¿Cerramos tu consulta?",
+      body: "Hola {{firstName|de nuevo}},\n\nEste es mi último mensaje sobre {{service|tu consulta}}, para no llenarte la bandeja. Si aún quieres ayuda, responde y lo retomamos enseguida.\n\n{{agent|El equipo}} de {{company}}",
+    },
+  },
 };

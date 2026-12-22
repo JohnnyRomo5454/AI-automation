@@ -3,6 +3,7 @@ import {
   MemoryQueue,
   normalizeEmail,
   normalizePhone,
+  withTimeout,
   type AiAdapter,
   type Classification,
   type Contact,
@@ -67,18 +68,6 @@ const ENTRIES_FIELD = "lead_capture_entries";
 const MIN_PHONE_DIGITS = 7;
 
 const isOpen = (lead: Lead): boolean => lead.status !== "converted" && lead.status !== "unqualified";
-
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`No answer in ${ms} ms`)), ms);
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /** Contact details after cleaning, plus what could not be used. */
 interface CleanLead extends IncomingLead {

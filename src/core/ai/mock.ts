@@ -1,3 +1,4 @@
+import { fillTemplate } from "../utils/template.ts";
 import { DEFAULT_RULES, DEFAULT_TEMPLATES, type DraftTemplate, type KeywordRule } from "./mock-rules.ts";
 import { findField } from "./parse.ts";
 import { fold, phrasePattern, splitSentences } from "./text.ts";
@@ -118,14 +119,9 @@ export class MockAi implements AiAdapter {
     const template = this.#templates.get(request.purpose)?.[request.language];
     if (!template) throw new AiRequestError(`No mock template for "${request.purpose}" in "${request.language}"`);
 
-    const fill = (text: string): string =>
-      text.replace(/\{\{(\w+)(?:\|([^}]*))?\}\}/g, (_, name: string, alternative: string | undefined) => {
-        const value = Object.hasOwn(request.context, name) ? request.context[name] : undefined;
-        if (value !== undefined && String(value).trim() !== "") return String(value).trim();
-        if (alternative !== undefined) return alternative;
-        // Never let a customer see "{{company}}".
-        throw new AiRequestError(`The "${request.purpose}" draft needs "${name}" in the context`);
-      });
+    const missing = (name: string): Error =>
+      new AiRequestError(`The "${request.purpose}" draft needs "${name}" in the context`);
+    const fill = (text: string): string => fillTemplate(text, request.context, missing);
 
     const { channel = "email" } = request;
     const draft: Draft = { body: fill(template.body) };

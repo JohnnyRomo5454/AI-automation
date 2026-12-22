@@ -1,0 +1,87 @@
+import type { Contact, Lead } from "../crm/types.ts";
+import { retry, type RetryOptions } from "../utils/retry.ts";
+import { withTimeout } from "../utils/timeout.ts";
+import { lastWhatsAppAt } from "./conversation.ts";
+import type { ChannelName, MessageChannel, OutgoingMessage, SendReceipt } from "./types.ts";
+
+/**
+ * WhatsApp allows free text only during the 24 hours after the customer's last WhatsApp message.
+ * Outside that window, only approved templates.
+ * https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages
+ */
+export const WHATSAPP_WINDOW_MS = 24 * 60 * 60_000;
+
+export function whatsAppWindowOpen(lead: Lead, now: Date): boolean {
+  const written = lead.source === "whatsapp" ? lead.createdAt : undefined;
+  const last = lastWhatsAppAt(lead) ?? written;
+  return last !== undefined && now.getTime() - Date.parse(last) < WHATSAPP_WINDOW_MS;
+}
+
+/**
+ * Meta requires the person's opt-in before a business messages them on WhatsApp.
+ * https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in
+ */
+export interface WhatsAppConsent {
+  /** Lead sources whose form says the person agrees to WhatsApp messages from the business. */
+  optInSources: readonly string[];
+  /** Contacts with this tag agreed too. */
+  optInTag: string;
+}
+
+export function hasWhatsAppOptIn(contact: Contact, lead: Lead, consent: WhatsAppConsent): boolean {
+  return (
+    contact.tags.includes(consent.optInTag) ||
+    // They wrote to us on WhatsApp themselves.
+    lastWhatsAppAt(lead) !== undefined ||
+    lead.source === "whatsapp" ||
+    (lead.source !== undefined && consent.optInSources.includes(lead.source))
+  );
+}
+
+/** Where this channel would reach the contact. Undefined when it cannot. */
+export function addressFor(channel: ChannelName, contact: Contact): string | undefined {
+  if (channel === "email") return contact.email?.includes("@") ? contact.email : undefined;
+  // Only numbers with a country code: guessing one could message a stranger.
+  return contact.phone !== undefined && /^\+\d{8,15}$/.test(contact.phone) ? contact.phone : undefined;
+}
+
+export interface Delivered {
+  channel: ChannelName;
+  message: OutgoingMessage;
+  receipt: SendReceipt;
+}
+
+export interface Delivery {
+  /** Missing when no channel could send. */
+  delivered?: Delivered;
+  errors: { channel: ChannelName; error: unknown }[];
+}
+
+export interface DeliverOptions {
+  /** In order of preference. The next one is used when the contact has no address or sending fails. */
+  channels: readonly MessageChannel[];
+  contact: Contact;
+  /** Writes the message for a channel, without the recipient. */
+  compose: (channel: ChannelName) => Promise<Omit<OutgoingMessage, "to">>;
+  timeoutMs?: number;
+  retry?: RetryOptions;
+}
+
+/** Sends one message through the first channel that works. */
+export async function deliver(options: DeliverOptions): Promise<Delivery> {
+  const { channels, contact, compose, timeoutMs = 15_000, retry: retryOptions } = options;
+  const errors: Delivery["errors"] = [];
+  for (const channel of channels) {
+    const to = addressFor(channel.name, contact);
+    if (to === undefined) continue;
+    try {
+      const message = { ...(await compose(channel.name)), to };
+      // A timeout is not retried: the message may have gone out.
+      const receipt = await retry(() => withTimeout(channel.send(message), timeoutMs), { attempts: 3, ...retryOptions });
+      return { delivered: { channel: channel.name, message, receipt }, errors };
+    } catch (error) {
+      errors.push({ channel: channel.name, error });
+    }
+  }
+  return { errors };
+}

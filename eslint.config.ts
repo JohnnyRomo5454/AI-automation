@@ -24,13 +24,13 @@ export default defineConfig(
         {
           patterns: [
             {
-              regex: "core/(crm|ai)/(?!index\\.ts$|types\\.ts$)",
-              message: "Modules must import from core/crm/index.ts or core/ai/index.ts, not from a specific adapter.",
+              regex: "core/(crm|ai|messaging)/(?!index\\.ts$|types\\.ts$)",
+              message: "Modules must import from the index.ts of core/crm, core/ai or core/messaging, not from a specific adapter.",
             },
             {
-              regex: "core/((crm|ai)/)?index\\.ts$",
-              importNames: ["MockCrm", "MockAi"],
-              message: "Modules receive a CrmAdapter / AiAdapter; they never build one.",
+              regex: "core/((crm|ai|messaging)/)?index\\.ts$",
+              importNames: ["MockCrm", "MockAi", "MockChannel"],
+              message: "Modules receive a CrmAdapter, AiAdapter and MessageChannel; they never build one.",
             },
           ],
         },
