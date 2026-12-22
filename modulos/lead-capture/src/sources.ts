@@ -91,11 +91,15 @@ function mapFields(answers: Record<string, unknown>, form: FormConfig): Omit<Inc
   return { ...fields, extra, ...(spam && { spam }) };
 }
 
-/** A flat object with the answers of the form, as sent by most form builders. */
+/**
+ * A flat object with the answers of the form, as sent by most form builders.
+ * Only `submission_id` identifies the entry. A plain `id` is often the id of the form itself: trusting it
+ * would drop the second request of the same person.
+ */
 export function normalizeWebForm(payload: unknown, form: FormConfig, source = "web_form"): IncomingLead {
   if (!isObject(payload)) throw new InvalidPayloadError("The web form must send an object with its fields");
-  const { id, submission_id: submissionId, ...answers } = payload;
-  const externalId = toText(submissionId ?? id);
+  const { submission_id: submissionId, ...answers } = payload;
+  const externalId = toText(submissionId);
   return { source, ...(externalId !== "" && { externalId }), ...mapFields(answers, form) };
 }
 

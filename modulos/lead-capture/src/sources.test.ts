@@ -36,7 +36,11 @@ describe("normalizeWebForm", () => {
 
   it("takes the submission id and the honeypot out of the answers", () => {
     const { form: trap } = parseConfig({ form: { honeypot: "url" } });
-    expect(normalizeWebForm({ id: 7, url: "" }, trap)).toEqual({ source: "web_form", externalId: "7", extra: {} });
+    expect(normalizeWebForm({ submission_id: 7, id: "contact-form", url: "" }, trap)).toEqual({
+      source: "web_form",
+      externalId: "7",
+      extra: { id: "contact-form" },
+    });
     expect(normalizeWebForm({ url: "x" }, trap)).toEqual({ source: "web_form", extra: {}, spam: true });
   });
 

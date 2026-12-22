@@ -221,7 +221,7 @@ describe("Facebook", () => {
 
   it("remembers every entry of the same person", async () => {
     const { capture } = setup();
-    const send = (id: string) => capture.captureWebForm({ ...laura, id });
+    const send = (id: string) => capture.captureWebForm({ ...laura, submission_id: id });
     const statuses: string[] = [];
     for (const id of ["1", "2", "1", "2"]) statuses.push((await send(id)).status);
     expect(statuses).toEqual(["created", "updated", "repeated", "repeated"]);
@@ -248,7 +248,7 @@ describe("Facebook", () => {
 it("a CRM error reaches the caller, and sending the entry again completes it", async () => {
   const { crm, capture } = setup();
   const createNote = vi.spyOn(crm, "createNote").mockRejectedValueOnce(new Error("CRM down"));
-  const entry = { ...laura, id: "77", message: "Urgent" };
+  const entry = { ...laura, submission_id: "77", message: "Urgent" };
   await expect(capture.captureWebForm(entry)).rejects.toThrow("CRM down");
   createNote.mockRestore();
   await expect(capture.captureWebForm(entry)).resolves.toMatchObject({ status: "updated" });

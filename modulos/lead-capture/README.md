@@ -26,7 +26,7 @@ flowchart LR
 - **No duplicates.** Matches by email, then by phone, whatever the format: `(512) 555-0101` and `+1 512.555.0101` are the same person.
 - **Nothing gets overwritten.** Empty fields are filled. If a value is different, the note shows both and a person decides.
 - **Fair turns.** Round-robin among active users, and the turn survives a restart. Returning customers keep their salesperson.
-- **Safe to repeat.** If the source sends the same entry twice, with an id, it is written once.
+- **Safe to repeat.** A Facebook lead sent twice is written once. Web forms get the same protection if they send a `submission_id`.
 - **No lost leads.** The lead is saved before the AI runs. If the AI is down, it stays in the CRM with a note asking for a review.
 
 ## AI features
@@ -72,7 +72,7 @@ npm run demo:lead-capture
 
 No accounts or keys. Six entries arrive: a hot lead, a Facebook lead in Spanish, a repeated webhook, a cold lead, a returning customer and a bot.
 
-**n8n version:** import [`n8n/lead-capture.json`](n8n/lead-capture.json). It runs without credentials, with a demo CRM and a demo AI in Code nodes, and notes on which nodes to replace. It covers the main path; the config file, the warnings and the AI timeout are only in the TypeScript module.
+**n8n version:** import [`n8n/lead-capture.json`](n8n/lead-capture.json). Tested on n8n 2.50. It runs without credentials, with a demo CRM and a demo AI in Code nodes, and notes on which nodes to replace. It covers the main path; the config file, the warnings and the AI timeout are only in the TypeScript module.
 
 ## Setup
 
