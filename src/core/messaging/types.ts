@@ -10,6 +10,12 @@ export interface MessageTemplate {
   variables: string[];
 }
 
+export interface Attachment {
+  filename: string;
+  contentType: string;
+  content: Uint8Array;
+}
+
 export interface OutgoingMessage {
   /** Email address or E.164 phone, depending on the channel. */
   to: string;
@@ -19,6 +25,8 @@ export interface OutgoingMessage {
   body: string;
   /** Only for email: the same message as a web page. `body` is the plain-text version. */
   html?: string;
+  /** Files that go with the message: an invoice, a contract. */
+  attachments?: Attachment[];
   /** When present, the channel must send the approved template instead of free text. */
   template?: MessageTemplate;
   /** Same key, same message: providers that support it use it to avoid sending twice. */

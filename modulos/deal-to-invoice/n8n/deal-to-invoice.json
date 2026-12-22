@@ -1,0 +1,333 @@
+{
+  "name": "Deal to invoice (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Deal to invoice\nA deal that is won gets a numbered PDF invoice and its email.\n\nIt runs without credentials: the CRM, AI and email nodes are demo Code nodes. Replace them with the client's nodes.\n\nPoint the CRM's \"deal stage changed\" webhook here: `{ \"dealId\", \"stage\": \"won\", \"title\", \"amount\", \"currency\", \"firstName\", \"lastName\", \"email\", \"scope\" }`.",
+        "width": 660,
+        "height": 250
+      },
+      "id": "invoice-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "deal-to-invoice",
+        "options": {}
+      },
+      "id": "invoice-2",
+      "name": "Deal stage webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -40
+      ],
+      "webhookId": "deal-to-invoice"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Map the fields of your CRM's webhook here.\nreturn $input.all().map(({ json }) => ({ json: json.body || json }));\n"
+      },
+      "id": "invoice-3",
+      "name": "Read the event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "invoice-4",
+      "name": "Run sample deals",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sample won deals for the \"Run sample deals\" button. All invented.\nreturn [\n  { json: { dealId: 'deal_1', stage: 'won', title: 'Roof replacement', amount: 8600, currency: 'USD', firstName: 'Laura', lastName: 'Smith',\n    email: 'laura@example.test', scope: 'Replace the shingle roof with new underlayment.' } },\n  { json: { dealId: 'deal_2', stage: 'won', title: 'Gutter repair', amount: 640, currency: 'USD', firstName: 'David', lastName: 'Lee',\n    email: 'david@example.test', scope: '' } },\n];\n"
+      },
+      "id": "invoice-5",
+      "name": "Sample deals (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "inv-won",
+              "leftValue": "={{ $json.stage }}",
+              "rightValue": "won",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "invoice-6",
+      "name": "Won?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Edit these values for your business. Ask your accountant which taxes apply.\nconst PREFIX = 'INV-';\nconst FIRST_NUMBER = 1001;\nconst TAXES = [{ name: 'Sales tax', rate: 8.25 }];\nconst TERMS_DAYS = 15;\n// DEMO CRM. For a client, read and write the invoice number on the deal in their CRM.\nconst store = $getWorkflowStaticData('global');\nconst invoices = store.invoices || {};\nlet last = store.last || FIRST_NUMBER - 1;\nconst results = [];\nfor (const { json } of $input.all()) {\n  // A CRM may send the same event twice: one invoice per deal.\n  if (invoices[json.dealId] || !(Number(json.amount) > 0)) continue;\n  const number = PREFIX + (++last);\n  invoices[json.dealId] = number;\n  const subtotal = Math.round(Number(json.amount) * 100);\n  const taxes = TAXES.map((tax) => ({ ...tax, cents: Math.round(subtotal * tax.rate / 100) }));\n  const total = subtotal + taxes.reduce((sum, tax) => sum + tax.cents, 0);\n  const money = (cents) => (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ' + json.currency;\n  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);\n  results.push({ json: { ...json, number, date: day(0), dueDate: day(TERMS_DAYS), total: money(total),\n    lines: ['Subtotal: ' + money(subtotal), ...taxes.map((tax) => tax.name + ' (' + tax.rate + '%): ' + money(tax.cents)), 'Total: ' + money(total)] } });\n}\nstore.invoices = { ...invoices };\nstore.last = last;\nreturn results;\n"
+      },
+      "id": "invoice-7",
+      "name": "Number and totals (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node that returns\n// subject and body. Keep the check: the number and the total must be in the email.\nreturn $input.all().map(({ json }) => {\n  const name = /^\\p{L}[\\p{L}' -]{0,30}$/u.test(json.firstName || '') ? json.firstName : 'there';\n  return { json: { ...json, subject: 'Invoice ' + json.number,\n    body: 'Hi ' + name + ',\\n\\nThank you for your business. Attached is invoice ' + json.number + ' for ' + json.total + ', due on ' + json.dueDate + '.' } };\n});\n"
+      },
+      "id": "invoice-8",
+      "name": "Write the email (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A plain one-page PDF written by hand, so the flow needs no extra service. Set your company here.\nconst COMPANY = 'Acme Roofing LLC';\nconst PAY_TO = 'Bank transfer to Acme Roofing LLC, account ending 0000 (demo).';\n// PDF text: Latin characters only, with ( ) and \\ escaped.\nconst clean = (value) => String(value).replace(/[^\\x20-\\x7e\\xa0-\\xff]/g, ' ').replace(/[\\\\()]/g, '\\\\$&');\nconst wrap = (text) => String(text).match(/.{1,85}(\\s|$)|\\S{1,85}/g) || [];\nreturn $input.all().map(({ json }) => {\n  const rows = [[20, COMPANY], [16, 'Invoice ' + json.number], [11, 'Date: ' + json.date], [11, 'Due date: ' + json.dueDate], [11, ' '],\n    [11, 'Bill to: ' + json.firstName + ' ' + json.lastName], [11, ' '], [12, json.title], [11, ' '],\n    ...json.lines.map((line) => [11, line]), [11, ' '], ...wrap(json.scope || '').map((line) => [11, line]), [11, ' '],\n    [11, PAY_TO], [11, 'Please write ' + json.number + ' in the payment reference.']];\n  let y = 740;\n  const content = rows.map(([size, text]) => { y -= size + 7; return 'BT /F1 ' + size + ' Tf 56 ' + y + ' Td (' + clean(text) + ') Tj ET'; }).join('\\n');\n  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',\n    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',\n    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',\n    '<< /Length ' + content.length + ' >>\\nstream\\n' + content + '\\nendstream'];\n  let file = '%PDF-1.4\\n';\n  const offsets = objects.map((object, index) => { const at = file.length; file += (index + 1) + ' 0 obj\\n' + object + '\\nendobj\\n'; return at; });\n  const table = file.length;\n  file += 'xref\\n0 ' + (objects.length + 1) + '\\n0000000000 65535 f \\n' + offsets.map((at) => String(at).padStart(10, '0') + ' 00000 n \\n').join('') +\n    'trailer\\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\\nstartxref\\n' + table + '\\n%%EOF\\n';\n  return { json, binary: { data: { data: Buffer.from(file, 'latin1').toString('base64'), mimeType: 'application/pdf', fileName: json.number + '.pdf', fileExtension: 'pdf' } } };\n});\n"
+      },
+      "id": "invoice-9",
+      "name": "Make the PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "inv-clear",
+              "leftValue": "={{ !!$json.email && !!$json.scope }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "invoice-10",
+      "name": "Clear to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO email. Replace with a Gmail, Outlook or SMTP node and attach the binary field \"data\".\nreturn $input.all().map((item) => ({ json: { ...item.json, sent: true, note: item.json.number + ' sent to ' + item.json.email }, binary: item.binary }));\n"
+      },
+      "id": "invoice-11",
+      "name": "Send the email (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create task\" and \"add note\" nodes of the client's CRM.\nreturn $input.all().map((item) => ({ json: { ...item.json, sent: false, task: 'Review and send ' + item.json.number,\n  note: item.json.number + ' created, not sent: write the scope or add the email first' }, binary: item.binary }));\n"
+      },
+      "id": "invoice-12",
+      "name": "Task to review (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Deal stage webhook": {
+      "main": [
+        [
+          {
+            "node": "Read the event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the event": {
+      "main": [
+        [
+          {
+            "node": "Won?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sample deals": {
+      "main": [
+        [
+          {
+            "node": "Sample deals (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample deals (demo)": {
+      "main": [
+        [
+          {
+            "node": "Won?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Won?": {
+      "main": [
+        [
+          {
+            "node": "Number and totals (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Number and totals (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "Write the email (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the email (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Make the PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make the PDF": {
+      "main": [
+        [
+          {
+            "node": "Clear to send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear to send?": {
+      "main": [
+        [
+          {
+            "node": "Send the email (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Task to review (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

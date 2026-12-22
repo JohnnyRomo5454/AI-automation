@@ -19,11 +19,13 @@
     "demo:follow-up": "tsx modulos/follow-up/demo.ts",
     "demo:appointments": "tsx modulos/appointments/demo.ts",
     "demo:weekly-report": "tsx modulos/weekly-report/demo.ts",
-    "demo:payment-verification": "tsx modulos/payment-verification/demo.ts"
+    "demo:payment-verification": "tsx modulos/payment-verification/demo.ts",
+    "demo:deal-to-invoice": "tsx modulos/deal-to-invoice/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^20.19.43",
+    "@types/pdfkit": "^0.17.7",
     "eslint": "^10.17.0",
     "jiti": "^2.6.1",
     "tsx": "^4.23.16",
@@ -32,6 +34,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "pdfkit": "^0.17.2",
     "zod": "^4.6.7"
   }
 }

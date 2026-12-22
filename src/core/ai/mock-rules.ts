@@ -68,6 +68,26 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|y gracias por escribir}},\n\nRecibimos tu mensaje sobre {{service|tu proyecto}}. Ahora estamos fuera de horario; {{agent|nuestro equipo}} te responderá en cuanto abramos{{#opensAt}} ({{opensAt}}){{/opensAt}}.\n\n{{company}}",
     },
   },
+  invoice_email: {
+    en: {
+      subject: "Invoice {{number}} from {{company}}",
+      body: "Hi {{firstName|there}},\n\nThank you for your business. Attached is invoice {{number}} for {{total}}{{#dueDate}}, due on {{dueDate}}{{/dueDate}}.\n\n{{company}}",
+    },
+    es: {
+      subject: "Factura {{number}} de {{company}}",
+      body: "Hola {{firstName|de nuevo}},\n\nGracias por tu confianza. Te enviamos la factura {{number}} por {{total}}{{#dueDate}}, con vencimiento el {{dueDate}}{{/dueDate}}.\n\n{{company}}",
+    },
+  },
+  contract_email: {
+    en: {
+      subject: "Contract {{number}} from {{company}}",
+      body: "Hi {{firstName|there}},\n\nGreat to have you on board. Attached is contract {{number}} for {{total}}. Please read it, sign it and send it back to us.\n\n{{company}}",
+    },
+    es: {
+      subject: "Contrato {{number}} de {{company}}",
+      body: "Hola {{firstName|de nuevo}},\n\nQué gusto trabajar contigo. Te enviamos el contrato {{number}} por {{total}}. Revísalo, fírmalo y devuélvenoslo.\n\n{{company}}",
+    },
+  },
   weekly_summary: {
     en: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },
     es: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },
