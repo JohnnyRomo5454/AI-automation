@@ -1,34 +1,37 @@
-# Reporte: Cola 07 (agente de IA en el CRM)
+# Reporte: Cola 08 (bot de WhatsApp con IA)
 
-Estado: **terminada**. Revisión de la Cola 06: **CORREGIR**, ya corregida (`REVISIONES/cola-06.md`).
+Estado: **terminada**. Revisión de la Cola 07: **CORREGIR**, ya corregida (`REVISIONES/cola-07.md`).
 
 ## Qué se hizo
-- **Corrección de la Cola 06:** un contacto borrado detenía toda la cobranza; una factura con nueva fecha no recibía recordatorios; "lunes 8h y martes 9h" perdía horas; "sí, gracias" no confirmaba; horas de empleados borrados de la config.
-- **Core `src/core/agent/`:** el bucle del agente con herramientas (`runAgent`, `defineTool`), lista blanca, límites y log auditable encadenado (memoria o archivo).
-- **Módulo `modulos/ai-lead-agent/`:** cinco herramientas (buscar contacto, leer notas, score, tarea y nota), `qualifyLead` para leads y `ask` para preguntas del equipo, modo revisión y entrega a una persona cuando no puede terminar.
-- **Demo** `demo:ai-lead-agent`, también en el CI. Flujo de n8n y READMEs en inglés y español.
+- **Corrección de la Cola 07:** el agente no contaba las respuestas del cliente, recibía emails y teléfonos escritos dentro de los mensajes, podía pasarse del límite de tokens, dejaba una tarea de revisión abierta de más y su auditoría era lenta.
+- **Módulo `modulos/whatsapp-ai-bot/`:** conversación por estados (saludo, necesidad, preguntas, horarios, confirmación), cambios y cancelaciones, FAQ configurable, paso a una persona y aviso de clientes que dejan de responder. En español e inglés.
+- **Usa los módulos `lead-capture` y `appointments`** por sus funciones públicas, sin copiar código.
+- **La IA solo elige de una lista cerrada:** nunca escribe al cliente. Con la IA apagada o caída sigue funcionando con frases fijas.
+- **Webhook de WhatsApp Cloud API:** lectura del mensaje y verificación de la firma, según la documentación de Meta.
+- **Demo** `demo:whatsapp-ai-bot`, también en el CI. Flujo de n8n y READMEs en inglés y español.
 
 ## Pruebas
-- `npm run check` en verde en Node 22 y 20: 678 tests. Corren las 11 demos.
+- `npm run check` en verde en Node 22 y 20: 787 tests. Corren las 12 demos.
 - El flujo se importó y ejecutó en un n8n 2.50 real, a mano y por webhook.
 
 ## Qué falló
 - Nada quedó bloqueado.
 
 ## Qué queda
-- La IA es falsa: la demo prueba la mecánica y los límites, no qué tan bien califica un modelo real. Eso se ve en la Cola 13.
-- Los precios por token de la config son de ejemplo: hay que poner los del modelo del cliente.
-- El límite de costo es por ejecución. No hay tope diario: se pone en la cuenta del proveedor de IA.
-- El log guarda datos de clientes: hay que protegerlo y decidir cuánto tiempo se conserva.
-- Buscar por nombre lee todos los contactos: con un CRM grande conviene usar email o teléfono.
+- La IA es falsa: la demo prueba la mecánica y los límites, no qué tan bien entiende un modelo real. Eso se ve en la Cola 13.
+- `[VERIFICAR]` con una cuenta real: el formato de las respuestas con botones y de los textos de las fotos, y si los celulares de México llegan como `521…`.
+- Los horarios libres solo ven las citas del CRM, no las de Google Calendar.
+- Contesta cada mensaje por separado: tres mensajes cortos seguidos reciben tres respuestas.
+- Falta un canal real de WhatsApp (`MessageChannel`), igual que en los otros módulos.
 - El flujo de n8n es una versión reducida (lo dice el README). Su webhook debe protegerse antes de usarse.
 - Un proceso a la vez.
 
 ## AVISOS PARA OTROS MÓDULOS
-- **CAMBIO EN EL CORE DE IA: `AiAdapter` TIENE UN MÉTODO NUEVO, `step()`** (un turno del agente con herramientas). LOS ADAPTADORES REALES (COLA 13) DEBEN IMPLEMENTARLO, RESPETAR `maxOutputTokens` Y DEVOLVER LOS TOKENS DE CADA PASO.
-- **PARA EL BOT DE WHATSAPP (COLA 08): REUSAR `runAgent`, `defineTool` Y `AuditLog`** DE `src/core/agent`, NO ESCRIBIR OTRO BUCLE.
-- **LAS NOTAS QUE EMPIEZAN CON `🤖 AI agent · ` SON DEL AGENTE.** NO TIENEN AUTOR, ASÍ QUE NO CUENTAN COMO TRABAJO DEL EQUIPO.
-- **CON CAPTURA DE LEADS: LLAMAR A `qualifyLead` CUANDO `capture` YA TERMINÓ,** NO EN EL EVENTO `lead.created`, O LA CAPTURA PUEDE PISAR EL SCORE.
-- **CAMBIO EN COBRANZA:** SI CAMBIA EL VENCIMIENTO O EL NÚMERO DE LA FACTURA, LOS RECORDATORIOS EMPIEZAN DE NUEVO.
-- **CAMBIO EN HORAS:** `PayrollSummary` TIENE `unlisted`: HORAS CONFIRMADAS DE PERSONAS QUE YA NO ESTÁN EN LA CONFIG.
-- **CAMPOS RESERVADOS:** `ai_agent_seen` (lead), `collection_schedule` (trato).
+- **CITAS: `BookingProvider` ACEPTA `whatsapp_bot`** Y HAY UNA FUNCIÓN NUEVA, `bookingOf(appointment)`, QUE DICE DE QUÉ RESERVA VIENE UNA CITA.
+- **RESPUESTA INMEDIATA: SI SE USA JUNTO CON EL BOT, PONER SUS ORÍGENES EN `rules.sources` SIN `whatsapp`,** O EL CLIENTE RECIBE DOS RESPUESTAS.
+- **CAPTURA DE LEADS: CON EL BOT CONVIENE `hotLead.createTask: false`,** PORQUE EL BOT YA RESPONDE.
+- **CAMBIO EN EL CORE DE IA: `classify` ACEPTA `examples`** (FRASES TÍPICAS DE CADA ETIQUETA). LOS ADAPTADORES REALES (COLA 13) DEBEN PASARLAS AL MODELO.
+- **CORE:** `yesOrNo` (ANTES EN HORAS) Y `withoutContactData` (ANTES EN EL AGENTE) AHORA ESTÁN EN `src/core/messaging`. "ME" YA NO HACE QUE UN TEXTO EN INGLÉS PAREZCA ESPAÑOL.
+- **NO SE USÓ `runAgent`:** EL BOT NO NECESITA UN AGENTE CON HERRAMIENTAS, SOLO CLASIFICAR. NO SE ESCRIBIÓ OTRO BUCLE.
+- **AGENTE DE IA:** `read_notes` MARCA LAS RESPUESTAS DEL CLIENTE COMO `customer`.
+- **CAMPO RESERVADO:** `whatsapp_bot` (lead).

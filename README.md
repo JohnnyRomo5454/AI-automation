@@ -32,6 +32,7 @@ npm run demo:deal-to-invoice
 npm run demo:collections
 npm run demo:staff-hours
 npm run demo:ai-lead-agent
+npm run demo:whatsapp-ai-bot
 ```
 
 ## Modules
@@ -48,7 +49,7 @@ npm run demo:ai-lead-agent
 | 8 | [Collections](modulos/collections/README.md) | Reminders for overdue invoices | ✅ Ready |
 | 9 | [Staff hours](modulos/staff-hours/README.md) | Time tracking and pay calculation from plain messages | ✅ Ready |
 | 10 | [AI lead agent](modulos/ai-lead-agent/README.md) | Agent that qualifies leads and writes notes in the CRM, within limits | ✅ Ready |
-| 11 | WhatsApp AI bot | Answers, qualifies and books appointments | 🔜 Planned |
+| 11 | [WhatsApp AI bot](modulos/whatsapp-ai-bot/README.md) | Answers from your FAQ, qualifies, books, and knows when to call a person | ✅ Ready |
 | 12 | CRM cleanup | Duplicates, phones and missing fields | 🔜 Planned |
 | 13 | Cold reactivation | Personal messages to bring old leads back | 🔜 Planned |
 | 14 | Google reviews | Review requests and AI-drafted answers | 🔜 Planned |

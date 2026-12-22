@@ -23,7 +23,8 @@
     "demo:deal-to-invoice": "tsx modulos/deal-to-invoice/demo.ts",
     "demo:collections": "tsx modulos/collections/demo.ts",
     "demo:staff-hours": "tsx modulos/staff-hours/demo.ts",
-    "demo:ai-lead-agent": "tsx modulos/ai-lead-agent/demo.ts"
+    "demo:ai-lead-agent": "tsx modulos/ai-lead-agent/demo.ts",
+    "demo:whatsapp-ai-bot": "tsx modulos/whatsapp-ai-bot/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

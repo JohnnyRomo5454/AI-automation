@@ -1,0 +1,79 @@
+{
+  "company": "Acme Roofing",
+  "defaultLanguage": "en",
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": ["2026-01-01", "2026-12-25"]
+  },
+  "faq": [
+    {
+      "id": "prices",
+      "examples": ["how much", "price", "prices", "cost", "do you charge", "cuánto cuesta", "cuánto cobran", "precio", "precios", "costo"],
+      "answer": {
+        "en": "The inspection visit is free. After it you get a written price for the work.",
+        "es": "La visita de inspección no tiene costo. Después recibes el precio del trabajo por escrito."
+      }
+    },
+    {
+      "id": "hours",
+      "examples": ["what time do you open", "opening hours", "are you open", "do you work on", "a qué hora abren", "horario de atención", "abren los", "trabajan los"],
+      "answer": { "en": "We are open Monday to Friday, 9 AM to 6 PM.", "es": "Abrimos de lunes a viernes, de 9 a 18 h." }
+    },
+    {
+      "id": "area",
+      "examples": ["what area", "which areas", "do you cover", "where are you", "qué zona", "qué zonas", "dónde están", "llegan a"],
+      "answer": { "en": "We work in the city and up to 30 miles around it.", "es": "Trabajamos en la ciudad y hasta 50 km a la redonda." }
+    },
+    {
+      "id": "warranty",
+      "examples": ["warranty", "guarantee", "garantía"],
+      "answer": { "en": "Repairs have a 2-year warranty and new roofs 10 years.", "es": "Las reparaciones tienen 2 años de garantía y los techos nuevos 10." }
+    }
+  ],
+  "questions": [
+    {
+      "id": "service",
+      "ask": { "en": "What do you need?", "es": "¿Qué necesitas?" },
+      "isService": true,
+      "options": [
+        {
+          "value": "Roof repair",
+          "label": { "en": "Roof repair", "es": "Reparar el techo" },
+          "examples": ["repair", "fix", "leak", "leaks", "leaking", "damage", "missing shingles", "reparar", "reparación", "arreglar", "gotera", "goteras", "se filtra", "filtración"]
+        },
+        {
+          "value": "New roof",
+          "label": { "en": "New roof", "es": "Techo nuevo" },
+          "examples": ["new roof", "replace", "replacement", "techo nuevo", "cambiar el techo", "reemplazar"]
+        },
+        { "value": "Gutters", "label": { "en": "Gutters", "es": "Canaletas" }, "examples": ["gutter", "canaleta", "canalón", "canalones"] },
+        { "value": "Something else", "label": { "en": "Something else", "es": "Otra cosa" }, "fits": false }
+      ]
+    },
+    { "id": "address", "ask": { "en": "What is the address of the property?", "es": "¿Cuál es la dirección de la propiedad?" } },
+    {
+      "id": "owner",
+      "ask": { "en": "Are you the owner?", "es": "¿Eres el dueño de la propiedad?" },
+      "options": [
+        { "value": "Owner", "label": { "en": "Yes", "es": "Sí" }, "examples": ["i am the owner", "i own it", "soy el dueño", "soy la dueña", "es mía"] },
+        { "value": "Not the owner", "label": { "en": "No", "es": "No" }, "examples": ["i rent", "tenant", "renter", "rento", "inquilino", "alquilo"] }
+      ]
+    }
+  ],
+  "appointment": {
+    "title": { "en": "Free roof inspection", "es": "Inspección gratuita del techo" },
+    "durationMinutes": 60,
+    "everyMinutes": 60,
+    "minNoticeHours": 3,
+    "daysAhead": 14,
+    "offer": 3
+  },
+  "handover": { "always": ["insurance claim", "aseguradora", "refund", "reembolso", "discount", "descuento"], "maxMisses": 2, "taskDueInMinutes": 30 },
+  "quietAfterHours": 3,
+  "maxRepliesPerDay": 40,
+  "ai": { "enabled": true, "minConfidence": 0.5, "timeoutMs": 10000 },
+  "texts": { "en": {}, "es": {} }
+}
