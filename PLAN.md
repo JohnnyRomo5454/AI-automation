@@ -17,8 +17,8 @@
 ## Fase 2: Plata
 - [x] 6. Verificación de pagos por transferencia (la IA lee comprobantes)
 - [x] 7. Trato ganado → factura o contrato en PDF
-- [ ] 8. Cobranza de facturas vencidas
-- [ ] 9. Horas y pagos de personal
+- [x] 8. Cobranza de facturas vencidas
+- [x] 9. Horas y pagos de personal
 
 ## Fase 3: Agentes de IA y datos
 - [ ] 10. Agente de IA que califica leads y escribe notas en el CRM
