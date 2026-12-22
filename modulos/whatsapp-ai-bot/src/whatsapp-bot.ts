@@ -266,6 +266,8 @@ export class WhatsAppBot {
     }
 
     const appointment = await this.#upcoming(contact.id);
+    // With nothing left to move, the next booking is a new one.
+    if (!appointment) delete chat.moving;
     if (chat.state === "need" && appointment) chat.state = "booked";
     // It was cancelled, or it is over: start again.
     if ((chat.state === "booked" || chat.state === "cancel") && !appointment) Object.assign(chat, { state: "need", answers: {} });

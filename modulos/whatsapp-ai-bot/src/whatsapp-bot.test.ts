@@ -276,6 +276,21 @@ describe("appointments", () => {
     expect(await both.crm.listAppointments()).toHaveLength(1);
   });
 
+  it("forgets the move when the appointment is cancelled halfway", async () => {
+    const t = setup();
+    await t.talk(...QUALIFIED, "2", "yes", "change", "cancel", "yes", "My roof is leaking", "12 Oak Street", "yes", "1");
+    expect((await t.send("yes")).reply).toContain("✅ Booked");
+  });
+
+  it("forgets the move when somebody else cancels the appointment", async () => {
+    const t = setup();
+    await t.talk(...QUALIFIED, "2", "yes", "change");
+    const [appointment] = await t.crm.listAppointments();
+    await t.crm.updateAppointment(appointment!.id, { status: "cancelled" });
+    await t.talk("1");
+    expect((await t.send("yes")).reply).toContain("✅ Booked");
+  });
+
   it("moves and cancels its own appointment, and can book again", async () => {
     const t = setup();
     await t.talk(...QUALIFIED, "1", "yes");
