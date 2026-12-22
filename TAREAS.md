@@ -1,13 +1,13 @@
-# Cola activa: Cola 2 (módulo 1: Captura de leads)
+# Cola activa: Cola 3 (módulos 2 y 3)
 
-- [ ] **1. Revisión de la Cola 1** en `REVISIONES/cola-1.md`, con veredicto. Si es CORREGIR, se corrige antes de seguir.
-- [ ] **2. Módulo `modulos/captura-leads/`**
-  - Entradas: formulario web y Facebook Lead Ads (aviso del webhook + datos del lead), con la forma de la documentación oficial.
-  - Valida, limpia y descarta spam (campo trampa).
-  - Sin duplicados: ni por reenvíos del webhook, ni por contactos que ya existen, ni por dos envíos al mismo tiempo.
-  - Asigna en round-robin. Un contacto que ya tiene dueño se queda con su dueño.
-  - Califica con IA (opcional). Si la IA falla, el lead entra igual.
-  - Nota en el CRM y alerta al vendedor si el lead es hot.
-- [ ] **3. Flujo de n8n** que corra sin llaves, y un test que lo ejecute.
-- [ ] **4. `config.example.json`, `demo.ts`, `README.md` y `README.es.md`.**
-- [ ] **5. Cierre**: `npm run check`, demos, `REPORTE.md`, `PLAN.md`, tabla del README y la Cola 3.
+- [ ] **1. Revisión de la Cola 2** en `REVISIONES/cola-2.md`, con veredicto.
+- [ ] **2. `core/messaging`**: interfaz `MessageChannel` (email, WhatsApp, SMS) y canal mock.
+- [ ] **3. Módulo 2, `modulos/respuesta-rapida/`**: primera respuesta en menos de 1 minuto.
+  - Redactada con IA en el idioma del lead, solo con datos aprobados. Plantilla fija si la IA falla.
+  - Regla clara de cuándo sale sola y cuándo espera aprobación. Horario de atención. Nunca dos respuestas al mismo lead.
+  - Mide el tiempo de respuesta y avisa si se pasa.
+- [ ] **4. Módulo 3, `modulos/seguimiento/`**: secuencia de mensajes y alerta de lead olvidado.
+  - Se detiene cuando el lead contesta, compra o pide la baja. Respeta el horario.
+  - Alerta al vendedor, y al jefe si nadie hace nada.
+- [ ] **5. Cada módulo** con tests, flujo de n8n ejecutado, config, demo y README en inglés y español.
+- [ ] **6. Cierre**: `npm run check`, demos, `REPORTE.md`, `PLAN.md`, tabla del README y la Cola 4.

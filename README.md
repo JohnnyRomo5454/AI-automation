@@ -21,7 +21,7 @@ You will see three invented leads come in, get scored by AI, assigned to a sales
 
 | # | Module | What it does | AI step | Status |
 |---|---|---|---|---|
-| 1 | Lead capture | Web forms and Facebook Lead Ads into the CRM, without duplicates, assigned in turns | Scores each lead | 🔜 Planned |
+| 1 | [Lead capture](modulos/captura-leads/) | Web forms and Facebook Lead Ads into the CRM, without duplicates, assigned in turns | Scores each lead | ✅ Ready · `npm run demo:captura-leads` |
 | 2 | Speed to lead | First reply in under a minute by email or WhatsApp | Writes the reply | 🔜 Planned |
 | 3 | Follow-up | Sequences that stop when the lead answers, and an alert for forgotten leads | Personalizes each message | 🔜 Planned |
 | 4 | Appointments | Cal.com / Calendly bookings, reminders and no-shows | Reads replies to reminders | 🔜 Planned |
@@ -54,7 +54,7 @@ flowchart LR
 - **Your CRM, not mine.** Modules only talk to one interface, so changing CRM means changing the adapter, not the automation.
 - **AI is optional and has limits.** Every AI step can be turned off. It never decides about money, and never writes to a customer without a rule you approved.
 - **Built for bad days.** Retries with backoff, alerts, and logs that hide secrets.
-- **Tested.** `npm run check` runs type checks, lint and tests, and so does CI on every push.
+- **Tested.** `npm run check` runs type checks, lint and tests. The n8n workflows are executed in the tests too, not just exported.
 
 Everything here runs on a mock CRM and a mock AI with invented data. The mock AI reads keywords; it shows the flow, not the quality of a real model.
 
