@@ -11,7 +11,8 @@ import type { ChannelName, MessageChannel, OutgoingMessage, SendReceipt } from "
  */
 export const WHATSAPP_WINDOW_MS = 24 * 60 * 60_000;
 
-export function whatsAppWindowOpen(lead: Lead, now: Date): boolean {
+export function whatsAppWindowOpen(lead: Lead | undefined, now: Date): boolean {
+  if (!lead) return false;
   const written = lead.source === "whatsapp" ? lead.createdAt : undefined;
   const last = lastWhatsAppAt(lead) ?? written;
   return last !== undefined && now.getTime() - Date.parse(last) < WHATSAPP_WINDOW_MS;
@@ -28,9 +29,10 @@ export interface WhatsAppConsent {
   optInTag: string;
 }
 
-export function hasWhatsAppOptIn(contact: Contact, lead: Lead, consent: WhatsAppConsent): boolean {
+export function hasWhatsAppOptIn(contact: Contact, lead: Lead | undefined, consent: WhatsAppConsent): boolean {
+  if (contact.tags.includes(consent.optInTag)) return true;
+  if (!lead) return false;
   return (
-    contact.tags.includes(consent.optInTag) ||
     // They wrote to us on WhatsApp themselves.
     lastWhatsAppAt(lead) !== undefined ||
     lead.source === "whatsapp" ||

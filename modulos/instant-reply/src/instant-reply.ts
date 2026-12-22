@@ -11,6 +11,7 @@ import {
   nextOpening,
   safeName,
   safeValue,
+  whatsAppTemplate,
   whatsAppWindowOpen,
   withTimeout,
   addressFor,
@@ -27,6 +28,7 @@ import {
   type OutgoingMessage,
   type RetryOptions,
   type TemplateValues,
+  INSTANT_REPLY_AT_FIELD,
 } from "../../../src/core/index.ts";
 import { parseConfig, type InstantReplyConfig } from "./config.ts";
 
@@ -87,7 +89,6 @@ export interface InstantReplyOptions {
 
 /** Fields written on the lead and the contact. */
 const STATE_FIELD = "instant_reply";
-const SENT_AT_FIELD = "instant_reply_at";
 const SECONDS_FIELD = "instant_reply_seconds";
 
 const HOUR = 3_600_000;
@@ -169,7 +170,7 @@ export class InstantReply {
       await this.#note(lead, "No automatic reply: this contact asked not to be contacted.");
       return skip("do_not_contact");
     }
-    const previous = contact.customFields[SENT_AT_FIELD];
+    const previous = contact.customFields[INSTANT_REPLY_AT_FIELD];
     if (typeof previous === "string" && now.getTime() - Date.parse(previous) < cooldownHours * HOUR) {
       return skip("cooldown");
     }
@@ -191,7 +192,7 @@ export class InstantReply {
 
     // Marked before sending: if something breaks halfway, a lead is never answered twice.
     await this.#crm.updateLead(leadId, { customFields: { [STATE_FIELD]: "sending" } });
-    await this.#crm.updateContact(contact.id, { customFields: { [SENT_AT_FIELD]: now.toISOString() } });
+    await this.#crm.updateContact(contact.id, { customFields: { [INSTANT_REPLY_AT_FIELD]: now.toISOString() } });
 
     const written = new Map<ChannelName, { writtenBy: WrittenBy; aiProblem?: string }>();
     const { delivered, errors } = await deliver({
@@ -217,7 +218,7 @@ export class InstantReply {
     const seconds = Math.max(0, Math.round((sentAt.getTime() - Date.parse(lead.createdAt)) / 100) / 10);
     const how = written.get(delivered.channel) ?? { writtenBy: "template" as const };
     await this.#crm.updateLead(leadId, {
-      customFields: { [STATE_FIELD]: "sent", [SENT_AT_FIELD]: sentAt.toISOString(), [SECONDS_FIELD]: seconds },
+      customFields: { [STATE_FIELD]: "sent", [INSTANT_REPLY_AT_FIELD]: sentAt.toISOString(), [SECONDS_FIELD]: seconds },
     });
     await this.#note(lead, this.#noteBody(delivered.channel, delivered.message, how, seconds));
     this.#logger.info("Instant reply sent", { leadId, channel: delivered.channel, seconds });
@@ -277,12 +278,8 @@ export class InstantReply {
     // Starting a WhatsApp conversation takes an approved template: free text would be rejected.
     if (channel === "whatsapp" && !whatsAppWindowOpen(lead, this.#now())) {
       const template = afterHours ? templates.whatsappAfterHours : templates.whatsappReply;
-      const variables: string[] = [];
-      for (const [placeholder] of template.body.matchAll(/\{\{\w+(?:\|[^}]*)?\}\}/g)) {
-        variables.push(fillTemplate(placeholder, values));
-      }
       return {
-        message: { body: fillTemplate(template.body, values), template: { name: template.name, language, variables } },
+        message: whatsAppTemplate(template, values, language),
         writtenBy: "whatsapp_template",
       };
     }
@@ -327,7 +324,7 @@ export class InstantReply {
   /** Nothing was sent: the lead can be tried again. */
   async #release(lead: Lead, contact: Contact, previous: CustomFieldValue): Promise<void> {
     await this.#crm.updateLead(lead.id, { customFields: { [STATE_FIELD]: "failed" } });
-    await this.#crm.updateContact(contact.id, { customFields: { [SENT_AT_FIELD]: previous } });
+    await this.#crm.updateContact(contact.id, { customFields: { [INSTANT_REPLY_AT_FIELD]: previous } });
   }
 
   #noteBody(

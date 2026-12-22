@@ -12,6 +12,9 @@ export const REPLIED_AT_FIELD = "lead_replied_at";
 /** Custom field of the lead: their last WhatsApp message, which opens the 24-hour window. */
 export const WHATSAPP_AT_FIELD = "lead_whatsapp_at";
 
+/** Custom field of the contact and the lead: when the automatic first answer went out. */
+export const INSTANT_REPLY_AT_FIELD = "instant_reply_at";
+
 const REPLY_MARK = "Reply from lead";
 
 function field(lead: Lead, name: string): string | undefined {

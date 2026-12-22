@@ -68,6 +68,14 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, DraftTemplate>> = {
       body: "Hola {{firstName|y gracias por escribir}},\n\nRecibimos tu mensaje sobre {{service|tu proyecto}}. Ahora estamos fuera de horario; {{agent|nuestro equipo}} te responderá en cuanto abramos{{#opensAt}} ({{opensAt}}){{/opensAt}}.\n\n{{company}}",
     },
   },
+  weekly_summary: {
+    en: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },
+    es: { body: "{{line1}}\n{{line2}}\n{{line3}}\n{{line4}}\n{{line5}}" },
+  },
+  weekly_recommendations: {
+    en: { body: "{{rec1}}\n{{rec2}}\n{{rec3}}" },
+    es: { body: "{{rec1}}\n{{rec2}}\n{{rec3}}" },
+  },
   follow_up: {
     en: {
       subject: "Following up on {{service|your request}}",

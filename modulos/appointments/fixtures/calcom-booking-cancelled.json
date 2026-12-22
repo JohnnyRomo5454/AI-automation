@@ -1,0 +1,33 @@
+{
+  "triggerEvent": "BOOKING_CANCELLED",
+  "createdAt": "2026-01-06T16:00:00Z",
+  "payload": {
+    "uid": "calDemo111",
+    "title": "Roof inspection",
+    "startTime": "2026-01-07T16:00:00Z",
+    "endTime": "2026-01-07T17:00:00Z",
+    "organizer": {
+      "name": "Ana Torres",
+      "email": "ana@acme-demo.test",
+      "timeZone": "America/Chicago",
+      "language": {
+        "locale": "en"
+      }
+    },
+    "attendees": [
+      {
+        "email": "laura@example.test",
+        "name": "Laura Smith",
+        "timeZone": "America/Chicago",
+        "language": {
+          "locale": "en"
+        },
+        "phoneNumber": "+15125550101"
+      }
+    ],
+    "location": "742 Demo Street, Austin",
+    "additionalNotes": "The roof leaks over the kitchen.",
+    "status": "CANCELLED",
+    "cancellationReason": "Travelling that day"
+  }
+}

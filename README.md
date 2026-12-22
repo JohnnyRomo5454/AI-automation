@@ -25,6 +25,7 @@ Each finished module has its own demo:
 npm run demo:lead-capture
 npm run demo:instant-reply
 npm run demo:follow-up
+npm run demo:appointments
 ```
 
 ## Modules
@@ -34,7 +35,7 @@ npm run demo:follow-up
 | 1 | [Lead capture](modulos/lead-capture/README.md) | Web forms and Facebook Lead Ads into the CRM, no duplicates, AI scoring | ✅ Ready |
 | 2 | [Instant reply](modulos/instant-reply/README.md) | Email or WhatsApp answer in under a minute, drafted by AI | ✅ Ready |
 | 3 | [Follow-up](modulos/follow-up/README.md) | Automatic sequences and alerts for forgotten leads | ✅ Ready |
-| 4 | Appointments | Cal.com and Calendly bookings, reminders and no-shows | 🔜 Planned |
+| 4 | [Appointments](modulos/appointments/README.md) | Cal.com and Calendly bookings, reminders and no-shows | ✅ Ready |
 | 5 | Weekly report | Sales numbers for the owner, summarized by AI | 🔜 Planned |
 | 6 | Payment verification | AI reads transfer receipts, fixed rules decide | 🔜 Planned |
 | 7 | Deal to invoice | Won deal becomes a PDF invoice or contract | 🔜 Planned |

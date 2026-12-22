@@ -1,0 +1,25 @@
+{
+  "company": "Acme Roofing",
+  "channels": ["email", "whatsapp"],
+  "defaultLanguage": "en",
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": ["2026-01-01", "2026-12-25"]
+  },
+  "bookingUrl": "https://cal.com/acme-demo/visit",
+  "linkHosts": ["cal.com", "calendly.com", "zoom.us", "meet.google.com", "teams.microsoft.com"],
+  "reminders": { "hoursBefore": [24, 1], "maxAttempts": 3 },
+  "noShow": {
+    "assumeAfterMinutes": null,
+    "askAfterMinutes": 60,
+    "taskDueInHours": 24,
+    "sendMessage": true,
+    "maxDelayHours": 72
+  },
+  "brief": { "enabled": true, "hoursBefore": 24 },
+  "ai": { "enabled": true, "timeoutMs": 10000 },
+  "whatsapp": { "optInSources": [], "optInTag": "whatsapp_opt_in" }
+}

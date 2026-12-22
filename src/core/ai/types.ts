@@ -59,6 +59,8 @@ export interface DraftRequest {
   context: Record<string, string | number | undefined>;
   channel?: "email" | "whatsapp" | "sms";
   tone?: string;
+  /** How to write it: length, format... A real adapter passes it to the model as part of its instructions. */
+  instructions?: string;
 }
 
 export interface Draft {

@@ -1,0 +1,43 @@
+{
+  "event": "invitee.canceled",
+  "created_at": "2026-01-06T15:00:00Z",
+  "payload": {
+    "uri": "https://api.calendly.com/scheduled_events/demo-event/invitees/demo-1",
+    "email": "carlos@example.test",
+    "name": "Carlos Méndez",
+    "status": "canceled",
+    "timezone": "America/Mexico_City",
+    "text_reminder_number": "+525555550102",
+    "rescheduled": false,
+    "old_invitee": null,
+    "new_invitee": null,
+    "reschedule_url": "https://calendly.com/reschedulings/demo-1",
+    "cancel_url": "https://calendly.com/cancellations/demo-1",
+    "questions_and_answers": [
+      {
+        "question": "¿Qué necesitas?",
+        "answer": "Quiero cambiar el techo de mi casa.",
+        "position": 0
+      }
+    ],
+    "scheduled_event": {
+      "name": "Visita para presupuesto",
+      "start_time": "2026-01-07T18:00:00Z",
+      "end_time": "2026-01-07T19:00:00Z",
+      "location": {
+        "type": "physical",
+        "location": "Av. Demo 100, CDMX"
+      },
+      "event_memberships": [
+        {
+          "user_email": "ben@acme-demo.test",
+          "user_name": "Ben Carter"
+        }
+      ]
+    },
+    "cancellation": {
+      "reason": "No puedo ese día",
+      "canceler_type": "invitee"
+    }
+  }
+}

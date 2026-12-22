@@ -8,11 +8,13 @@ import {
   hasWhatsAppOptIn,
   isWithinBusinessHours,
   lastReplyAt,
+  lastTeamActivity,
   MemoryQueue,
   recordReply,
   repliesIn,
   safeName,
   safeValue,
+  whatsAppTemplate,
   whatsAppWindowOpen,
   withTimeout,
   type AiAdapter,
@@ -26,7 +28,6 @@ import {
   type MessageChannel,
   type OutgoingMessage,
   type RecordedReply,
-  type RecordRef,
   type Reply,
   type RetryOptions,
   type TemplateValues,
@@ -374,12 +375,8 @@ export class FollowUp {
     // Outside the 24-hour window WhatsApp only accepts approved templates.
     if (channel === "whatsapp" && !whatsAppWindowOpen(lead, this.#now())) {
       const template = last ? templates.whatsappLast : templates.whatsappFollowUp;
-      const variables: string[] = [];
-      for (const [placeholder] of template.body.matchAll(/\{\{\w+(?:\|[^}]*)?\}\}/g)) {
-        variables.push(fillTemplate(placeholder, values));
-      }
       return {
-        message: { body: fillTemplate(template.body, values), template: { name: template.name, language, variables } },
+        message: whatsAppTemplate(template, values, language),
         writtenBy: "whatsapp_template",
       };
     }
@@ -444,31 +441,15 @@ export class FollowUp {
     await this.#crm.createNote({ target: { type: "lead", id: lead.id }, body });
   }
 
-  /**
-   * Last thing a person did: a note they wrote, a task they completed, an appointment they booked,
-   * or a change of status. Messages sent by the automation do not count.
-   */
-  async #lastTeamActivity(lead: Lead, state: SequenceState): Promise<string> {
-    const targets: RecordRef[] = [
-      { type: "lead", id: lead.id },
-      { type: "contact", id: lead.contactId },
-    ];
-    const dates: (string | undefined)[] = [lead.status === "new" ? undefined : state.since];
-    for (const target of targets) {
-      for (const note of await this.#crm.listNotes(target)) if (note.authorId) dates.push(note.createdAt);
-      for (const task of await this.#crm.listTasks({ target })) dates.push(task.completedAt);
-    }
-    for (const item of await this.#crm.listAppointments({ contactId: lead.contactId })) dates.push(item.createdAt);
-    return latest(...dates);
-  }
-
   async #checkForgotten({ lead, contact, state, now, report }: Context): Promise<void> {
     const { enabled, statuses, idleHours, escalateToRoles, onlyInBusinessHours, maxIdleDays } = this.#config.forgotten;
     if (!enabled || !statuses.includes(lead.status) || contact.doNotContact) return;
 
-    const team = await this.#lastTeamActivity(lead, state);
+    const team = await lastTeamActivity(this.#crm, lead);
+    // Moving the lead to another status is also something a person did.
+    const moved = lead.status === "new" ? undefined : state.since;
     const replied = lastReplyAt(lead);
-    const start = latest(lead.createdAt, team, replied);
+    const start = latest(lead.createdAt, team, moved, replied);
     const idle = now.getTime() - Date.parse(start);
     if (idle < idleHours * HOUR || idle > maxIdleDays * DAY || state.alerted === start) return;
     if (onlyInBusinessHours && !isWithinBusinessHours(now, this.#config.businessHours)) return;

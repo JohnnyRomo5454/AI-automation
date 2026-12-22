@@ -100,6 +100,7 @@ export interface Appointment extends BaseRecord {
   status: AppointmentStatus;
   /** Address or meeting link. */
   location?: string;
+  customFields: Record<string, CustomFieldValue>;
 }
 
 export interface User {
@@ -137,7 +138,7 @@ export type UpdateDeal = Update<Deal, "contactId" | "closedAt">;
 export type CreateNote = Create<Note>;
 export type CreateTask = Omit<Create<Task, "priority">, "status" | "completedAt">;
 export type UpdateTask = Update<Task, "target" | "completedAt">;
-export type CreateAppointment = Create<Appointment, "status">;
+export type CreateAppointment = Create<Appointment, "status" | "customFields">;
 export type UpdateAppointment = Update<Appointment, "contactId">;
 
 export interface ContactFilter {

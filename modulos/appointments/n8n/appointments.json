@@ -1,0 +1,452 @@
+{
+  "name": "Appointments, reminders and no-shows (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Appointments, reminders and no-shows\nTwo entry points: the booking webhooks (top) and a run every 15 minutes (bottom).\n\nIt runs without credentials: the CRM, AI, send and alert nodes are demo Code nodes. Replace them with the client's nodes.\n\n[VERIFICAR] Before going live, verify the webhook signatures (`X-Cal-Signature-256`, `Calendly-Webhook-Signature`): anyone can call an open webhook.",
+        "width": 660,
+        "height": 260
+      },
+      "id": "appointments-1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -620
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calcom-appointments",
+        "options": {}
+      },
+      "id": "appointments-2",
+      "name": "Cal.com webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -300
+      ],
+      "webhookId": "calcom-appointments"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calendly-appointments",
+        "options": {}
+      },
+      "id": "appointments-3",
+      "name": "Calendly webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -140
+      ],
+      "webhookId": "calendly-appointments"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Cal.com and Calendly send different bodies: both become the same shape here.\n// Field names: https://cal.com/help/webhooks and https://developer.calendly.com\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const p = body.payload || {};\n  if (typeof body.triggerEvent === 'string') {\n    const e = body.triggerEvent;\n    if (e === 'BOOKING_CREATED' || e === 'BOOKING_RESCHEDULED') {\n      const who = (p.attendees || [])[0] || {};\n      out.push({ action: 'booked', id: p.uid, previousId: p.rescheduleUid, title: p.title, startsAt: p.startTime,\n        endsAt: p.endTime, name: who.name, email: who.email, language: (who.language || {}).locale,\n        timeZone: who.timeZone, hostEmail: (p.organizer || {}).email,\n        notes: p.additionalNotes }); // [VERIFICAR] name of this field\n    } else if (e === 'BOOKING_CANCELLED') {\n      out.push({ action: 'cancelled', id: p.uid });\n    } else if (e === 'BOOKING_NO_SHOW_UPDATED' && (p.attendees || []).length > 0) {\n      out.push({ action: p.attendees.some((a) => a.noShow) ? 'no_show' : 'attended', id: p.bookingUid });\n    }\n  } else if (typeof body.event === 'string') {\n    if (body.event === 'invitee.created') {\n      const s = p.scheduled_event || {};\n      out.push({ action: 'booked', id: p.uri, previousId: p.old_invitee || undefined, title: s.name,\n        startsAt: s.start_time, endsAt: s.end_time, name: p.name, email: p.email, timeZone: p.timezone,\n        hostEmail: ((s.event_memberships || [])[0] || {}).user_email, rescheduleUrl: p.reschedule_url,\n        notes: (p.questions_and_answers || []).map((q) => q.question + ': ' + q.answer).join('\\n') });\n    } else if (body.event === 'invitee.canceled') {\n      out.push({ action: 'cancelled', id: p.uri });\n    } else if (body.event.startsWith('invitee_no_show.')) {\n      // [VERIFICAR] the invitee may come as `invitee` or be the payload itself.\n      out.push({ action: body.event.endsWith('created') ? 'no_show' : 'attended', id: p.invitee || p.uri });\n    }\n  }\n}\nreturn out.filter((b) => b.id).map((json) => ({ json }));\n"
+      },
+      "id": "appointments-4",
+      "name": "Read the booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. For a client, replace this node with their CRM's \"create/update appointment\" nodes.\n// The workflow keeps the data only while it is published (not in manual test runs).\nconst store = $getWorkflowStaticData('global');\nstore.appointments = store.appointments || {};\nreturn $input.all().map(({ json }) => {\n  const found = store.appointments[json.id] || store.appointments[json.previousId];\n  if (json.action === 'booked') {\n    if (found) delete store.appointments[found.id];\n    const moved = !found || found.startsAt !== json.startsAt;\n    store.appointments[json.id] = { ...found, ...json, status: 'scheduled', notes: json.notes || (found || {}).notes,\n      bookedAt: moved ? new Date().toISOString() : found.bookedAt, done: moved ? [] : found.done };\n  } else if (found) {\n    if (json.action === 'cancelled') found.status = 'cancelled';\n    if (json.action === 'no_show' && found.status !== 'cancelled') found.status = 'no_show';\n    if (json.action === 'attended' && found.status === 'no_show') found.status = 'completed';\n  }\n  return { json: { id: json.id, action: json.action, known: json.action === 'booked' || Boolean(found) } };\n});\n"
+      },
+      "id": "appointments-5",
+      "name": "Save the booking (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "appointments-6",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "appointments-7",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. For a client, replace this node with the \"get appointments\" node of their CRM.\n// The dates are relative to the first run, so there is always something to do.\nconst store = $getWorkflowStaticData('global');\nstore.appointments = store.appointments || {};\nif (!store.seeded) {\n  store.seeded = true;\n  const at = (hours) => new Date(Date.now() + hours * 3600000).toISOString();\n  const demo = (id, name, hours, extra) => ({ id, name, startsAt: at(hours), endsAt: at(hours + 1),\n    bookedAt: at(-72), status: 'scheduled', done: [], email: name.split(' ')[0].toLowerCase() + '@example.test',\n    language: 'en', timeZone: 'America/Chicago', hostEmail: 'ana@acme-demo.test', title: 'Roof inspection', ...extra });\n  for (const item of [\n    demo('demo_1', 'Laura Smith', 23, { notes: 'The roof leaks over the kitchen. Wants a price this week.' }),\n    demo('demo_2', 'Carlos Méndez', 0.8, { language: 'es', done: ['brief', '24'],\n      rescheduleUrl: 'https://calendly.com/reschedulings/demo-1' }),\n    demo('demo_3', 'Emma Jones', -3, { status: 'no_show' }),\n    demo('demo_4', 'David Lee', -2.5, {}),\n  ]) store.appointments[item.id] = item;\n}\nreturn Object.values(store.appointments).map((json) => ({ json }));\n"
+      },
+      "id": "appointments-8",
+      "name": "Get appointments (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Rules. Edit these values for your business.\nconst COMPANY = 'Acme Roofing';\nconst TIME_ZONE = 'America/Chicago';\nconst REMINDER_HOURS = [24, 1];\nconst BRIEF_HOURS = 24;\nconst ASK_AFTER_MINUTES = 60; // after the end: \"did they come?\" No-shows are never guessed.\nconst MAX_DELAY_HOURS = 72; // older appointments are history\nconst SEND_NO_SHOW_MESSAGE = true;\nconst BOOKING_URL = 'https://cal.com/acme-demo/visit';\nconst LINK_HOSTS = ['cal.com', 'calendly.com']; // a forged webhook must not slip its own link in\n\nconst store = $getWorkflowStaticData('global');\nconst now = Date.now();\nconst safeLink = (url) => {\n  const match = /^https:\\/\\/([a-z0-9.-]+)(\\/\\S*)?$/i.exec(url || '');\n  return match && LINK_HOSTS.some((h) => match[1] === h || match[1].endsWith('.' + h)) ? url : undefined;\n};\nconst when = (a) => new Intl.DateTimeFormat(a.language === 'es' ? 'es-MX' : 'en-US', { weekday: 'long', month: 'long',\n  day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: a.timeZone || TIME_ZONE }).format(new Date(a.startsAt));\nconst out = [];\nfor (const { json } of $input.all()) {\n  const a = store.appointments[json.id];\n  const start = Date.parse(a.startsAt);\n  const end = Date.parse(a.endsAt);\n  const data = { id: a.id, name: a.name, firstName: a.name.split(' ')[0], email: a.email, language: a.language || 'en',\n    when: when(a), owner: a.hostEmail, title: a.title, company: COMPANY,\n    rescheduleUrl: safeLink(a.rescheduleUrl) || BOOKING_URL };\n  if (a.status === 'scheduled' && start > now) {\n    if (!a.done.includes('brief') && start - now <= BRIEF_HOURS * 3600000) {\n      a.done.push('brief');\n      out.push({ ...data, action: 'brief', notes: a.notes || '' });\n    }\n    // Only the closest reminder that is due; one booked after its time makes no sense.\n    const due = REMINDER_HOURS.filter((h) => !a.done.includes(String(h)) && now >= start - h * 3600000 &&\n      Date.parse(a.bookedAt) <= start - h * 3600000);\n    if (due.length > 0) {\n      a.done.push(...due.map(String));\n      out.push({ ...data, action: 'message', kind: 'reminder', hoursBefore: Math.min(...due) });\n    }\n  } else if (now - end <= MAX_DELAY_HOURS * 3600000) {\n    if (a.status === 'no_show' && !a.done.includes('no_show')) {\n      a.done.push('no_show');\n      out.push({ ...data, action: 'task', task: 'Reschedule: ' + data.firstName + ' missed the appointment' });\n      if (SEND_NO_SHOW_MESSAGE) out.push({ ...data, action: 'message', kind: 'noShow' });\n    } else if (a.status === 'scheduled' && !a.done.includes('asked') && now - end >= ASK_AFTER_MINUTES * 60000) {\n      a.done.push('asked');\n      out.push({ ...data, action: 'task', task: 'Did ' + data.firstName + ' come to the appointment?' });\n    }\n  }\n}\nreturn out.map((json) => ({ json }));\n"
+      },
+      "id": "appointments-9",
+      "name": "What is due?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "appt-brief",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "brief",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "appointments-10",
+      "name": "Brief for the salesperson?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO AI. For a client, replace this node with an \"AI Agent\" or \"Basic LLM Chain\" node and their model.\n// Set AI_ENABLED to false to send the notes as they are.\nconst AI_ENABLED = true;\nreturn $input.all().map(({ json }) => {\n  const summary = AI_ENABLED && json.notes ? json.notes.split(/(?<=[.!?])\\s+/).slice(0, 2).join(' ') : json.notes;\n  const lines = [json.name + ' · ' + json.when, 'Meeting: ' + json.title, '', summary || 'No notes yet.'];\n  return { json: { ...json, brief: lines.join('\\n') } };\n});\n"
+      },
+      "id": "appointments-11",
+      "name": "Summarize the notes (demo AI)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO alert. Replace with a Slack, Teams or email node to the salesperson.\nreturn $input.all().map(({ json }) => ({ json: { to: json.owner, subject: 'Before your meeting with ' + json.firstName, text: json.brief } }));\n"
+      },
+      "id": "appointments-12",
+      "name": "Alert the salesperson (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "appt-message",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "appointments-13",
+      "name": "Message to the customer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Fixed texts, no AI: a reminder must say exactly the right time.\nconst TEXTS = {\n  en: {\n    reminder: (m) => ['Reminder: ' + m.when, 'Hi ' + m.firstName + ',\\n\\nThis is a reminder of your appointment with ' + m.company + ' on ' + m.when + '.\\n\\nNeed another time? ' + m.rescheduleUrl + '\\n\\n' + m.company],\n    noShow: (m) => ['We missed you', 'Hi ' + m.firstName + ',\\n\\nWe missed you on ' + m.when + '. No problem: reply with a time that works for you, or pick one here: ' + m.rescheduleUrl + '.\\n\\n' + m.company],\n  },\n  es: {\n    reminder: (m) => ['Recordatorio: ' + m.when, 'Hola ' + m.firstName + ',\\n\\nTe recordamos tu cita con ' + m.company + ' el ' + m.when + '.\\n\\n¿Necesitas otro horario? ' + m.rescheduleUrl + '\\n\\n' + m.company],\n    noShow: (m) => ['No pudimos verte', 'Hola ' + m.firstName + ',\\n\\nNo pudimos verte el ' + m.when + '. Responde con un horario que te acomode, o elige uno aquí: ' + m.rescheduleUrl + '.\\n\\n' + m.company],\n  },\n};\nreturn $input.all().map(({ json }) => {\n  const [subject, text] = TEXTS[json.language.startsWith('es') ? 'es' : 'en'][json.kind](json);\n  return { json: { ...json, subject, text } };\n});\n"
+      },
+      "id": "appointments-14",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO send. Replace with a \"Send Email\" (SMTP), Gmail or \"WhatsApp Business Cloud\" node.\n// WhatsApp needs a template approved by Meta and the person's opt-in.\nreturn $input.all().map(({ json }) => ({ json: { id: json.id, kind: json.kind, to: json.email, subject: json.subject, text: json.text } }));\n"
+      },
+      "id": "appointments-15",
+      "name": "Send (demo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"add note\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { ...json, note: (json.kind === 'noShow' ? 'Reschedule message' : 'Reminder sent') + ' to ' + json.to } }));\n"
+      },
+      "id": "appointments-16",
+      "name": "Log note (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// DEMO CRM. Replace with the \"create task\" node of the client's CRM.\nreturn $input.all().map(({ json }) => ({ json: { appointmentId: json.id, assignedTo: json.owner, task: json.task, dueInHours: 24 } }));\n"
+      },
+      "id": "appointments-17",
+      "name": "Create task (demo CRM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        340
+      ]
+    }
+  ],
+  "connections": {
+    "Cal.com webhook": {
+      "main": [
+        [
+          {
+            "node": "Read the booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendly webhook": {
+      "main": [
+        [
+          {
+            "node": "Read the booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the booking": {
+      "main": [
+        [
+          {
+            "node": "Save the booking (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get appointments (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Get appointments (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get appointments (demo CRM)": {
+      "main": [
+        [
+          {
+            "node": "What is due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What is due?": {
+      "main": [
+        [
+          {
+            "node": "Brief for the salesperson?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief for the salesperson?": {
+      "main": [
+        [
+          {
+            "node": "Summarize the notes (demo AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message to the customer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize the notes (demo AI)": {
+      "main": [
+        [
+          {
+            "node": "Alert the salesperson (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to the customer?": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create task (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Send (demo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send (demo)": {
+      "main": [
+        [
+          {
+            "node": "Log note (demo CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

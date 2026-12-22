@@ -285,6 +285,7 @@ export class MockCrm implements CrmAdapter {
     this.#get(this.#contacts, "contact", input.contactId);
     const appointment = this.#cleanAppointment({
       status: "scheduled",
+      customFields: {},
       ...compact(input),
       ...this.#stamp("appointment", this.#appointments),
     });

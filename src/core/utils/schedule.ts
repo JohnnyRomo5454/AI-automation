@@ -62,6 +62,19 @@ export function isWithinBusinessHours(date: Date, hours: BusinessHours): boolean
   );
 }
 
+/** The instant this calendar day starts in that time zone. */
+export function startOfDay(date: Date, timezone: string): Date {
+  const day = localTime(date, timezone).date;
+  const wanted = Date.parse(`${day}T00:00:00Z`);
+  let time = wanted;
+  // Two passes: the offset at midnight can differ from the one at the first guess (daylight saving).
+  for (let pass = 0; pass < 2; pass += 1) {
+    const local = localTime(new Date(time), timezone);
+    time += wanted - Date.parse(`${local.date}T${local.time}:00Z`);
+  }
+  return new Date(time);
+}
+
 const STEP_MS = 15 * 60_000;
 const MAX_DAYS = 31;
 
@@ -86,3 +99,18 @@ export function formatOpening(date: Date, hours: BusinessHours, language: "en" |
     minute: "2-digit",
   }).format(date);
 }
+
+/** "Tuesday, January 6, 10:00 AM CST", as the customer reads it in their own time zone. */
+export function formatDateTime(date: Date, timezone: string, language: "en" | "es"): string {
+  return new Intl.DateTimeFormat(language === "es" ? "es-MX" : "en-US", {
+    timeZone: timezone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
+}
+
+export { isTimeZone };

@@ -17,6 +17,8 @@ export interface OutgoingMessage {
   subject?: string;
   /** Full text. With a template, this is how the message reads once filled. */
   body: string;
+  /** Only for email: the same message as a web page. `body` is the plain-text version. */
+  html?: string;
   /** When present, the channel must send the approved template instead of free text. */
   template?: MessageTemplate;
   /** Same key, same message: providers that support it use it to avoid sending twice. */
