@@ -19,6 +19,8 @@ const configSchema = z.strictObject({
       /** Also report contacts whose names are nearly the same. A person decides about those. */
       similarNames: z.boolean().default(true),
       roleEmailNames: z.array(z.string()).default(ROLE_NAMES),
+      /** Permissions given for one phone number: never carried over to a different one. */
+      numberConsentTags: z.array(z.string()).default(["whatsapp_opt_in"]),
       /** Tag put on the contacts that are not kept. */
       tag: z.string().min(1).default("duplicate"),
     })

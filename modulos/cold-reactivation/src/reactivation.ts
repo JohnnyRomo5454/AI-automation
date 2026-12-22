@@ -149,16 +149,16 @@ export class ColdReactivation {
   async recordReply(leadId: string, reply: Reply): Promise<ReplyResult> {
     const at = this.#now();
     const { optOut } = await recordReply(this.#crm, leadId, reply, at);
-    const lead = await this.#crm.getLead(leadId);
+    const lead = await this.#reactivatedLead(await this.#crm.getLead(leadId));
+    if (!lead) return { optOut, reactivated: false };
     const state = readState(lead);
-    if (state.sentAt === undefined) return { optOut, reactivated: false };
     if (optOut) {
-      await this.#crm.updateLead(leadId, { customFields: stateFields({ optedOutAt: state.optedOutAt ?? at.toISOString() }) });
+      await this.#crm.updateLead(lead.id, { customFields: stateFields({ optedOutAt: state.optedOutAt ?? at.toISOString() }) });
       return { optOut, reactivated: false };
     }
     // Only the first answer changes the lead: later messages are a normal conversation.
     if (state.repliedAt !== undefined || lead.status === "converted") return { optOut, reactivated: false };
-    await this.#crm.updateLead(leadId, {
+    await this.#crm.updateLead(lead.id, {
       status: "contacted",
       customFields: { ...stateFields({ repliedAt: at.toISOString() }), ...followUpFields({ status: "contacted", since: at.toISOString(), step: 0, stopped: "replied" }) },
     });
@@ -185,6 +185,12 @@ export class ColdReactivation {
     }
     metrics.responseRate = metrics.sent === 0 ? 0 : metrics.replied / metrics.sent;
     return metrics;
+  }
+
+  /** The webhook may resolve another lead of the same person than the one we wrote about. */
+  async #reactivatedLead(lead: Lead): Promise<Lead | undefined> {
+    if (readState(lead).sentAt !== undefined) return lead;
+    return (await this.#crm.listLeads({ contactId: lead.contactId })).find((item) => readState(item).sentAt !== undefined);
   }
 
   async #sentOn(now: Date): Promise<number> {

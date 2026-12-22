@@ -189,6 +189,15 @@ describe("dry run and apply", () => {
     expect(await t.crm.listTasks()).toHaveLength(1);
   });
 
+  it("does not carry a WhatsApp permission over to another number", async () => {
+    const t = setup([
+      contact("c1", "Ann", { lastName: "Lee", email: "ann@x.test", phone: "+15125550101" }),
+      contact("c2", "Ann", { lastName: "Lee", email: "ann@x.test", phone: "+15125550199", tags: ["whatsapp_opt_in", "vip"], createdAt: at(3) }),
+    ]);
+    await t.cleanup.apply(await t.cleanup.plan(), { confirm: true });
+    expect((await t.crm.getContact("c1")).tags).toEqual(["vip"]);
+  });
+
   it("leaves alone what somebody changed after the report", async () => {
     const t = setup([contact("c1", "laura", { language: "en" }), contact("c2", "Ben", { phone: "5125550101" }), contact("c3", "Ben", { phone: "5125550101" })]);
     const plan = await t.cleanup.plan();

@@ -46,7 +46,7 @@ Start from [`config.example.json`](config.example.json).
 |---|---|
 | `phone` | Country code and length of your local numbers |
 | `fixNameCase` | Fix all-lowercase and ALL-CAPS names |
-| `duplicates` | Similar names, shared mailboxes, the tag |
+| `duplicates` | Similar names, shared mailboxes, the tag, which permissions belong to one number |
 | `suggestions` | On or off, and which email domains say nothing |
 
 ## Supported CRMs

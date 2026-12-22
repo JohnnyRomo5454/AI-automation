@@ -202,7 +202,7 @@ export class CrmCleanup {
       return;
     }
 
-    const { tag } = this.#config.duplicates;
+    const { tag, numberConsentTags } = this.#config.duplicates;
     const all = [kept, ...duplicates];
     // One of them asked not to be contacted: that goes to every copy.
     const doNotContact = all.some((contact) => contact.doNotContact);
@@ -216,7 +216,10 @@ export class CrmCleanup {
     for (const other of duplicates) {
       for (const [key, value] of Object.entries(other.customFields)) if (!(key in kept.customFields)) customFields[key] ??= value;
     }
-    const tags = [...new Set(all.flatMap((contact) => contact.tags))].filter((item) => item !== tag);
+    const number = (value: string | undefined): string | undefined => normalizePhone(value, this.#config.phone);
+    const phone = number(kept.phone ?? (fill.phone as string | undefined));
+    const carried = duplicates.flatMap((other) => other.tags.filter((item) => !numberConsentTags.includes(item) || (phone !== undefined && number(other.phone) === phone)));
+    const tags = [...new Set([...kept.tags, ...carried])].filter((item) => item !== tag);
     await this.#crm.updateContact(kept.id, { ...fill, tags, customFields, ...(doNotContact && { doNotContact }) });
 
     const lost = duplicates.flatMap((other) => {

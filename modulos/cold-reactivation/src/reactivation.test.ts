@@ -200,6 +200,16 @@ describe("replies and metrics", () => {
     expect(await t.service.metrics()).toMatchObject({ sent: 2, replied: 1, optedOut: 0, responseRate: 0.5, byChannel: { email: { sent: 2, replied: 1 } } });
   });
 
+  it("finds the reactivation when the reply arrives on another lead of the same person", async () => {
+    const t = setup();
+    const { lead, contact } = await t.lead("Laura");
+    await t.service.tick();
+    const other = await t.crm.createLead({ contactId: contact.id });
+    expect((await t.service.recordReply(other.id, { channel: "email", text: "Yes please" })).reactivated).toBe(true);
+    expect((await t.crm.getLead(lead.id)).status).toBe("contacted");
+    expect(await t.service.metrics()).toMatchObject({ replied: 1 });
+  });
+
   it("honors STOP and never writes to them again", async () => {
     const t = setup();
     const { lead, contact } = await t.lead("Laura");
