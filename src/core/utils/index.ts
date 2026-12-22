@@ -4,3 +4,4 @@ export * from "./queue.js";
 export * from "./alerts.js";
 export * from "./store.js";
 export * from "./round-robin.js";
+export * from "./config.js";
