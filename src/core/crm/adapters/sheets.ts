@@ -107,8 +107,14 @@ function sheetsStore(options: SheetsOptions): TableStore {
       return [{ id: at(line, SHEETS_ID_COLUMN).trim(), line: index + 2, values: Object.fromEntries(table.columns.map((name) => [name, at(line, name)])) }];
     });
 
-    // A row typed by hand gets its id the first time it is read.
-    const unnamed = rows.filter((row) => row.id === "");
+    // A row typed by hand gets its id the first time it is read. So does a copy of a row, which brings the
+    // id of the original: the first one keeps it.
+    const seen = new Set<string>();
+    const unnamed = rows.filter((row) => {
+      const taken = row.id === "" || seen.has(row.id);
+      seen.add(row.id);
+      return taken;
+    });
     if (unnamed.length > 0) {
       for (const row of unnamed) row.id = newId();
       const column = letter(columns.get(SHEETS_ID_COLUMN.toLowerCase())!);

@@ -351,7 +351,8 @@ export class ZohoCrm extends HostedCrm {
   #deal(item: ZohoRecord, contactId: string, stages: readonly Stage[]): Deal {
     const id = item.id;
     const stageId = str(item.Stage) ?? "";
-    const closed = stages.find((stage) => stage.id === stageId)?.outcome !== "open";
+    // A stage that is no longer in the pipeline is not known to be closed.
+    const closed = (stages.find((stage) => stage.id === stageId)?.outcome ?? "open") !== "open";
     const date = str(item.Closing_Date);
     return compact<Deal>({
       id,

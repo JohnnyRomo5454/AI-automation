@@ -39,6 +39,7 @@ If the client already has a base, rename tables and columns in a JSON file and p
 
 - **Every operation of the common interface works.** Ids are Airtable record ids.
 - **Rows typed by hand count.** `Owner` and `Assignee` accept a user's email or name. Anything in `Do Not Contact` except `no`, `false` or `0` means do not contact.
+- **Stages and amounts** are read like in [Sheets](sheets.md#how-it-behaves): an unknown stage counts as open; `1.200,50` and `$1,200.50` both work.
 - **Only changed columns are written.** Your other columns and formulas are never touched.
 - **Events are only for writes made through the adapter.** For changes made by people, use an Airtable automation that calls the module.
 - **Limits:** 5 requests per second per base, held on this side; after a 429 it waits 30 seconds. Free and Team plans also have a monthly cap on calls `[VERIFICAR your plan]`.

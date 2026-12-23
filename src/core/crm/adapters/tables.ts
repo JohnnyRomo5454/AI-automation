@@ -182,6 +182,13 @@ const json = (fields: object): string => (Object.keys(fields).length === 0 ? "" 
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
+/** "$1,200.50", "1.200,50 €" and "1200,50" are all 1200.5: people type money in both ways. */
+function money(value: string): number {
+  const digits = value.replace(/[^\d.,-]/g, "").replace(/^[.,]+|[.,]+$/g, "");
+  const decimalComma = /,\d{1,2}$/.test(digits) || /^-?\d{1,3}(\.\d{3}){2,}$/.test(digits);
+  return Number(decimalComma ? digits.replace(/\./g, "").replace(",", ".") : digits.replace(/,/g, "")) || 0;
+}
+
 /** A date typed by hand that cannot be read is left out. */
 function date(value: string): string | undefined {
   const time = Date.parse(value);
@@ -328,16 +335,18 @@ export abstract class TableCrm extends HostedCrm {
 
   #deal({ id, createdAt, values: v }: Record_<"deals">, owners: Owners, stages: readonly Stage[]): Deal {
     const stamps = times(v, createdAt);
-    const closed = stages.find((stage) => stage.id === v.stageId)?.outcome !== "open";
+    // Typed by hand: "won " is "Won", an empty cell is the first open stage, and a stage nobody listed is still open.
+    const typed = v.stageId.trim().toLowerCase();
+    const stage = typed === "" ? stages.find((item) => item.outcome === "open") : stages.find((item) => item.id.trim().toLowerCase() === typed);
+    const closed = stage !== undefined && stage.outcome !== "open";
     return compact<Deal>({
       id,
       ...stamps,
       title: v.title,
       contactId: v.contactId,
       leadId: v.leadId || undefined,
-      stageId: v.stageId,
-      // "$1,200.50" typed by hand is 1200.5.
-      amount: Number(v.amount.replace(/[^\d.-]/g, "")) || 0,
+      stageId: stage?.id ?? v.stageId,
+      amount: money(v.amount),
       currency: v.currency.trim().toUpperCase() || this.#currency,
       ownerId: owners(v.ownerId),
       closedAt: closed ? (date(v.closedAt) ?? stamps.updatedAt) : undefined,

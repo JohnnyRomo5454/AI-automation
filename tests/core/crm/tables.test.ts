@@ -142,6 +142,52 @@ describe("Google Sheets", () => {
   });
 });
 
+describe("cells typed by people", () => {
+  const person = async (t: ReturnType<typeof sheets>) => (await t.crm.createContact({ firstName: "Nora" })).id;
+
+  it("reads a stage written in another way, and never calls an unknown or empty one closed", async () => {
+    const t = sheets();
+    const contact = await person(t);
+    t.type("Deals", { Title: "A", Contact: contact, Stage: "won " });
+    t.type("Deals", { Title: "B", Contact: contact, Stage: "" });
+    t.type("Deals", { Title: "C", Contact: contact, Stage: "Negotiating" });
+    const [a, b, c] = (await t.crm.listDeals()).sort((x, y) => x.title.localeCompare(y.title));
+    expect(a).toMatchObject({ stageId: "Won" });
+    expect(a).toHaveProperty("closedAt");
+    expect(b).toMatchObject({ stageId: "New" });
+    expect(b).not.toHaveProperty("closedAt");
+    expect(c).toMatchObject({ stageId: "Negotiating" });
+    expect(c).not.toHaveProperty("closedAt");
+    expect(await t.crm.updateDeal(c!.id, { stageId: "Quoted" })).toMatchObject({ stageId: "Quoted" });
+  });
+
+  it.each([
+    ["1200,50", 1200.5],
+    ["1.200,50 €", 1200.5],
+    ["$1,200", 1200],
+    ["1.200.000", 1_200_000],
+    ["Rs. 100", 100],
+  ])("reads the amount %s as %d", async (cell, amount) => {
+    const t = sheets();
+    t.type("Deals", { Title: "Roof", Contact: await person(t), Stage: "New", Amount: cell });
+    expect(await t.crm.listDeals()).toMatchObject([{ amount }]);
+    expect(t.cell("Deals", 1, "Amount")).toBe(cell);
+  });
+
+  it("gives a copied row its own id, so that a change does not land on the original", async () => {
+    const t = sheets();
+    const contact = await t.crm.createContact({ firstName: "Nora" });
+    t.server.tabs.get("Contacts")!.push([...t.server.tabs.get("Contacts")![1]!]);
+    // Past the seconds a read is reused.
+    await t.clock.sleep(6000);
+    const [first, copy] = await t.crm.listContacts();
+    expect(first!.id).toBe(contact.id);
+    expect(copy!.id).not.toBe(contact.id);
+    await t.crm.updateContact(copy!.id, { firstName: "Laura" });
+    expect([t.cell("Contacts", 1, "First Name"), t.cell("Contacts", 2, "First Name")]).toEqual(["Nora", "Laura"]);
+  });
+});
+
 describe("your own tables", () => {
   it("works with renamed tables and columns, such as a sheet in Spanish", async () => {
     const t = sheets({ tables: { contacts: { name: "Clientes", columns: { firstName: "Nombre", phone: "Teléfono" } } } });

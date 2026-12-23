@@ -79,8 +79,8 @@ interface SfToken extends Token {
 const STAMPS = "Id, CreatedDate, LastModifiedDate";
 const SELECT = {
   Contact: `${STAMPS}, FirstName, LastName, Email, Phone, OwnerId, HasOptedOutOfEmail, Account.Name, ${SALESFORCE_FIELDS.Contact.join(", ")}`,
-  Lead: `${STAMPS}, OwnerId, ${SALESFORCE_FIELDS.Lead.join(", ")}`,
-  Opportunity: `${STAMPS}, Name, StageName, Amount, CloseDate, OwnerId, ${SALESFORCE_FIELDS.Opportunity.join(", ")}, (SELECT ContactId FROM OpportunityContactRoles WHERE IsPrimary = true LIMIT 1)`,
+  Lead: `${STAMPS}, OwnerId, IsConverted, ${SALESFORCE_FIELDS.Lead.join(", ")}`,
+  Opportunity: `${STAMPS}, Name, StageName, IsClosed, Amount, CloseDate, OwnerId, ${SALESFORCE_FIELDS.Opportunity.join(", ")}, (SELECT ContactId FROM OpportunityContactRoles WHERE IsPrimary = true LIMIT 1)`,
   Task: `${STAMPS}, Subject, Description, Status, Priority, ActivityDate, WhoId, WhatId, OwnerId, CompletedDateTime`,
   Event: `${STAMPS}, Subject, Description, StartDateTime, EndDateTime, Location, WhoId, OwnerId`,
   Note: `${STAMPS}, Body, OwnerId, ParentId`,
@@ -234,7 +234,7 @@ export class SalesforceCrm extends HostedCrm {
       id: item.Id,
       ...stamps(item),
       contactId,
-      status: data.status ?? "new",
+      status: item.IsConverted === true ? "converted" : (data.status ?? "new"),
       score: data.score,
       message: data.message,
       service: data.service,
@@ -278,8 +278,13 @@ export class SalesforceCrm extends HostedCrm {
       AA_Contact_Id__c: data.contactId,
       ...record(dealProps(data)),
     });
-    // So that the contact shows on the opportunity in Salesforce.
-    await this.#http.post(this.#path("/sobjects/OpportunityContactRole"), { body: { OpportunityId: id, ContactId: data.contactId, IsPrimary: true } });
+    // So that the contact shows on the opportunity in Salesforce. The deal exists by now and knows its contact:
+    // failing here would make the caller create it a second time.
+    try {
+      await this.#http.post(this.#path("/sobjects/OpportunityContactRole"), { body: { OpportunityId: id, ContactId: data.contactId, IsPrimary: true } });
+    } catch (error) {
+      this.logger.warn("Salesforce did not add the contact role to the opportunity", { opportunityId: id, error: error instanceof Error ? error.message : String(error) });
+    }
     return this.fetchDeal(id);
   }
 
@@ -316,7 +321,8 @@ export class SalesforceCrm extends HostedCrm {
   #deal(item: SfRecord, contactId: string, stages: readonly Stage[]): Deal {
     const id = item.Id;
     const stageId = str(item.StageName) ?? "";
-    const closed = stages.find((stage) => stage.id === stageId)?.outcome !== "open";
+    // A stage that is no longer active is not in the list: Salesforce still says whether the deal is closed.
+    const closed = (stages.find((stage) => stage.id === stageId)?.outcome ?? "open") !== "open" || item.IsClosed === true;
     const day = str(item.CloseDate);
     return compact<Deal>({
       id,

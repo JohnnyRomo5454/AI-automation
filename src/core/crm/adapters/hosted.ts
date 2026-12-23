@@ -229,7 +229,8 @@ export abstract class HostedCrm implements CrmAdapter {
         requireText(next.title, "Deal title");
         requireAmount(next.amount);
         if (next.stageId !== previous.stageId) {
-          const from = this.#stage(stages, previous.stageId);
+          // A deal can sit in a stage that is no longer listed (retired, or typed by hand): it can still be moved out.
+          const from = stages.find((stage) => stage.id === previous.stageId) ?? { id: previous.stageId, name: previous.stageId, order: 0, outcome: "open" as const };
           const to = this.#stage(stages, next.stageId);
           if (to.outcome === "open") delete next.closedAt;
           else next.closedAt = this.now().toISOString();

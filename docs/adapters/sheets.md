@@ -38,7 +38,9 @@ For your own tab and column names, see [Airtable: your own names](airtable.md#yo
 ## How it behaves
 
 - **Every operation of the common interface works.**
-- **Rows typed by hand count.** They get an `ID` the first time they are read; without `Created` they count as very old. `Owner` and `Assignee` accept a user's email or name. Amounts may be written `$1,200.50` (use `.` for decimals).
+- **Rows typed by hand count.** They get an `ID` the first time they are read; without `Created` they count as very old. `Owner` and `Assignee` accept a user's email or name. Amounts may be written `$1,200.50` or `1.200,50`; `1.200` alone is read as 1.2.
+- **A copied row gets a new `ID`**; the first row keeps the old one.
+- **Stages:** capitals do not matter. An empty cell is the first open stage; a stage that is not listed counts as open.
 - **A message can never run as a formula:** everything is written as plain text (`RAW`).
 - **Only changed cells are written**, so formulas in your own columns stay.
 - **Do not sort or delete rows while the automation runs:** use filter views. A row moved between the read and the write would get the wrong values.
