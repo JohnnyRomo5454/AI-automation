@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "validate:n8n": "tsx scripts/validate-n8n.ts",
+    "site": "tsx scripts/build-site.ts",
     "demo": "tsx scripts/demo-core.ts",
     "demo:lead-capture": "tsx modulos/lead-capture/demo.ts",
     "demo:instant-reply": "tsx modulos/instant-reply/demo.ts",

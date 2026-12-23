@@ -6,6 +6,8 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 > 🇪🇸 Automatizaciones con IA para CRM y procesos de empresas. Todo se puede probar sin cuentas ni llaves.
 
+**Portfolio site:** [johnnyromo5454.github.io/AI-automation](https://johnnyromo5454.github.io/AI-automation/) · [en español](https://johnnyromo5454.github.io/AI-automation/es/) (online once GitHub Pages is switched on; source in [docs/site](docs/site), built with `npm run site`)
+
 ## Try it (no accounts, no keys)
 
 You need Node.js 20.19 or newer.
