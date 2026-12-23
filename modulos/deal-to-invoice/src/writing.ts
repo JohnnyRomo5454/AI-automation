@@ -91,7 +91,7 @@ export function emailProblem(draft: Draft, facts: EmailFacts): string | undefine
   if (!all.includes(facts.number)) return "it does not say the document number";
   if (!draft.body.includes(facts.total)) return "it does not say the total";
   if (hasUnknownNumber(all, Object.values(facts) as string[])) return "it has a number that is not in the document";
-  return draftProblem(draft.body, [facts.total, facts.company]);
+  return draftProblem(all, [facts.total, facts.company]);
 }
 
 export async function writeEmail(options: {

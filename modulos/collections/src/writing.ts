@@ -38,7 +38,7 @@ export function reminderProblem(draft: Draft, facts: ReminderFacts): string | un
   if (!draft.body.includes(facts.balance)) return "it does not say the amount owed";
   if (hasUnknownNumber(all, Object.values(facts) as (string | undefined)[])) return "it has a number that is not on the invoice";
   if (THREAT.test(all)) return "it sounds like a threat or adds a charge";
-  return draftProblem(draft.body, [facts.balance, facts.company]);
+  return draftProblem(all, [facts.balance, facts.company]);
 }
 
 export async function writeReminder(options: {
