@@ -43,4 +43,6 @@
   - [x] Servicios con precio sugerido
   - [x] 5 piezas de portafolio
 - [x] 3 propuestas modelo y guiones de video
-- [ ] FINAL.md (Cola 15)
+- [x] FINAL.md (Cola 15)
+
+**Plan completo.** Lo que sigue depende de Johnny: ver [FINAL.md](FINAL.md), sección 1.
