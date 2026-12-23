@@ -1,0 +1,279 @@
+{
+  "classify": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "extract": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"amount\": 1250.5, \"date\": \"2026-12-20\", \"email\": \"Ana.Perez@Example.test\", \"reference\": \"TR-88213\", \"bank\": null}",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "summarize": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"summary\": \"Ana asked for a roof repair quote. The visit is on December 22 at 10 am. She will send photos tonight.\"}",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "draft": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"subject\": \"Tu solicitud de techo\", \"body\": \"Hola Ana,\\n\\nGracias por escribir a Techos Demo. Carlos te responderá en breve.\\n\\nTechos Demo\"}",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "notJson": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "Sure! The label is bad.",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "refusal": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "refusal",
+            "refusal": "I can't help with that."
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "truncated": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "incomplete",
+    "incomplete_details": {
+      "reason": "max_output_tokens"
+    },
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "toolCall": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_demo",
+        "summary": [],
+        "encrypted_content": "enc-demo"
+      },
+      {
+        "type": "function_call",
+        "id": "fc_demo",
+        "call_id": "call_demo1",
+        "name": "find_contact",
+        "arguments": "{\"email\": \"ana@example.test\"}",
+        "status": "completed"
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  },
+  "final": {
+    "id": "resp_demo",
+    "object": "response",
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6.2-sol",
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_demo",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "Ana Pérez is already a contact; I added a note.",
+            "annotations": []
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 200,
+      "output_tokens": 40,
+      "total_tokens": 240
+    }
+  }
+}

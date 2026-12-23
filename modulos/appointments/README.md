@@ -89,7 +89,7 @@ No accounts or keys. Two bookings (one in English, one in Spanish), two AI brief
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and adjust it.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Create the webhook in Cal.com (booking created, rescheduled, cancelled, no-show updated) or Calendly (`invitee.created`, `invitee.canceled`, `invitee_no_show.created`, `invitee_no_show.deleted`), with a signing secret.
 4. Check the signature on the raw body, pass the JSON on, and run `tick()` every 5 to 15 minutes:
 

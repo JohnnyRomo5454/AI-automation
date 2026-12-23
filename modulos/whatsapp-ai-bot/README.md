@@ -90,7 +90,7 @@ No accounts or keys. A booking from the first message to the reminder, one in Sp
 ## Setup
 
 1. Copy `config.example.json` to `config.json` with your FAQ, questions and hours.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, fill in the `WHATSAPP_*` values, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, fill in the `WHATSAPP_*` values, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Write a `MessageChannel` that sends through your WhatsApp provider.
 4. Connect the webhook. Meta also makes one GET request to check the address: answer it with its `hub.challenge` if `hub.verify_token` is yours.
 

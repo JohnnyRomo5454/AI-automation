@@ -84,7 +84,7 @@ No accounts or keys. An invented fortnight of a roofing company. It prints the s
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and set your company, time zone and `emailTo`.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Run it from cron on Monday morning:
 
 ```ts

@@ -52,9 +52,9 @@ export interface ExtractRequest<F extends Record<string, FieldSpec> = Record<str
   image?: ImageInput;
 }
 
-/** null means "not in the text". An adapter must never guess a value. */
+/** number, amount and hours come as numbers, the rest as text. null means "not in the text": an adapter must never guess a value. */
 export type Extraction<F extends Record<string, FieldSpec> = Record<string, FieldSpec>> = {
-  [K in keyof F]: (F[K]["type"] extends "number" | "amount" ? number : string) | null;
+  [K in keyof F]: (F[K]["type"] extends "number" | "amount" | "hours" ? number : string) | null;
 };
 
 export interface SummarizeRequest {
@@ -157,5 +157,26 @@ export class AiRequestError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "AiRequestError";
+  }
+}
+
+/** The provider answered with something that cannot be used, or did not answer. */
+export class AiProviderError extends Error {
+  readonly provider: string;
+  readonly kind: "http" | "network" | "refusal" | "truncated" | "invalid_output";
+
+  constructor(provider: string, kind: AiProviderError["kind"], message: string, options: { cause?: unknown } = {}) {
+    super(`${provider}: ${message}`, { cause: options.cause });
+    this.name = "AiProviderError";
+    this.provider = provider;
+    this.kind = kind;
+  }
+}
+
+/** The next call could pass the cost limit of this run, so it was not made. */
+export class AiBudgetError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiBudgetError";
   }
 }

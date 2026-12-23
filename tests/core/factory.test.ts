@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AI_PROVIDERS, createAi, createCrm, CRM_PROVIDERS } from "../../src/core/index.ts";
+import { createAi, createCrm } from "../../src/core/index.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -15,17 +15,11 @@ const CRM_KEYS: Record<string, Record<string, string>> = {
 };
 
 describe.each([
-  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER", providers: CRM_PROVIDERS, built: Object.keys(CRM_KEYS), missing: undefined },
-  { name: "createAi", create: createAi, variable: "AI_PROVIDER", providers: AI_PROVIDERS, built: [] as string[], missing: "claude" },
-])("$name", ({ create, variable, providers, built, missing }) => {
+  { name: "createCrm", create: createCrm, variable: "CRM_PROVIDER" },
+  { name: "createAi", create: createAi, variable: "AI_PROVIDER" },
+])("$name", ({ create, variable }) => {
   it.each([undefined, "", "mock", " MOCK "])("gives the mock for %j", (value) => {
     expect(create({ env: { [variable]: value } }).provider).toBe("mock");
-  });
-
-  it("says which adapters are not implemented yet", () => {
-    for (const provider of providers.filter((item) => item !== "mock" && !built.includes(item))) {
-      expect(() => create({ env: { [variable]: provider } })).toThrow(`"${provider}" is not implemented yet`);
-    }
   });
 
   it("lists the valid names when it gets an unknown one", () => {
@@ -33,8 +27,8 @@ describe.each([
   });
 
   it("reads process.env by default", () => {
-    vi.stubEnv(variable, missing ?? "nothing-like-this");
-    expect(() => create()).toThrow(missing === undefined ? "Unknown" : "not implemented yet");
+    vi.stubEnv(variable, "nothing-like-this");
+    expect(() => create()).toThrow("Unknown");
   });
 });
 

@@ -74,7 +74,7 @@ No accounts or keys. Six old leads: who is left out, three personal messages (on
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and set your company, hours and limits.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Read the first batch, then run it from cron a few times a day:
 
 ```ts

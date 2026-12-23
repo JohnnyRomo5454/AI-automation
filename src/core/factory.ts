@@ -1,5 +1,14 @@
 import { readFileSync } from "node:fs";
-import { MockAi, type AiAdapter, type MockAiOptions } from "./ai/index.ts";
+import {
+  ClaudeAi,
+  GeminiAi,
+  MockAi,
+  OpenAiAi,
+  type AiAdapter,
+  type ClaudeOptions,
+  type LlmOptions,
+  type MockAiOptions,
+} from "./ai/index.ts";
 import {
   AirtableCrm,
   GoHighLevelCrm,
@@ -40,6 +49,20 @@ export interface FactoryOptions<M> {
 export interface CrmFactoryOptions extends FactoryOptions<MockCrmOptions> {
   /** Used only by real CRMs: phone country, roles of users, logger... Keys come from `env`. */
   hosted?: HostedCrmOptions & HttpOptions;
+}
+
+export interface AiFactoryOptions extends FactoryOptions<MockAiOptions> {
+  /** Used only by real models: cost limit, logger, fetch... Keys and model names come from `env`. */
+  hosted?: LlmOptions & Pick<ClaudeOptions, "fetch">;
+}
+
+/** A positive number from the environment, or nothing. */
+function positive(env: Env, variable: string): number | undefined {
+  const value = env[variable]?.trim();
+  if (!value) return undefined;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) throw new Error(`${variable} must be a number above 0, not "${value}"`);
+  return number;
 }
 
 /** A key the adapter cannot work without. */
@@ -148,8 +171,27 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
 }
 
 /** Builds the adapter named in AI_PROVIDER. */
-export function createAi(options: FactoryOptions<MockAiOptions> = {}): AiAdapter {
-  const provider = readProvider(options.env ?? process.env, "AI_PROVIDER", AI_PROVIDERS);
+export function createAi(options: AiFactoryOptions = {}): AiAdapter {
+  const env: Env = options.env ?? process.env;
+  const provider = readProvider(env, "AI_PROVIDER", AI_PROVIDERS);
   if (provider === "mock") return new MockAi(options.mock);
-  throw new Error(`AI adapter "${provider}" is not implemented yet`);
+
+  const maxCostUsd = positive(env, "AI_MAX_COST_USD");
+  const inputPerMillion = positive(env, "AI_PRICE_INPUT_PER_M");
+  const outputPerMillion = positive(env, "AI_PRICE_OUTPUT_PER_M");
+  if ((inputPerMillion === undefined) !== (outputPerMillion === undefined)) {
+    throw new Error("Set both AI_PRICE_INPUT_PER_M and AI_PRICE_OUTPUT_PER_M, or neither");
+  }
+  const shared = (modelVariable: string): LlmOptions => {
+    const model = env[modelVariable]?.trim();
+    return {
+      ...options.hosted,
+      ...(model && { model }),
+      ...(maxCostUsd !== undefined && { maxCostUsd }),
+      ...(inputPerMillion !== undefined && outputPerMillion !== undefined && { pricing: { inputPerMillion, outputPerMillion } }),
+    };
+  };
+  if (provider === "claude") return new ClaudeAi({ ...shared("ANTHROPIC_MODEL"), apiKey: required(env, "ANTHROPIC_API_KEY") });
+  if (provider === "openai") return new OpenAiAi({ ...shared("OPENAI_MODEL"), apiKey: required(env, "OPENAI_API_KEY") });
+  return new GeminiAi({ ...shared("GEMINI_MODEL"), apiKey: required(env, "GEMINI_API_KEY") });
 }

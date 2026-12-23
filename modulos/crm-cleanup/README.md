@@ -74,7 +74,7 @@ No accounts or keys. Nine messy contacts: the dry run, the confirmation, and a s
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and set your country code.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Export a backup of your contacts, then run the dry run:
 
 ```ts

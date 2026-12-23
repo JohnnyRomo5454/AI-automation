@@ -75,7 +75,7 @@ flowchart LR
   Crm --> MockCrm["Mock CRM ✅"]
   Crm --> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets ✅"]
   Ai --> MockAi["Mock AI ✅"]
-  Ai -.-> RealAi["Claude · OpenAI · Gemini 🔜"]
+  Ai --> RealAi["Claude · OpenAI · Gemini"]
 ```
 
 - **Any CRM, any AI.** Modules only know the two interfaces. Changing provider is one line in `.env`.
@@ -85,7 +85,7 @@ flowchart LR
 | Path | Content |
 |---|---|
 | `src/core/crm` | Common CRM model, `CrmAdapter`, mock CRM and the seven real adapters |
-| `src/core/ai` | `AiAdapter`, mock AI, token usage |
+| `src/core/ai` | `AiAdapter`: mock, [Claude, OpenAI and Gemini](docs/adapters/ai.md), usage and cost limit |
 | `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |

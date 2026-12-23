@@ -1,0 +1,267 @@
+{
+  "classify": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "extract": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "{\"amount\": 1250.5, \"date\": \"2026-12-20\", \"email\": \"Ana.Perez@Example.test\", \"reference\": \"TR-88213\", \"bank\": null}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "summarize": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "{\"summary\": \"Ana asked for a roof repair quote. The visit is on December 22 at 10 am. She will send photos tonight.\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "draft": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "{\"subject\": \"Tu solicitud de techo\", \"body\": \"Hola Ana,\\n\\nGracias por escribir a Techos Demo. Carlos te responderá en breve.\\n\\nTechos Demo\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "notJson": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "Sure! The label is bad."
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "refusal": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [],
+    "stop_reason": "refusal",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "truncated": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"label\":"
+      }
+    ],
+    "stop_reason": "max_tokens",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "toolCall": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "text",
+        "text": "Let me look."
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_demo1",
+        "name": "find_contact",
+        "input": {
+          "email": "ana@example.test"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "final": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-6",
+    "content": [
+      {
+        "type": "text",
+        "text": "Ana Pérez is already a contact; I added a note."
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 210,
+      "output_tokens": 34,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "fallback": {
+    "id": "msg_demo",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-4-8",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "sig-old"
+      },
+      {
+        "type": "fallback",
+        "from": {
+          "model": "claude-opus-5-6"
+        },
+        "to": {
+          "model": "claude-opus-4-8"
+        }
+      },
+      {
+        "type": "text",
+        "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 100,
+      "output_tokens": 20,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "iterations": [
+        {
+          "type": "message",
+          "model": "claude-opus-5-6",
+          "input_tokens": 100,
+          "output_tokens": 5,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "type": "fallback_message",
+          "model": "claude-opus-4-8",
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        }
+      ]
+    }
+  }
+}

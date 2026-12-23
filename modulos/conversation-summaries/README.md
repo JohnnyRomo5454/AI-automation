@@ -72,7 +72,7 @@ No accounts or keys. A sales call, an email thread from an upset customer in Spa
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and set your time zone.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Call it from your phone or mail system's webhook. The module takes text: it does not transcribe audio.
 
 ```ts

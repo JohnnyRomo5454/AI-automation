@@ -77,7 +77,7 @@ No accounts or keys. Three finished jobs, a happy and an unhappy customer, and t
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and set your company, review link and contact.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Run it from cron every hour:
 
 ```ts

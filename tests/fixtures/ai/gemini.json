@@ -1,0 +1,201 @@
+{
+  "classify": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}"
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "extract": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "{\"amount\": 1250.5, \"date\": \"2026-12-20\", \"email\": \"Ana.Perez@Example.test\", \"reference\": \"TR-88213\", \"bank\": null}"
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "summarize": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "{\"summary\": \"Ana asked for a roof repair quote. The visit is on December 22 at 10 am. She will send photos tonight.\"}"
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "draft": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "{\"subject\": \"Tu solicitud de techo\", \"body\": \"Hola Ana,\\n\\nGracias por escribir a Techos Demo. Carlos te responderá en breve.\\n\\nTechos Demo\"}"
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "notJson": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "Sure! The label is bad."
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "refusal": {
+    "promptFeedback": {
+      "blockReason": "PROHIBITED_CONTENT"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "totalTokenCount": 190
+    }
+  },
+  "truncated": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "{\"label\":"
+            }
+          ]
+        },
+        "finishReason": "MAX_TOKENS",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "toolCall": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "functionCall": {
+                "name": "find_contact",
+                "args": {
+                  "email": "ana@example.test"
+                }
+              },
+              "thoughtSignature": "sig-demo"
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  },
+  "final": {
+    "candidates": [
+      {
+        "content": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "Ana Pérez is already a contact; I added a note."
+            }
+          ]
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 190,
+      "candidatesTokenCount": 30,
+      "thoughtsTokenCount": 12,
+      "totalTokenCount": 232
+    },
+    "modelVersion": "gemini-3.8-flash"
+  }
+}

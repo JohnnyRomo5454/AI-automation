@@ -87,7 +87,7 @@ The mock AI cannot see pictures: the [demo receipts](fixtures) carry their own t
 ## Setup
 
 1. Copy `config.example.json` to `config.json`, set your account names and limits.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Call it from where receipts arrive (email, WhatsApp, an upload form):
 
 ```ts

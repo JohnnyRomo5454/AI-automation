@@ -94,7 +94,7 @@ No accounts or keys. Five leads arrive: English by email, Spanish by WhatsApp, a
 ## Setup
 
 1. Copy `config.example.json` to `config.json` and adjust it.
-2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`).
+2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Connect your sending provider:
 
 ```ts
