@@ -15,7 +15,7 @@ Sin cuentas ni llaves:
 npm run demo:conversation-summaries
 ```
 
-Flujo de n8n para importar (versión reducida): [`n8n/conversation-summaries.json`](n8n/conversation-summaries.json).
+Flujo de n8n para importar (versión reducida): [`n8n/conversation-summaries.json`](n8n/conversation-summaries.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

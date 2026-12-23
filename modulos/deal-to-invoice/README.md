@@ -83,7 +83,7 @@ npm run demo:deal-to-invoice
 
 No accounts or keys. Three deals are won: an invoice sent by itself, one held because it has only internal notes and then corrected, and a contract in Spanish with IVA. The PDFs are in `modulos/deal-to-invoice/output/demo/`.
 
-**n8n version:** import [`n8n/deal-to-invoice.json`](n8n/deal-to-invoice.json). Tested on n8n 2.50. Turn on authentication in its webhook before real use. It runs without credentials, with demo CRM, AI and email in Code nodes and a plain one-page PDF. It takes the scope from the event, invoices only, in English; contracts, two languages, the full design and the reopened deal check are only in the TypeScript module.
+**n8n version:** import [`n8n/deal-to-invoice.json`](n8n/deal-to-invoice.json). Tested on n8n 2.50. Turn on authentication in its webhook before real use. It runs without credentials, with demo CRM, AI and email in Code nodes and a plain one-page PDF. It takes the scope from the event, invoices only, in English; contracts, two languages, the full design and the reopened deal check are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

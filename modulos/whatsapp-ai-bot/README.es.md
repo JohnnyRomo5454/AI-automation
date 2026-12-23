@@ -18,7 +18,7 @@ Sin cuentas ni llaves:
 npm run demo:whatsapp-ai-bot
 ```
 
-También hay un flujo de n8n para importar: [`n8n/whatsapp-ai-bot.json`](n8n/whatsapp-ai-bot.json).
+También hay un flujo de n8n para importar: [`n8n/whatsapp-ai-bot.json`](n8n/whatsapp-ai-bot.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

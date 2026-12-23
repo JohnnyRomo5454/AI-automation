@@ -17,7 +17,7 @@ Sin cuentas ni llaves:
 npm run demo:instant-reply
 ```
 
-Flujo de n8n para importar: [`n8n/instant-reply.json`](n8n/instant-reply.json).
+Flujo de n8n para importar: [`n8n/instant-reply.json`](n8n/instant-reply.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

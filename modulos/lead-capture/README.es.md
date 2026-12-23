@@ -17,7 +17,7 @@ Sin cuentas ni llaves:
 npm run demo:lead-capture
 ```
 
-También hay un flujo de n8n para importar: [`n8n/lead-capture.json`](n8n/lead-capture.json).
+También hay un flujo de n8n para importar: [`n8n/lead-capture.json`](n8n/lead-capture.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

@@ -79,7 +79,7 @@ npm run demo:weekly-report
 
 No accounts or keys. An invented fortnight of a roofing company. It prints the summary and saves the email to `modulos/weekly-report/output/weekly-report.html`: open it in your browser.
 
-**n8n version:** import [`n8n/weekly-report.json`](n8n/weekly-report.json). Tested on n8n 2.50. It runs without credentials, with invented data and demo CRM, AI, email and Slack in Code nodes. It is a shorter report: one currency format, conversion over all leads and no response time by person.
+**n8n version:** import [`n8n/weekly-report.json`](n8n/weekly-report.json). Tested on n8n 2.50. It runs without credentials, with invented data and demo CRM, AI, email and Slack in Code nodes. It is a shorter report: one currency format, conversion over all leads and no response time by person. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

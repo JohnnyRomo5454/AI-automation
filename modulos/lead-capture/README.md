@@ -79,7 +79,7 @@ npm run demo:lead-capture
 
 No accounts or keys. Six entries arrive: a hot lead, a Facebook lead in Spanish, a repeated webhook, a cold lead, a returning customer and a bot.
 
-**n8n version:** import [`n8n/lead-capture.json`](n8n/lead-capture.json). Tested on n8n 2.50. It runs without credentials, with a demo CRM and a demo AI in Code nodes, and notes on which nodes to replace. It covers the main path; the config file, the warnings and the AI timeout are only in the TypeScript module.
+**n8n version:** import [`n8n/lead-capture.json`](n8n/lead-capture.json). Tested on n8n 2.50. It runs without credentials, with a demo CRM and a demo AI in Code nodes. It covers the main path; the config file, the warnings and the AI timeout are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

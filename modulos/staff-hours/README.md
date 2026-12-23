@@ -76,7 +76,7 @@ npm run demo:staff-hours
 
 No accounts or keys. Three workers text their hours for a week, one day is missed and caught, and the pay comes out with overtime. Files are written to `modulos/staff-hours/output/`.
 
-**n8n version:** import [`n8n/staff-hours.json`](n8n/staff-hours.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and messages in Code nodes: log by message, YES to confirm, and the Friday pay. The form, daily check, pay periods, daily overtime and CSV/PDF are only in the TypeScript module. Turn on authentication in its webhook before real use.
+**n8n version:** import [`n8n/staff-hours.json`](n8n/staff-hours.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and messages in Code nodes: log by message, YES to confirm, and the Friday pay. The form, daily check, pay periods, daily overtime and CSV/PDF are only in the TypeScript module. Turn on authentication in its webhook before real use. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

@@ -84,7 +84,7 @@ npm run demo:appointments
 
 No accounts or keys. Two bookings (one in English, one in Spanish), two AI briefs, reminders, a no-show and an unmarked meeting.
 
-**n8n version:** import [`n8n/appointments.json`](n8n/appointments.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI, sending and alerts in Code nodes, and has both webhooks and the 15-minute run. It covers the main path; signature checks, WhatsApp, retries and business hours are only in the TypeScript module.
+**n8n version:** import [`n8n/appointments.json`](n8n/appointments.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI, sending and alerts in Code nodes, and has both webhooks and the 15-minute run. It covers the main path; signature checks, WhatsApp, retries and business hours are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

@@ -17,7 +17,7 @@ Sin cuentas ni llaves:
 npm run demo:payment-verification
 ```
 
-Flujo de n8n para importar: [`n8n/payment-verification.json`](n8n/payment-verification.json).
+Flujo de n8n para importar: [`n8n/payment-verification.json`](n8n/payment-verification.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

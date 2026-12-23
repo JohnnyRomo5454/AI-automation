@@ -85,7 +85,7 @@ npm run demo:whatsapp-ai-bot
 
 No accounts or keys. A booking from the first message to the reminder, one in Spanish that changes its day, four ways to reach a person, and a customer who goes quiet. The mock AI matches phrases: it shows the mechanics and the limits, not how well a real model understands.
 
-**n8n version:** import [`n8n/whatsapp-ai-bot.json`](n8n/whatsapp-ai-bot.json). Tested on n8n 2.50, by hand and by webhook. It runs without credentials, with demo AI, CRM and WhatsApp in Code nodes: FAQ, questions, three fixed times a day, booking and handover. Days by name, changes, cancellations, quiet customers and STOP are only in the TypeScript module.
+**n8n version:** import [`n8n/whatsapp-ai-bot.json`](n8n/whatsapp-ai-bot.json). Tested on n8n 2.50, by hand and by webhook. It runs without credentials, with demo AI, CRM and WhatsApp in Code nodes: FAQ, questions, three fixed times a day, booking and handover. Days by name, changes, cancellations, quiet customers and STOP are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

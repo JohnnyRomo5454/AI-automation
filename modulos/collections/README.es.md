@@ -15,7 +15,7 @@ Sin cuentas ni llaves:
 npm run demo:collections
 ```
 
-Flujo de n8n para importar: [`n8n/collections.json`](n8n/collections.json).
+Flujo de n8n para importar: [`n8n/collections.json`](n8n/collections.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Configuración
 

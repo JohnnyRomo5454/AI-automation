@@ -75,7 +75,7 @@ npm run demo:collections
 
 No accounts or keys. Five invoices of different ages: reminders, one in Spanish, a payment that stops them, a week later, and the report.
 
-**n8n version:** import [`n8n/collections.json`](n8n/collections.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and email in Code nodes. It has the schedule and the draft check; replies, pauses, partial payments, business hours, WhatsApp, escalation and the report are only in the TypeScript module.
+**n8n version:** import [`n8n/collections.json`](n8n/collections.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and email in Code nodes. It has the schedule and the draft check; replies, pauses, partial payments, business hours, WhatsApp, escalation and the report are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

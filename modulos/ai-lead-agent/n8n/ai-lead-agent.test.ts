@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import flow from "./ai-lead-agent.json" with { type: "json" };
+import { before } from "../../../tests/helpers/n8n.ts";
 
 type Json = Record<string, unknown>;
 type Item = { json: Json };
 
 const names = flow.nodes.map((node) => node.name);
-const connections = flow.connections as Record<string, { main: { node: string }[][] }>;
+const connections = flow.connections as unknown as Record<string, { main?: { node: string }[][] }>;
 
 /** Runs the flow like n8n does, loop included, with the few n8n variables its Code nodes use. */
 function runFlow(start: string, items: Item[] = [], replace: Record<string, (item: Json) => Json> = {}): Json[] {
@@ -16,8 +17,8 @@ function runFlow(start: string, items: Item[] = [], replace: Record<string, (ite
     const code = flow.nodes.find((node) => node.name === name)?.parameters.jsCode;
     if (code === undefined) return input;
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const execute = new Function("$input", "$getWorkflowStaticData", "$execution", code) as (...args: unknown[]) => Item[];
-    return execute({ all: () => input }, () => staticData, { id: "7" });
+    const execute = new Function("$", "$input", "$getWorkflowStaticData", "$execution", code) as (...args: unknown[]) => Item[];
+    return execute(before(input), { all: () => input }, () => staticData, { id: "7" });
   };
   const ended: Json[] = [];
   const waiting = [{ name: start, input: items }];
@@ -41,7 +42,7 @@ const decisions = (result: Json) => (result.audit as { decision: string }[]).map
 
 describe("n8n flow", () => {
   it("connects nodes that exist, and none is left alone", () => {
-    const reached = Object.values(connections).flatMap(({ main }) => main.flat().map((link) => link.node));
+    const reached = Object.values(connections).flatMap((outputs) => Object.values(outputs as Record<string, { node: string }[][]>).flat(2).map((link) => link.node));
     const connected = [...Object.keys(connections), ...reached];
     expect(connected.filter((name) => !names.includes(name))).toEqual([]);
     const working = flow.nodes.filter((node) => !node.type.endsWith(".stickyNote")).map((node) => node.name);

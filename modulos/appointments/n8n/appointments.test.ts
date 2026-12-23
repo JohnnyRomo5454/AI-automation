@@ -4,6 +4,7 @@ import calcomNoShow from "../fixtures/calcom-no-show.json" with { type: "json" }
 import calcomRescheduled from "../fixtures/calcom-booking-rescheduled.json" with { type: "json" };
 import calendlyCreated from "../fixtures/calendly-invitee-created.json" with { type: "json" };
 import flow from "./appointments.json" with { type: "json" };
+import { before } from "../../../tests/helpers/n8n.ts";
 
 type Item = { json: Record<string, unknown> };
 
@@ -24,8 +25,8 @@ function runner() {
       }
     }
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const execute = new Function("$input", "$getWorkflowStaticData", "Date", code) as (...args: unknown[]) => Item[];
-    return execute({ all: () => items }, () => staticData, FixedDate);
+    const execute = new Function("$", "$input", "$getWorkflowStaticData", "Date", code) as (...args: unknown[]) => Item[];
+    return execute(before(items), { all: () => items }, () => staticData, FixedDate);
   };
   const webhook = (now: string, body: unknown) =>
     run("Save the booking (demo CRM)", now, run("Read the booking", now, [{ json: { body } }])).map((item) => item.json);
@@ -45,7 +46,7 @@ const MONDAY = "2026-01-05T15:00:00Z";
 
 describe("n8n flow", () => {
   it("connects nodes that exist, and none is left alone", () => {
-    const reached = Object.values(flow.connections).flatMap(({ main }) => main.flat().map((link) => link.node));
+    const reached = Object.values(flow.connections).flatMap((outputs) => Object.values(outputs).flat(2).map((link) => link.node));
     const connected = [...Object.keys(flow.connections), ...reached];
     expect(connected.filter((name) => !names.includes(name))).toEqual([]);
     const working = flow.nodes.filter((node) => !node.type.endsWith(".stickyNote")).map((node) => node.name);

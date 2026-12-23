@@ -69,7 +69,7 @@ npm run demo:cold-reactivation
 
 No accounts or keys. Six old leads: who is left out, three personal messages (one in Spanish), a reply and the response rate.
 
-**n8n version:** import [`n8n/cold-reactivation.json`](n8n/cold-reactivation.json) `[VERIFICAR node names on your n8n version]`. It runs without credentials, with demo CRM, AI and email in Code nodes. It is a reduced version: selection, message, draft check and daily limit; replies, WhatsApp, business hours and metrics are only in the TypeScript module.
+**n8n version:** import [`n8n/cold-reactivation.json`](n8n/cold-reactivation.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and email in Code nodes. It is a reduced version: selection, message, draft check and daily limit; replies, WhatsApp, business hours and metrics are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 

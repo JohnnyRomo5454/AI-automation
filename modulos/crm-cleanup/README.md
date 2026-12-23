@@ -69,7 +69,7 @@ npm run demo:crm-cleanup
 
 No accounts or keys. Nine messy contacts: the dry run, the confirmation, and a second run with nothing left.
 
-**n8n version:** import [`n8n/crm-cleanup.json`](n8n/crm-cleanup.json) `[VERIFICAR node names on your n8n version]`. It runs without credentials, with demo CRM and AI in Code nodes. It is a reduced version: exact duplicates and format fixes; merging and most suggestions are only in the TypeScript module.
+**n8n version:** import [`n8n/crm-cleanup.json`](n8n/crm-cleanup.json). Tested on n8n 2.50. It runs without credentials, with demo CRM and AI in Code nodes. It is a reduced version: exact duplicates and format fixes; merging and most suggestions are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
 
 ## Setup
 
