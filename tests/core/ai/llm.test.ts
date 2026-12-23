@@ -64,7 +64,7 @@ const PROVIDERS = [
     fixtures: geminiFixtures,
     build: (options: LlmOptions, fetch: typeof globalThis.fetch) =>
       new GeminiAi({ ...options, apiKey: "test-key-123456", fetch, retry: { sleep: async () => undefined } }),
-    url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    url: "https://generativelanguage.googleapis.com/v1beta/interactions",
     inputTokens: 190,
     outputTokens: 42, // 30 of answer and 12 of thinking
   },
@@ -79,7 +79,9 @@ describe.each(PROVIDERS)("$provider", ({ provider, fixtures, build, url, inputTo
       sent.push({ url: request.url.split("?")[0]!, headers: request.headers, body: JSON.parse(await request.text()) as Body });
       const next = queue.shift();
       if (next === undefined) throw new Error("No more recorded responses");
-      const [status, body] = typeof next === "string" ? [200, fixtures[next]] : [next.status, next.body ?? {}];
+      const recorded = typeof next === "string" ? (fixtures[next] as { error?: unknown }) : undefined;
+      // A recorded error body came with a 400.
+      const [status, body] = typeof next === "string" ? [recorded?.error ? 400 : 200, recorded] : [next.status, next.body ?? {}];
       return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     }) as typeof globalThis.fetch;
     const ai: LlmAdapter = build({ logger: silent, ...options }, fetch);
@@ -130,7 +132,7 @@ describe.each(PROVIDERS)("$provider", ({ provider, fixtures, build, url, inputTo
     const { ai, sent } = setup(["extract"]);
     const fields = { amount: { type: "amount" }, date: { type: "date" }, email: { type: "email" }, reference: { type: "text" }, bank: { type: "text" } } as const;
     await expect(ai.extract({ text: "receipt", image: PDF, fields })).resolves.toMatchObject({ amount: 1250.5 });
-    const type = { claude: '"type":"document"', openai: '"type":"input_file"', gemini: '"mimeType":"application/pdf"' }[provider];
+    const type = { claude: '"type":"document"', openai: '"type":"input_file"', gemini: '"type":"document"' }[provider];
     expect(written(sent[0]!)).toContain(type);
   });
 
@@ -197,11 +199,13 @@ describe.each(PROVIDERS)("$provider", ({ provider, fixtures, build, url, inputTo
   it.each([
     ["refusal", "refusal"],
     ["truncated", "truncated"],
-  ] as const)("does not repeat a %s answer, but counts what it cost", async (fixture, kind) => {
+  ] as const)("does not repeat a %s answer, and records the call", async (fixture, kind) => {
     const { ai, sent } = setup([fixture]);
     await expect(ai.classify({ text: "hi", labels: ["a", "b"] })).rejects.toMatchObject({ kind });
     expect(sent).toHaveLength(1);
-    expect(ai.usage().inputTokens).toBeGreaterThan(0);
+    expect(ai.usage().calls).toBe(1);
+    // Gemini rejects a blocked request before answering: nothing to count.
+    if (provider !== "gemini" || kind !== "refusal") expect(ai.usage().inputTokens).toBeGreaterThan(0);
   });
 
   it("does not make a call that could pass the cost limit", async () => {
@@ -260,8 +264,8 @@ describe.each(PROVIDERS)("$provider", ({ provider, fixtures, build, url, inputTo
     const second = written(sent[1]!);
     expect(second).toContain("Ana Pérez");
     // What each provider needs to get back exactly: thinking, reasoning or thought signature.
-    expect(second).toContain({ claude: '"signature":"sig-demo"', openai: '"encrypted_content":"enc-demo"', gemini: '"thoughtSignature":"sig-demo"' }[provider]);
-    expect(second).toContain({ claude: '"tool_use_id":"toolu_demo1"', openai: '"type":"function_call_output","call_id":"call_demo1"', gemini: '"functionResponse":{"name":"find_contact"' }[provider]);
+    expect(second).toContain({ claude: '"signature":"sig-demo"', openai: '"encrypted_content":"enc-demo"', gemini: '"signature":"sig-demo"' }[provider]);
+    expect(second).toContain({ claude: '"tool_use_id":"toolu_demo1"', openai: '"type":"function_call_output","call_id":"call_demo1"', gemini: '"type":"function_result","call_id":"fc_demo1"' }[provider]);
     expect(written(sent[0]!)).not.toContain("$schema");
   });
 

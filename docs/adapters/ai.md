@@ -22,7 +22,7 @@
 |---|---|---|---|
 | `claude` | `claude-opus-5-6` | 4 / 20 | Messages API, official SDK |
 | `openai` | `gpt-6.2-sol` | 2 / 10 | Responses API, `store: false` |
-| `gemini` | `gemini-3.8-flash` | 1.50 / 7.50 from 2027-01-01 (half before) | `generateContent` |
+| `gemini` | `gemini-3.8-flash` | 1.50 / 7.50 from 2027-01-01 (half before) | Interactions API, `store: false` |
 
 Cheaper models already priced: `claude-sonnet-5-6` (2 / 10), `claude-haiku-5-5` (0.10 / 0.50), `gpt-6.1-terra` (1 / 5), `gpt-6-luna` (0.10 / 0.50), `gemini-3.5-flash-lite` (0.30 / 2.50). Prices were read on 2026-12-23 and are in [`pricing.ts`](../../src/core/ai/pricing.ts). For any other model, set `AI_PRICE_INPUT_PER_M` and `AI_PRICE_OUTPUT_PER_M`: without a price the adapter does not start, because it could not keep the limit.
 
@@ -56,7 +56,7 @@ Cheaper models already priced: `claude-sonnet-5-6` (2 / 10), `claude-haiku-5-5` 
 ## To check with a real key `[VERIFICAR]`
 
 - One call of each kind per provider (classify, extract with a receipt picture and a PDF, summarize, draft in Spanish, one agent run).
-- **Gemini:** the guides now lead with the newer Interactions API; `generateContent` is still in the reference. Confirm it accepts `responseJsonSchema` and returning thought signatures for the chosen model.
+- **Gemini:** that `total_output_tokens` does not already include thinking (we add both, so the estimate errs high), that a cut-off answer comes as `incomplete`, and that the chosen model accepts `thinking_level`.
 - **OpenAI:** replaying reasoning items with `store: false` in the agent loop.
 - That the models and prices above are still current.
 - The wording of the prompts with the client's real messages, in both languages.

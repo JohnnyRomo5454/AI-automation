@@ -31,7 +31,7 @@
 ## Fase 4: Adaptadores reales (solo con respuestas grabadas, sin cuentas)
 - [x] HubSpot y GoHighLevel
 - [x] Pipedrive, Zoho, Salesforce y Airtable/Sheets
-- [ ] Claude, OpenAI y Gemini
+- [x] Claude, OpenAI y Gemini
 
 ## Fase 5: Formatos
 - [ ] Cada módulo como flujo de n8n (con nodos de IA), escenario de Make y guía de workflow de GoHighLevel

@@ -46,11 +46,12 @@ export async function postJson(
   }
 }
 
-/** The provider's explanation, without the emails or phones it may quote from the request. */
+/** The provider's code and explanation, without the emails or phones it may quote from the request. */
 function reason(body: string): string {
   let message = body;
   try {
-    message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body;
+    const { code, message: said } = (JSON.parse(body) as { error?: { code?: unknown; message?: string } }).error ?? {};
+    if (said !== undefined) message = typeof code === "string" ? `${code}: ${said}` : said;
   } catch {
     // Not JSON: keep the text.
   }

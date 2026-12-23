@@ -1,201 +1,215 @@
 {
   "classify": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}"
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"label\": \"bad\", \"confidence\": 0.92, \"reason\": \"Says nobody came to the appointment\"}"
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "extract": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "{\"amount\": 1250.5, \"date\": \"2026-12-20\", \"email\": \"Ana.Perez@Example.test\", \"reference\": \"TR-88213\", \"bank\": null}"
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"amount\": 1250.5, \"date\": \"2026-12-20\", \"email\": \"Ana.Perez@Example.test\", \"reference\": \"TR-88213\", \"bank\": null}"
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "summarize": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "{\"summary\": \"Ana asked for a roof repair quote. The visit is on December 22 at 10 am. She will send photos tonight.\"}"
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"summary\": \"Ana asked for a roof repair quote. The visit is on December 22 at 10 am. She will send photos tonight.\"}"
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "draft": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "{\"subject\": \"Tu solicitud de techo\", \"body\": \"Hola Ana,\\n\\nGracias por escribir a Techos Demo. Carlos te responderá en breve.\\n\\nTechos Demo\"}"
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"subject\": \"Tu solicitud de techo\", \"body\": \"Hola Ana,\\n\\nGracias por escribir a Techos Demo. Carlos te responderá en breve.\\n\\nTechos Demo\"}"
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "notJson": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "Sure! The label is bad."
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "Sure! The label is bad."
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "refusal": {
-    "promptFeedback": {
-      "blockReason": "PROHIBITED_CONTENT"
-    },
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "totalTokenCount": 190
+    "error": {
+      "code": "safety",
+      "message": "Request blocked due to safety violations (harmful content). Please modify your input and retry."
     }
   },
   "truncated": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "incomplete",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "{\"label\":"
-            }
-          ]
-        },
-        "finishReason": "MAX_TOKENS",
-        "index": 0
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"label\":"
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "toolCall": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "requires_action",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "functionCall": {
-                "name": "find_contact",
-                "args": {
-                  "email": "ana@example.test"
-                }
-              },
-              "thoughtSignature": "sig-demo"
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "thought",
+        "signature": "sig-demo"
+      },
+      {
+        "type": "function_call",
+        "id": "fc_demo1",
+        "name": "find_contact",
+        "arguments": {
+          "email": "ana@example.test"
+        }
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   },
   "final": {
-    "candidates": [
+    "id": "interaction_demo",
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "status": "completed",
+    "steps": [
       {
-        "content": {
-          "role": "model",
-          "parts": [
-            {
-              "text": "Ana Pérez is already a contact; I added a note."
-            }
-          ]
-        },
-        "finishReason": "STOP",
-        "index": 0
+        "type": "model_output",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ana Pérez is already a contact; I added a note."
+          }
+        ]
       }
     ],
-    "usageMetadata": {
-      "promptTokenCount": 190,
-      "candidatesTokenCount": 30,
-      "thoughtsTokenCount": 12,
-      "totalTokenCount": 232
-    },
-    "modelVersion": "gemini-3.8-flash"
+    "usage": {
+      "total_input_tokens": 190,
+      "total_output_tokens": 30,
+      "total_thought_tokens": 12,
+      "total_tokens": 232
+    }
   }
 }
