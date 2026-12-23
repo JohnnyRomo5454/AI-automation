@@ -16,7 +16,7 @@ Sin cuentas ni llaves:
 npm run demo:cold-reactivation
 ```
 
-Flujo de n8n para importar (versión reducida): [`n8n/cold-reactivation.json`](n8n/cold-reactivation.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Flujo de n8n para importar (versión reducida): [`n8n/cold-reactivation.json`](n8n/cold-reactivation.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/cold-reactivation.md) y [GoHighLevel](gohighlevel/cold-reactivation.md) (en inglés).
 
 ## Configuración
 

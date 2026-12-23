@@ -15,7 +15,7 @@ Sin cuentas ni llaves:
 npm run demo:deal-to-invoice
 ```
 
-Los PDF quedan en `modulos/deal-to-invoice/output/demo/`. Flujo de n8n para importar: [`n8n/deal-to-invoice.json`](n8n/deal-to-invoice.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Los PDF quedan en `modulos/deal-to-invoice/output/demo/`. Flujo de n8n para importar: [`n8n/deal-to-invoice.json`](n8n/deal-to-invoice.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/deal-to-invoice.md) y [GoHighLevel](gohighlevel/deal-to-invoice.md) (en inglés).
 
 ## Configuración
 

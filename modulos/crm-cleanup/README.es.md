@@ -15,7 +15,7 @@ Sin cuentas ni llaves:
 npm run demo:crm-cleanup
 ```
 
-Flujo de n8n para importar (versión reducida): [`n8n/crm-cleanup.json`](n8n/crm-cleanup.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Flujo de n8n para importar (versión reducida): [`n8n/crm-cleanup.json`](n8n/crm-cleanup.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/crm-cleanup.md) y [GoHighLevel](gohighlevel/crm-cleanup.md) (en inglés).
 
 ## Configuración
 

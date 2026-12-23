@@ -89,7 +89,7 @@ npm run demo:instant-reply
 
 No accounts or keys. Five leads arrive: English by email, Spanish by WhatsApp, a Saturday, a spammer and a person who asked not to be contacted.
 
-**n8n version:** import [`n8n/instant-reply.json`](n8n/instant-reply.json). Tested on n8n 2.50. It runs without credentials, with demo AI, sending and CRM in Code nodes. It covers the main path; guards on AI drafts, cooldown, retries and alerts are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/instant-reply.json`](n8n/instant-reply.json). Tested on n8n 2.50. It runs without credentials, with demo AI, sending and CRM in Code nodes. It covers the main path; guards on AI drafts, cooldown, retries and alerts are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/instant-reply.md) and [GoHighLevel](gohighlevel/instant-reply.md).
 
 ## Setup
 

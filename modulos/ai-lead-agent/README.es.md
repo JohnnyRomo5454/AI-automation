@@ -18,7 +18,7 @@ Sin cuentas ni llaves:
 npm run demo:ai-lead-agent
 ```
 
-También hay un flujo de n8n para importar: [`n8n/ai-lead-agent.json`](n8n/ai-lead-agent.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+También hay un flujo de n8n para importar: [`n8n/ai-lead-agent.json`](n8n/ai-lead-agent.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/ai-lead-agent.md) y [GoHighLevel](gohighlevel/ai-lead-agent.md) (en inglés).
 
 ## Configuración
 

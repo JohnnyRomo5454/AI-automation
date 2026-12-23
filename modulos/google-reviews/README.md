@@ -72,7 +72,7 @@ npm run demo:google-reviews
 
 No accounts or keys. Three finished jobs, a happy and an unhappy customer, and two reviews with drafts.
 
-**n8n version:** import [`n8n/google-reviews.json`](n8n/google-reviews.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and email in Code nodes. It is a reduced version: the request with the link for everyone, and a drafted reply to each new review for a person to approve. The check-in, the team path and publishing are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/google-reviews.json`](n8n/google-reviews.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI and email in Code nodes. It is a reduced version: the request with the link for everyone, and a drafted reply to each new review for a person to approve. The check-in, the team path and publishing are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/google-reviews.md) and [GoHighLevel](gohighlevel/google-reviews.md).
 
 ## Setup
 

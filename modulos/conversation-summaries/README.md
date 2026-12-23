@@ -67,7 +67,7 @@ npm run demo:conversation-summaries
 
 No accounts or keys. A sales call, an email thread from an upset customer in Spanish, and a repeated delivery.
 
-**n8n version:** import [`n8n/conversation-summaries.json`](n8n/conversation-summaries.json). Tested on n8n 2.50. It runs without credentials, with demo AI and CRM in Code nodes. It is a reduced version: owners, dates and email history are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/conversation-summaries.json`](n8n/conversation-summaries.json). Tested on n8n 2.50. It runs without credentials, with demo AI and CRM in Code nodes. It is a reduced version: owners, dates and email history are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/conversation-summaries.md) and [GoHighLevel](gohighlevel/conversation-summaries.md).
 
 ## Setup
 

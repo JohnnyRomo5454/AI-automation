@@ -15,7 +15,7 @@ Sin cuentas ni llaves:
 npm run demo:appointments
 ```
 
-Flujo de n8n para importar: [`n8n/appointments.json`](n8n/appointments.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Flujo de n8n para importar: [`n8n/appointments.json`](n8n/appointments.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/appointments.md) y [GoHighLevel](gohighlevel/appointments.md) (en inglés).
 
 ## Configuración
 

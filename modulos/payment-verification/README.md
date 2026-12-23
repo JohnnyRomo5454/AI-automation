@@ -82,7 +82,7 @@ No accounts or keys. Five receipts: one approved, one short, the first one reuse
 
 The mock AI cannot see pictures: the [demo receipts](fixtures) carry their own text inside the file, and that is what it reads. A real AI adapter reads the pixels.
 
-**n8n version:** import [`n8n/payment-verification.json`](n8n/payment-verification.json). Tested on n8n 2.50. Turn on authentication in its webhook before real use. It runs without credentials, with demo CRM, AI and alerts in Code nodes. It reads pasted text only and applies the main rules; matching without an invoice number, pictures, tolerance, currencies and file fingerprints are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/payment-verification.json`](n8n/payment-verification.json). Tested on n8n 2.50. Turn on authentication in its webhook before real use. It runs without credentials, with demo CRM, AI and alerts in Code nodes. It reads pasted text only and applies the main rules; matching without an invoice number, pictures, tolerance, currencies and file fingerprints are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/payment-verification.md) and [GoHighLevel](gohighlevel/payment-verification.md).
 
 ## Setup
 

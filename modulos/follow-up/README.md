@@ -77,7 +77,7 @@ npm run demo:follow-up
 
 No accounts or keys. Ten days in one second: three leads, a reply nobody sees, a qualified lead, a change of status and every alert.
 
-**n8n version:** import [`n8n/follow-up.json`](n8n/follow-up.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI, sending and alerts in Code nodes. It covers the main path; appointments, human notes as activity, retries and draft guards are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/follow-up.json`](n8n/follow-up.json). Tested on n8n 2.50. It runs without credentials, with demo CRM, AI, sending and alerts in Code nodes. It covers the main path; appointments, human notes as activity, retries and draft guards are only in the TypeScript module. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/follow-up.md) and [GoHighLevel](gohighlevel/follow-up.md).
 
 ## Setup
 

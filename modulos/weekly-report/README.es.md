@@ -15,7 +15,7 @@ Sin cuentas ni llaves. Guarda el correo en `modulos/weekly-report/output/`:
 npm run demo:weekly-report
 ```
 
-Flujo de n8n para importar: [`n8n/weekly-report.json`](n8n/weekly-report.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Flujo de n8n para importar: [`n8n/weekly-report.json`](n8n/weekly-report.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/weekly-report.md) y [GoHighLevel](gohighlevel/weekly-report.md) (en inglés).
 
 ## Configuración
 

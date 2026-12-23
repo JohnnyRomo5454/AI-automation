@@ -88,7 +88,7 @@ npm run demo:ai-lead-agent
 
 No accounts or keys. An urgent lead, a lead whose notes change the story, a message that tries to give orders to the AI, a question in Spanish, a run stopped by its budget, and the audit log. The mock AI follows fixed rules, so it shows the mechanics and the limits, not how well a real model writes.
 
-**n8n version:** import [`n8n/ai-lead-agent.json`](n8n/ai-lead-agent.json). Tested on n8n 2.50, by hand and by webhook. It runs without credentials, with demo CRM and AI in Code nodes. It has the loop, whitelist, limits, evidence check and log; questions from the team, review mode, unchanged leads and the chained log are only in the TypeScript module. Turn on authentication in its webhook before real use. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)).
+**n8n version:** import [`n8n/ai-lead-agent.json`](n8n/ai-lead-agent.json). Tested on n8n 2.50, by hand and by webhook. It runs without credentials, with demo CRM and AI in Code nodes. It has the loop, whitelist, limits, evidence check and log; questions from the team, review mode, unchanged leads and the chained log are only in the TypeScript module. Turn on authentication in its webhook before real use. Real AI is built in, switched off: turn on the two AI nodes and add your Anthropic credential ([docs/n8n.md](../../docs/n8n.md)). Also as build guides for [Make](make/ai-lead-agent.md) and [GoHighLevel](gohighlevel/ai-lead-agent.md).
 
 ## Setup
 

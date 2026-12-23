@@ -16,7 +16,7 @@ Sin cuentas ni llaves:
 npm run demo:follow-up
 ```
 
-Flujo de n8n para importar: [`n8n/follow-up.json`](n8n/follow-up.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)).
+Flujo de n8n para importar: [`n8n/follow-up.json`](n8n/follow-up.json). Trae la IA real apagada: se encienden los dos nodos de IA y se pone la credencial de Anthropic ([docs/n8n.md](../../docs/n8n.md)). También hay guías para montarlo en [Make](make/follow-up.md) y [GoHighLevel](gohighlevel/follow-up.md) (en inglés).
 
 ## Configuración
 
