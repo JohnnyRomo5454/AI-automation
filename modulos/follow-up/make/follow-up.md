@@ -17,9 +17,10 @@ A message sequence per status that stops on reply or opt-out, and an alert when 
 | 5 | Filter | a step is due (new: day 1, 3, 7; contacted: day 2, 5), no reply since, not do-not-contact, business hours |
 | 6 | Data store > Add/Replace a Record | mark the step **before** sending |
 | 7 | **AI:** Anthropic Claude > Create a Prompt, then JSON > Parse JSON | system prompt below; the user message is the data between `<data>` and `</data>` |
-| 8 | Email > Send an email | add the opt-out line after the AI text |
-| 9 | CRM note | step sent |
-| 10 | Second route from the Iterator | no activity for 4 h: alert the owner and the manager once |
+| 8 | Filter | the draft has no amount, discount, promise or link; otherwise use the fixed template |
+| 9 | Email > Send an email | add the opt-out line after the AI text |
+| 10 | CRM note | step sent |
+| 11 | Second route from the Iterator | no activity for 4 h: alert the owner and the manager once |
 
 A *Filter* is the condition set on the line between two modules. CRM modules are those of the client's CRM.
 

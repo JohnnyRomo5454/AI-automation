@@ -11,9 +11,10 @@ A message sequence per status that stops on reply or opt-out, and an alert when 
 | 1 | Wait Step | until day 1, inside business hours |
 | 2 | If Else | still the same stage and no reply |
 | 3 | **AI:** AI Prompt | instruction below, with the custom values it needs; save the answer to use in the next step |
-| 4 | Send Email or Send SMS | with the opt-out line |
-| 5 | Wait Step / If Else / send | repeat for days 3 and 7 |
-| 6 | Second workflow: Stale Opportunities trigger | Send Internal Notification to the owner and the manager |
+| 4 | If Else | the draft contains `$`, `%`, `discount`, `guarantee` or `http`: use the fixed text |
+| 5 | Send Email or Send SMS | with the opt-out line |
+| 6 | Wait Step / If Else / send | repeat for days 3 and 7 |
+| 7 | Second workflow: Stale Opportunities trigger | Send Internal Notification to the owner and the manager |
 
 Action names are those of HighLevel's help center (read December 2026). `[VERIFICAR]` which are paid extras in the client's plan.
 

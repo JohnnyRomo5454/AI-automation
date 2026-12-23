@@ -120,7 +120,7 @@ describe("suggestions", () => {
   it("fills what can be worked out, and marks it as a suggestion", async () => {
     const t = setup([
       contact("c1", "Sofia", { email: "sofia.reyes@blue-peak.test" }),
-      contact("c2", "Mark", { lastName: "Hill", email: "mark@gmial.com", company: "x", language: "en" }),
+      contact("c2", "Mark", { lastName: "Hill", email: "mark@freemial.test", company: "x", language: "en" }),
       contact("c3", "Joe", { lastName: "Park", email: "joe@northwind.test", company: "Northwind Supplies", language: "en" }),
       contact("c4", "Kim", { lastName: "Cho", email: "kim@northwind.test", language: "en" }),
       contact("c5", "Lee", { lastName: "Wu", email: "lee@freemail.test", language: "en" }),
@@ -128,7 +128,7 @@ describe("suggestions", () => {
     expect(changes(await t.cleanup.plan())).toEqual([
       ["c1", "company", "Blue Peak", "suggestion"],
       ["c1", "lastName", "Reyes", "suggestion"],
-      ["c2", "email", "mark@gmail.com", "suggestion"],
+      ["c2", "email", "mark@freemail.test", "suggestion"],
       ["c4", "company", "Northwind Supplies", "suggestion"],
     ]);
   });

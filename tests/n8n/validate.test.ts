@@ -57,7 +57,7 @@ describe("validateWorkflow", () => {
     ["sk-ant-" + "a".repeat(24), "Anthropic or OpenAI key"],
     ["AIza" + "b".repeat(35), "Google API key"],
     ["Bearer " + "c".repeat(30), "bearer token"],
-    ["owner@real-company.com", "must end in .test"],
+    ["owner@example.com", "must end in .test"],
   ])("catches a pasted secret or real address", (value, expected) => {
     expect(problemsOf((flow) => void (flow.nodes[1]!.parameters = { jsCode: `return [{ json: { value: '${value}' } }];` }))).toContain(expected);
   });

@@ -11,9 +11,10 @@ One message to old leads who did not buy, with a daily limit and a task when the
 | 1 | If Else | no do not disturb, no open opportunity, never reactivated |
 | 2 | Drip Mode | the daily batch size |
 | 3 | **AI:** AI Prompt | instruction below, with the custom values it needs; save the answer to use in the next step |
-| 4 | Send Email or Send SMS | with the opt-out line |
-| 5 | Add Contact Tag | `reactivated` |
-| 6 | Goal Event: reply | Add Task and Send Internal Notification |
+| 4 | If Else | the draft contains `$`, `%`, `discount`, `guarantee` or `http`: use the fixed text |
+| 5 | Send Email or Send SMS | with the opt-out line |
+| 6 | Add Contact Tag | `reactivated` |
+| 7 | Goal Event: reply | Add Task and Send Internal Notification |
 
 Action names are those of HighLevel's help center (read December 2026). `[VERIFICAR]` which are paid extras in the client's plan.
 

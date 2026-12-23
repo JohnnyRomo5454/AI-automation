@@ -25,11 +25,6 @@ export interface Suggestion {
   reason: string;
 }
 
-const TYPOS: Record<string, string> = {
-  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmail.con": "gmail.com", "gmail.co": "gmail.com", "gamil.com": "gmail.com",
-  "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com",
-};
-
 const domainOf = (contact: Contact): string | undefined => normalizeEmail(contact.email)?.split("@")[1];
 
 export interface SuggestContext {
@@ -81,7 +76,7 @@ export async function suggestFor(context: SuggestContext, contact: Contact): Pro
   const email = normalizeEmail(contact.email);
   const [local = "", domain] = email?.split("@") ?? [];
 
-  const fixed = domain === undefined ? undefined : TYPOS[domain];
+  const fixed = domain === undefined ? undefined : config.suggestions.emailTypos[domain];
   if (fixed !== undefined) suggestions.push({ field: "email", to: `${local}@${fixed}`, source: "typo", reason: `"${domain}" looks like a typo of "${fixed}"` });
 
   const business = domain !== undefined && fixed === undefined && !config.suggestions.freeEmailDomains.includes(domain) ? domain : undefined;

@@ -21,7 +21,7 @@ npm run demo
 
 Three invented leads come in. The demo saves them, scores them with AI, assigns them round-robin, adds a note and drafts a reply in the lead's language. It uses an in-memory CRM and a rule-based AI, so nothing leaves your computer.
 
-Each finished module has its own demo:
+Each module has its own demo:
 
 ```bash
 npm run demo:lead-capture
@@ -79,7 +79,7 @@ flowchart LR
   Crm --> MockCrm["Mock CRM ✅"]
   Crm --> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets ✅"]
   Ai --> MockAi["Mock AI ✅"]
-  Ai --> RealAi["Claude · OpenAI · Gemini"]
+  Ai --> RealAi["Claude · OpenAI · Gemini ✅"]
 ```
 
 - **Any CRM, any AI.** Modules only know the two interfaces. Changing provider is one line in `.env`.
@@ -93,7 +93,7 @@ flowchart LR
 | `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |
-| `modulos/` | The modules, one folder each, added as they are finished |
+| `modulos/` | The 15 modules, one folder each |
 
 ## Supported CRMs
 

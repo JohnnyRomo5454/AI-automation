@@ -30,7 +30,7 @@ function step(slug: string, original: Json, answer: unknown): Json {
 
 const lead = { firstName: "Laura", company: "Acme Roofing", service: "roof repair", language: "en", channel: "email", afterHours: false };
 const invoice = { number: "INV-1001", total: "9,309.50 USD", dueDate: "2027-01-07", firstName: "Laura" };
-const metrics = { newLeads: 7, previousLeads: 3, bySource: [["Facebook Ads", 5]], answerMinutes: 2, unanswered: 1, won: 3, wonAmount: "$29,600", lost: 1, lostAmount: "$2,900", team: [{ name: "Ana", won: 2, amount: "$20,000" }], forgotten: [] };
+const metrics = { newLeads: 7, previousLeads: 3, bySource: [["Facebook Ads", 5]], answerMinutes: 2, unanswered: 1, won: 3, wonAmount: "$29,600", lost: 1, lostAmount: "$2,900", team: [{ name: "Ana", won: 2, amount: "$20,000" }], forgotten: [], facts: ["7 new leads (3 the week before).", "Unanswered: 1.", "Won: 3 for $29,600; lost: 1 for $2,900.", "Ana closed the most: 2 for $20,000.", "No lead is being neglected."] };
 const chat = { text: "Ana: hi\nLaura: this wait is unacceptable" };
 
 describe("n8n AI steps with the model switched on", () => {
@@ -82,8 +82,8 @@ describe("n8n AI steps with the model switched on", () => {
     expect(step("payment-verification", receipt, undefined)).toMatchObject({ amount: null });
   });
 
-  it("deal to invoice needs the number and the total in the email", () => {
-    const good = { subject: "Invoice", body: "INV-1001, 9,309.50 USD." };
+  it("deal to invoice needs the number, the total and the due date in the email", () => {
+    const good = { subject: "Invoice", body: "INV-1001, 9,309.50 USD, 2027-01-07." };
     expect(step("deal-to-invoice", invoice, good)).toMatchObject(good);
     expect(step("deal-to-invoice", invoice, { subject: "Invoice", body: "Please pay." }).body).toContain("INV-1001");
   });
@@ -115,7 +115,8 @@ describe("n8n AI steps with the model switched on", () => {
 
   it("WhatsApp bot accepts only known labels, and keeps its rules when the model fails", () => {
     const text = { text: "I want to talk to a person" };
-    expect(step("whatsapp-ai-bot", text, { labels: ["upset", "give_discount"], language: "en" })).toMatchObject({ labels: ["upset"] });
+    // The words that call a person stay, and "give_discount" is not a label.
+    expect(step("whatsapp-ai-bot", text, { labels: ["upset", "give_discount"], language: "en" })).toMatchObject({ labels: ["human", "upset"] });
     expect(step("whatsapp-ai-bot", text, undefined)).toMatchObject({ labels: ["human"] });
   });
 

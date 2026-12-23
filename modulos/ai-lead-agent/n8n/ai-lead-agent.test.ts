@@ -72,7 +72,7 @@ describe("n8n flow", () => {
     expect(stubborn).toMatchObject({ steps: 3, handOver: "it reached the limit of refusals" });
     const endless = webhook(lead, asks("read_notes", { leadId: "lead_9" }));
     expect(endless).toMatchObject({ steps: 8, handOver: "it reached the limit of steps" });
-    const expensive = webhook(lead, { "Ask the AI (demo AI)": () => ({ call: { tool: "read_notes", input: { leadId: "lead_9" } }, usage: { input: 25_000, output: 100 } }) });
+    const expensive = webhook(lead, { "Ask the AI (demo AI)": () => ({ call: { tool: "read_notes", input: { leadId: "lead_9" } }, usage: { input: 17_000, output: 100 } }) });
     expect(expensive).toMatchObject({ steps: 2, handOver: "it reached the limit of cost" });
   });
 

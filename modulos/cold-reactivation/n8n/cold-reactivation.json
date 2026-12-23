@@ -96,7 +96,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A draft must not offer money, promise or add links. APPROVED = 'no' keeps everything as a task to review.\nconst BAD = /[$€£]\\s?\\d|\\d\\s?%|discount|descuento|gratis|free|guarantee|garantiz|https?:|www\\./i;\nconst APPROVED = 'yes';\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  let body = json.body;\n  if (BAD.test(body)) body = (es ? 'Hola, ¿sigues interesado en ' : 'Hi, are you still interested in ') + json.service + '?';\n  body += '\\n\\n' + (es ? 'Responde BAJA si prefieres no recibir estos mensajes.' : 'Reply STOP if you prefer not to get these messages.');\n  return { json: { ...json, body, approved: APPROVED } };\n});\n"
+        "jsCode": "// A draft must not offer money, promise or add links. APPROVED = 'no' keeps everything as a task to review.\nconst BAD = /[$€£]\\s?\\d|\\d\\s?%|discount|descuento|gratis|(?<!feel )\\bfree\\b|guarantee|garantiz|https?:|www\\./i;\nconst APPROVED = 'yes';\nreturn $input.all().map(({ json }) => {\n  const es = json.language === 'es';\n  let { subject, body } = json;\n  if (BAD.test(subject + ' ' + body)) {\n    subject = (es ? '¿Sigues pensando en ' : 'Still thinking about ') + json.service + '?';\n    body = (es ? 'Hola, ¿sigues interesado en ' : 'Hi, are you still interested in ') + json.service + '?';\n  }\n  body += '\\n\\n' + (es ? 'Responde BAJA si prefieres no recibir estos mensajes.' : 'Reply STOP if you prefer not to get these messages.');\n  return { json: { ...json, subject, body, approved: APPROVED } };\n});\n"
       },
       "id": "reactivation-7",
       "name": "Check the draft",

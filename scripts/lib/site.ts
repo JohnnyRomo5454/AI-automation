@@ -3,8 +3,11 @@
  * Change the two links and the videos here, then run `npm run site`.
  */
 
-export const UPWORK_LINK = "[UPWORK_LINK]";
-/** One video per module, by folder name. Until it has a real address the card says it is coming. */
+export const UPWORK_LINK = "[UPWORK_LINK]" as string;
+/**
+ * One video per module, by folder name: { "lead-capture": "https://…" }.
+ * Until it has a real address the card says it is coming.
+ */
 export const VIDEOS: Readonly<Record<string, string>> = {};
 
 const REPO = "https://github.com/JohnnyRomo5454/AI-automation";

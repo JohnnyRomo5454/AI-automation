@@ -1,5 +1,4 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { color, print, quote, row, section, title } from "../../scripts/lib/terminal.ts";
 import {
   Alerts,
@@ -74,7 +73,7 @@ section("Sent");
 row("Email", `${color.green("✔")} ${delivery.emailed.join(", ")} · "${email.sent[0]?.subject ?? ""}"`);
 row("Slack", delivery.chat ? `${color.green("✔")} short version` : color.red("✖ not delivered"));
 quote(report.text);
-row("Web page", `${color.cyan(fileURLToPath(file))} ${color.dim("← open it in your browser")}`);
+row("Web page", `${color.cyan("modulos/weekly-report/output/weekly-report.html")} ${color.dim("← open it in your browser")}`);
 const usage = ai.usage();
 row("AI usage", `${usage.calls} calls · ${usage.inputTokens + usage.outputTokens} tokens (estimated) · $0.00 (mock)`);
 print();

@@ -4,6 +4,11 @@ const FREE_EMAIL = [
   "gmail.com", "googlemail.com", "hotmail.com", "outlook.com", "live.com", "msn.com", "yahoo.com", "yahoo.com.mx",
   "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "prodigy.net.mx",
 ];
+/** Common slips when typing a free email provider. */
+const EMAIL_TYPOS = {
+  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmail.con": "gmail.com", "gmail.co": "gmail.com", "gamil.com": "gmail.com",
+  "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com",
+};
 /** Addresses a whole team shares: two people with one of these are not one person. */
 const ROLE_NAMES = ["info", "office", "sales", "contact", "admin", "hello", "support", "billing", "ventas", "contacto", "hola", "facturas"];
 
@@ -30,6 +35,8 @@ const configSchema = z.strictObject({
       enabled: z.boolean().default(true),
       /** Their domain says nothing about the company. */
       freeEmailDomains: z.array(z.string()).default(FREE_EMAIL),
+      /** Mistyped domain and the right one. */
+      emailTypos: z.record(z.string(), z.string()).default(EMAIL_TYPOS),
     })
     .prefault({}),
   ai: z

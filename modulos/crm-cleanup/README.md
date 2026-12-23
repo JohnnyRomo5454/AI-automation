@@ -34,7 +34,7 @@ flowchart LR
 |---|---|
 | Finds the company | Reads the customer's messages and your team's notes |
 
-The other suggestions are fixed rules: company from the email domain or from colleagues, last name from `first.last@`, language from their messages, and typos such as `gmial.com`.
+The other suggestions are fixed rules: company from the email domain or from colleagues, last name from `first.last@`, language from their messages, and typos such as `gmial.com` (`emailTypos` in the config).
 
 **Limits.** AI does not decide who is a duplicate and never writes by itself. Its answer is used only if it appears word for word in the text. Suggestions are applied only with `suggestions: true`. Emails and phones are removed from the text before it goes to the model. Turn AI off with `ai.enabled: false`.
 

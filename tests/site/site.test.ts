@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GROUPS, PAGES, renderPage, type Language } from "../../scripts/lib/site.ts";
+import { GROUPS, PAGES, UPWORK_LINK, VIDEOS, renderPage, type Language } from "../../scripts/lib/site.ts";
 
 const file = (path: string): URL => new URL(`../../${path}`, import.meta.url);
 
@@ -12,6 +12,13 @@ describe("portfolio site", () => {
     expect(modules.map((module) => module.slug).sort()).toEqual(folders.map((entry) => entry.name).sort());
   });
 
+  it("has videos only for modules that exist, with full addresses", () => {
+    for (const [slug, video] of Object.entries(VIDEOS)) {
+      expect(modules.map((module) => module.slug)).toContain(slug);
+      expect(video).toMatch(/^https:\/\/[^\s"&<>]+$/);
+    }
+  });
+
   it.each(["en", "es"] as Language[])("the published %s page is up to date (run: npm run site)", (language) => {
     expect(readFileSync(file(`docs/site/${PAGES[language].file}`), "utf8")).toBe(renderPage(language));
   });
@@ -19,10 +26,13 @@ describe("portfolio site", () => {
   it.each(["en", "es"] as Language[])("the %s page is complete and needs nothing from outside", (language) => {
     const html = renderPage(language);
     expect(html).toContain(`<html lang="${language}">`);
-    expect(html).toContain("[UPWORK_LINK]");
+    // The placeholder, or the real address once it is set.
+    expect(UPWORK_LINK).toMatch(/^(?:\[UPWORK_LINK\]|https:\/\/www\.upwork\.com\/\S+)$/);
+    expect(html.split(`href="${UPWORK_LINK}"`)).toHaveLength(3);
     expect(html.match(/<li class="card">/g)).toHaveLength(15);
-    // One place for each module's video, filled from VIDEOS.
-    expect(html.match(/data-video="\[VIDEO_LINK\]"/g)).toHaveLength(15);
+    // One place for each module's video: "coming soon", or the link once it is in VIDEOS.
+    expect(html.split('data-video="[VIDEO_LINK]"')).toHaveLength(16 - Object.keys(VIDEOS).length);
+    for (const video of Object.values(VIDEOS)) expect(html).toContain(`href="${video}"`);
     // No scripts and no third-party files: it loads fast and tracks nobody.
     expect(html).not.toMatch(/<script|<link[^>]+href="https?:|<img[^>]+src="https?:/);
     for (const [, anchor] of html.matchAll(/href="#([a-z]+)"/g)) expect(html).toContain(`id="${anchor}"`);

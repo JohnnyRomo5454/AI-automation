@@ -23,7 +23,7 @@ const contacts = [
   contact("carlos", { lastName: "méndez", phone: "512 555 0133", email: "carlos@freemail.test", ownerId: "user_ben" }),
   contact("Peter", { lastName: "Brown", phone: "+1 512 555 0144", language: "en" }),
   contact("Nancy", { lastName: "Brown", phone: "5125550144", language: "en", doNotContact: true }),
-  contact("Kevin", { lastName: "Park", email: "kevin@gmial.com", phone: "555-19", language: "en" }),
+  contact("Kevin", { lastName: "Park", email: "kevin@freemial.test", phone: "555-19", language: "en" }),
 ];
 
 const crm = createCrm({ env, mock: { seed: { contacts }, logger: quiet } });
