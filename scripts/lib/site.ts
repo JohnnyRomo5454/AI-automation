@@ -136,7 +136,7 @@ export function renderPage(language: Language): string {
             <p class="ai"><span>${say(UI.ai)}</span> ${say(module.ai)}</p>
             <p class="links">
               <a href="${readme}">${say(UI.details)}<span class="visually-hidden">: ${say(module.title)}</span></a>
-              ${video ? `<a href="${escape(video)}">▶ ${say(UI.video)}<span class="visually-hidden">: ${say(module.title)}</span></a>` : `<span class="soon" data-video="${module.slug}">▶ ${say(UI.videoSoon)}</span>`}
+              ${video ? `<a href="${escape(video)}">▶ ${say(UI.video)}<span class="visually-hidden">: ${say(module.title)}</span></a>` : `<span class="soon" data-video="[VIDEO_LINK]">▶ ${say(UI.videoSoon)}</span>`}
             </p>
           </li>`;
   };

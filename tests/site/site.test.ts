@@ -21,6 +21,8 @@ describe("portfolio site", () => {
     expect(html).toContain(`<html lang="${language}">`);
     expect(html).toContain("[UPWORK_LINK]");
     expect(html.match(/<li class="card">/g)).toHaveLength(15);
+    // One place for each module's video, filled from VIDEOS.
+    expect(html.match(/data-video="\[VIDEO_LINK\]"/g)).toHaveLength(15);
     // No scripts and no third-party files: it loads fast and tracks nobody.
     expect(html).not.toMatch(/<script|<link[^>]+href="https?:|<img[^>]+src="https?:/);
     for (const [, anchor] of html.matchAll(/href="#([a-z]+)"/g)) expect(html).toContain(`id="${anchor}"`);

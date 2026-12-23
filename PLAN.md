@@ -34,13 +34,13 @@
 - [x] Claude, OpenAI y Gemini
 
 ## Fase 5: Formatos
-- [ ] Cada módulo como flujo de n8n (con nodos de IA), escenario de Make y guía de workflow de GoHighLevel
+- [x] Cada módulo como flujo de n8n (con nodos de IA), escenario de Make y guía de workflow de GoHighLevel
 
 ## Fase 6: Vender
-- [ ] Página del portafolio en `docs/` (GitHub Pages)
-- [ ] Textos para el perfil de Upwork:
-  - [ ] Título y resumen
-  - [ ] Servicios con precio sugerido
-  - [ ] 5 piezas de portafolio
-- [ ] 3 propuestas modelo y guiones de video
+- [x] Página del portafolio en `docs/` (GitHub Pages)
+- [x] Textos para el perfil de Upwork:
+  - [x] Título y resumen
+  - [x] Servicios con precio sugerido
+  - [x] 5 piezas de portafolio
+- [x] 3 propuestas modelo y guiones de video
 - [ ] FINAL.md (Cola 15)
