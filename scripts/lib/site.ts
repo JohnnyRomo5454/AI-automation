@@ -109,7 +109,7 @@ const UI = {
   ais: t("AI models", "Modelos de IA"),
   also: t("Automation and channels", "Automatización y canales"),
   light: t("Airtable or Google Sheets as a light CRM", "Airtable o Google Sheets como CRM ligero"),
-  honest: t("Adapters are built from each provider's documentation and tested with simulated responses. Connecting and checking your own account is part of the setup.", "Los adaptadores se construyen con la documentación de cada proveedor y se prueban con respuestas simuladas. Conectar y revisar tu cuenta es parte de la instalación."),
+  honest: t("Adapters are tested with simulated responses, not yet on live accounts. Connecting and checking your own account is part of the setup.", "Los adaptadores están probados con respuestas simuladas, todavía no en cuentas reales. Conectar y revisar tu cuenta es parte de la instalación."),
   ctaTitle: t("Have a process that eats your team's time?", "¿Un proceso le quita tiempo a tu equipo?"),
   ctaText: t("Tell me how it works today and I will show you what can run on its own.", "Cuéntame cómo funciona hoy y te muestro qué puede hacerse solo."),
   code: t("Source code on GitHub", "Código en GitHub"),
