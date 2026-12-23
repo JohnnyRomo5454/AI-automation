@@ -27,7 +27,7 @@ export async function postJson(
         const text = await response.text();
         if (!response.ok) {
           const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-          throw new HttpError(response.status, reason(text), retryAfterMs === undefined ? {} : { retryAfterMs });
+          throw new HttpError(response.status, safeReason(text), retryAfterMs === undefined ? {} : { retryAfterMs });
         }
         return JSON.parse(text) as unknown;
       },
@@ -47,7 +47,7 @@ export async function postJson(
 }
 
 /** The provider's code and explanation, without the emails or phones it may quote from the request. */
-function reason(body: string): string {
+export function safeReason(body: string): string {
   let message = body;
   try {
     const { code, message: said } = (JSON.parse(body) as { error?: { code?: unknown; message?: string } }).error ?? {};

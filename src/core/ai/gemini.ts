@@ -64,7 +64,7 @@ export class GeminiAi extends LlmAdapter {
     return read(interaction);
   }
 
-  protected async turn(request: StepRequest, previous: (callId: string) => unknown): Promise<ModelStepReply> {
+  protected async turn(request: StepRequest, previous: (first: ToolCall) => unknown): Promise<ModelStepReply> {
     const interaction = await this.#create(
       {
         system_instruction: request.system,
@@ -132,7 +132,7 @@ function fileContent(image: ImageInput): Record<string, string> {
 }
 
 /** The whole conversation as steps: nothing is stored on the other side. */
-function toSteps(messages: readonly AgentMessage[], previous: (callId: string) => unknown): unknown[] {
+function toSteps(messages: readonly AgentMessage[], previous: (first: ToolCall) => unknown): unknown[] {
   return messages.flatMap((message): unknown[] => {
     if (message.role === "user") return [{ type: "user_input", content: [{ type: "text", text: message.text }] }];
     if (message.role === "tool") {
@@ -147,7 +147,7 @@ function toSteps(messages: readonly AgentMessage[], previous: (callId: string) =
       ];
     }
     const first = message.toolCalls[0];
-    const raw = first && previous(first.id);
+    const raw = first && previous(first);
     if (raw) return raw as unknown[];
     return [
       ...(message.text ? [{ type: "model_output", content: [{ type: "text", text: message.text }] }] : []),

@@ -5,7 +5,8 @@
  * - For the models that support it, a request the model declines is retried by the API on a fallback model.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { AiProviderError, AiRequestError, type AgentMessage, type ImageInput, type StepRequest } from "./types.ts";
+import { AiProviderError, AiRequestError, type AgentMessage, type ImageInput, type StepRequest, type ToolCall } from "./types.ts";
+import { safeReason } from "./http.ts";
 import { LlmAdapter, type JsonCall, type LlmOptions, type ModelReply, type ModelStepReply } from "./llm.ts";
 import { MODEL_PRICES } from "./pricing.ts";
 import { estimateCostUsd } from "./usage.ts";
@@ -75,7 +76,7 @@ export class ClaudeAi extends LlmAdapter {
     return { text: lastText(served(message.content)), ...this.#accounting(message) };
   }
 
-  protected async turn(request: StepRequest, previous: (callId: string) => unknown): Promise<ModelStepReply> {
+  protected async turn(request: StepRequest, previous: (first: ToolCall) => unknown): Promise<ModelStepReply> {
     const message = await this.#create(
       {
         model: this.model,
@@ -118,8 +119,8 @@ export class ClaudeAi extends LlmAdapter {
         throw new AiProviderError(this.provider, "network", "could not reach the API", { cause: error });
       }
       if (error instanceof Anthropic.APIError) {
-        // The message of the error may quote the request: only the status and type are kept.
-        throw new AiProviderError(this.provider, "http", `the API answered ${error.status} ${error.type ?? ""}`.trim(), { cause: error });
+        const why = safeReason(JSON.stringify(error.error ?? {}));
+        throw new AiProviderError(this.provider, "http", `the API answered ${error.status}: ${why}`);
       }
       throw error;
     }
@@ -172,7 +173,7 @@ function lastText(content: readonly Block[]): string {
   return content.findLast((block) => block.type === "text")?.text ?? "";
 }
 
-function toMessages(messages: readonly AgentMessage[], previous: (callId: string) => unknown): Anthropic.Beta.BetaMessageParam[] {
+function toMessages(messages: readonly AgentMessage[], previous: (first: ToolCall) => unknown): Anthropic.Beta.BetaMessageParam[] {
   const out: Anthropic.Beta.BetaMessageParam[] = [];
   let results: Anthropic.Beta.BetaToolResultBlockParam[] | undefined;
   for (const message of messages) {
@@ -192,7 +193,7 @@ function toMessages(messages: readonly AgentMessage[], previous: (callId: string
       continue;
     }
     const first = message.toolCalls[0];
-    const raw = first && previous(first.id);
+    const raw = first && previous(first);
     out.push({
       role: "assistant",
       content: raw

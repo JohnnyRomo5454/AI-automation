@@ -8,7 +8,7 @@ import type { Logger } from "../utils/logger.ts";
 import { MODEL_PRICES } from "./pricing.ts";
 import { PROMPTS, type PromptSet } from "./prompts/index.ts";
 import { parseDate } from "./parse.ts";
-import { detectLanguage, splitSentences } from "./text.ts";
+import { detectLanguage } from "./text.ts";
 import {
   AiBudgetError,
   AiProviderError,
@@ -83,16 +83,40 @@ const IMAGE_TOKENS = 2000;
 const PDF_MIN_TOKENS = 5000;
 const REPLAY_LIMIT = 200;
 
-/** The JSON schema of a zod object, without the header some providers reject. */
+/** Limits that structured outputs reject (Claude) or ignore (Gemini). The answer is checked against them here. */
+const UNSUPPORTED = new Set(["$schema", "minLength", "maxLength", "pattern", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minItems", "maxItems"]);
+
+/** The JSON schema of a zod object, with only what every provider accepts. */
 export function jsonSchema(schema: z.ZodType): JsonSchema {
-  const { $schema, ...rest } = z.toJSONSchema(schema) as JsonSchema;
-  void $schema;
-  return rest;
+  const keep = (value: unknown, names = false): unknown => {
+    if (Array.isArray(value)) return value.map((item) => keep(item));
+    if (typeof value !== "object" || value === null) return value;
+    // Under "properties" the keys are field names, not keywords: a field may be called "pattern".
+    const entries = Object.entries(value).filter(([key]) => names || !UNSUPPORTED.has(key));
+    return Object.fromEntries(entries.map(([key, item]) => [key, keep(item, !names && key === "properties")]));
+  };
+  return keep(z.toJSONSchema(schema)) as JsonSchema;
+}
+
+/** Ends of a sentence: a full stop followed by the start of another one. */
+const SENTENCE_END = /(?<=[.!?…])\s+(?=[\p{Lu}\p{N}¿¡"“])|\n+/u;
+/** A full stop that does not end a sentence. */
+const ABBREVIATION = /(?:^|[^\p{L}])(?:mrs?|ms|dra?|sra?|srta|st|av|ave|blvd|col|núm|num|no|approx|aprox|vs|inc|ltd|jr|ing|lic|arq|[a-z])\.$/iu;
+
+/** The first sentences of a text. When in doubt it keeps more: half a sentence can say the opposite. */
+function firstSentences(text: string, count: number): string {
+  const sentences: string[] = [];
+  for (const piece of text.trim().split(SENTENCE_END)) {
+    const last = sentences.at(-1);
+    if (last !== undefined && ABBREVIATION.test(last)) sentences[sentences.length - 1] = `${last} ${piece}`;
+    else sentences.push(piece);
+  }
+  return sentences.slice(0, count).join(" ");
 }
 
 const tag = (name: string, body: string): string => `<${name}>\n${body}\n</${name}>`;
 /** Keeps what a customer wrote from closing the tag and passing as part of the prompt. */
-const data = (body: string): string => tag("data", body.replace(/<(\/?)data/gi, "‹$1data"));
+const data = (body: string): string => tag("data", body.replace(/<(?=\s*\/?\s*data)/gi, "‹"));
 
 /** Reads the first JSON object of an answer, also when it comes wrapped in a code fence. */
 function parseJson(text: string): unknown {
@@ -117,7 +141,7 @@ export abstract class LlmAdapter implements AiAdapter {
   #spentUsd = 0;
   /** Worst case of the calls still waiting for an answer. */
   #reservedUsd = 0;
-  /** Model turns of the agent, by the id of their first tool call. */
+  /** Model turns of the agent, by conversation and first tool call. */
   readonly #turns = new Map<string, unknown>();
 
   protected constructor(defaultModel: string, options: LlmOptions) {
@@ -137,7 +161,7 @@ export abstract class LlmAdapter implements AiAdapter {
   /** Asks a question whose answer is JSON that follows `call.schema`. */
   protected abstract ask(call: JsonCall): Promise<ModelReply>;
   /** One step of an agent. `previous` gives back the raw turn that made a tool call. */
-  protected abstract turn(request: StepRequest, previous: (callId: string) => unknown): Promise<ModelStepReply>;
+  protected abstract turn(request: StepRequest, previous: (first: ToolCall) => unknown): Promise<ModelStepReply>;
 
   usage(): AiUsage {
     return this.#meter.totals();
@@ -218,8 +242,7 @@ export abstract class LlmAdapter implements AiAdapter {
       system: `${prompts.summarize(maxSentences)}\n${languageRule(language)}\n${prompts.dataRule}`,
       user: data(text),
     });
-    const sentences = splitSentences(summary);
-    return sentences.length > maxSentences ? sentences.slice(0, maxSentences).join(" ") : summary.trim();
+    return firstSentences(summary, maxSentences);
   }
 
   async draft(request: DraftRequest): Promise<Draft> {
@@ -261,14 +284,16 @@ export abstract class LlmAdapter implements AiAdapter {
     });
     const request = { ...original, tools };
     const size = JSON.stringify([request.system, request.messages, request.tools]).length;
+    // The goal is part of the key: the turn of one conversation must never reach another, whatever the ids are.
+    const key = (call: ToolCall): string => JSON.stringify([request.messages[0], call.id, call.name, call.arguments]);
     const reply = await this.#spend("step", Math.ceil(size / CHARS_PER_TOKEN), request.maxOutputTokens, () =>
-      this.turn(request, (callId) => this.#turns.get(callId)),
+      this.turn(request, (call) => this.#turns.get(key(call))),
     );
     if (reply.problem) throw this.#unusable(reply.problem);
 
     const first = reply.toolCalls[0];
     if (first) {
-      this.#turns.set(first.id, reply.raw);
+      this.#turns.set(key(first), reply.raw);
       if (this.#turns.size > REPLAY_LIMIT) this.#turns.delete(this.#turns.keys().next().value!);
     }
     return {

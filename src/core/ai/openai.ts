@@ -59,7 +59,7 @@ export class OpenAiAi extends LlmAdapter {
     return read(response);
   }
 
-  protected async turn(request: StepRequest, previous: (callId: string) => unknown): Promise<ModelStepReply> {
+  protected async turn(request: StepRequest, previous: (first: ToolCall) => unknown): Promise<ModelStepReply> {
     const response = await this.#create(
       {
         instructions: request.system,
@@ -131,12 +131,12 @@ function fileContent(image: ImageInput): Record<string, string> {
     : { type: "input_image", image_url: url };
 }
 
-function toInput(messages: readonly AgentMessage[], previous: (callId: string) => unknown): unknown[] {
+function toInput(messages: readonly AgentMessage[], previous: (first: ToolCall) => unknown): unknown[] {
   return messages.flatMap((message): unknown[] => {
     if (message.role === "user") return [{ role: "user", content: message.text }];
     if (message.role === "tool") return [{ type: "function_call_output", call_id: message.callId, output: message.content }];
     const first = message.toolCalls[0];
-    const raw = first && previous(first.id);
+    const raw = first && previous(first);
     if (raw) return raw as unknown[];
     return [
       ...(message.text ? [{ role: "assistant", content: message.text }] : []),
