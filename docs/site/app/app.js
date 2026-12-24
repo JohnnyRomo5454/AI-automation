@@ -42,7 +42,6 @@ const others = () =>
   ]
     .map(([path, name]) => `<a href="${more(path)}${L("#en", "#es")}">${t(name)}</a>`)
     .join("")}</nav>`;
-const CODE = "https://github.com/JohnnyRomo5454/AI-automation";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -452,7 +451,7 @@ VIEWS.rep = {
     ls.forEach((l, i) => l.lost && pts[i].classList.add("gone"));
   },
 };
-const ask = () => (NO_CONTACT ? "" : `<section class="ask"><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}</p><div>${contact("pri")}<a href="${L("modules/", "modules/es/")}">${L("See the 15 automations", "Ver las 15 automatizaciones")}</a><a href="${CODE}">${L("Source code", "Código")}</a></div></section>`) + others();
+const ask = () => (NO_CONTACT ? "" : `<section class="ask"><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}</p><div>${contact("pri")}<a href="${L("modules/", "modules/es/")}">${L("See the 15 automations", "Ver las 15 automatizaciones")}</a></div></section>`) + others();
 
 /* ---------- rules ---------- */
 const PASS = [
