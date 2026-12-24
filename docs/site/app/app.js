@@ -15,6 +15,7 @@ try {
   // Private windows can block storage: the page starts in English.
 }
 if (location.hash === "#es") S.lang = 1;
+if (location.hash === "#en") S.lang = 0;
 
 const WHATSAPP = "593983322890";
 /* Freelance sites do not allow contact details before a contract. A link that ends in "?work" shows the
@@ -564,7 +565,7 @@ const mini = (hot, cls = "") => {
   return `<div class="mcal ${cls}">${TODAY.map((d, i) => `<div><small>${t(DAYS[i])}</small>${b.times.map((m) => { const k = `${i}-${m}`, h = hot.some((s) => s.join("-") === k); return `<u class="${h ? "h" : b.book[k] || (i === 0 && m <= b.clock + 30) ? "b" : ""}">${h ? t(clockT(m)) : ""}</u>`; }).join("")}</div>`).join("")}</div>`;
 };
 function idleTiles() {
-  tile("save", `<div class="mlist">${live(B()).slice(0, 3).map((l) => `<p>${esc(l.name)}</p>`).join("")}</div>`);
+  tile("save", `<div class="mlist">${live(B()).slice(0, 2).map((l) => `<p>${esc(l.name)}</p>`).join("")}</div>`);
   tile("read", '<div class="gh"><s></s><s></s><s></s></div>');
   tile("reply", RING).classList.remove("run");
   tile("end", mini([]));
@@ -628,7 +629,7 @@ async function runTest() {
   if (!ok()) return;
   const others = live(B())
     .filter((x) => x !== l)
-    .slice(0, 3);
+    .slice(0, 2);
   tile("save", `<div class="mlist"><p class="${m.dup ? "same" : "add"}">${esc(l.name)}<em>${m.dup ? L("Already here", "Ya estaba") : L("New", "Nuevo")}</em></p>${others.map((x) => `<p>${esc(x.name)}</p>`).join("")}</div>`, true);
   await pause(1100);
   if (!ok()) return;
