@@ -1,0 +1,258 @@
+/* The simulated assistant. It only follows the rules on the Rules page. It never makes up a price. */
+import { TODAY } from "./businesses.js";
+import { isOptOut } from "./core/messaging/opt-out.js";
+
+export const norm = (s) =>
+  [...String(s).normalize("NFC")]
+    .map((c) => (c.length > 1 ? c : c.normalize("NFD")[0].toLowerCase()))
+    .join("")
+    .replace(/[’‘]/g, "'");
+export const clockT = (m) => {
+  const h = Math.floor(m / 60);
+  return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")}`;
+};
+export const slotL = ([d, m]) => [
+  `${d < 2 ? TODAY[d][0].toLowerCase() : TODAY[d][0]} at ${clockT(m)}`,
+  `${d < 2 ? TODAY[d][1].toLowerCase() : "el " + TODAY[d][1].toLowerCase()} a la${Math.floor((m / 60 + 11) % 12) + 1 === 1 ? "" : "s"} ${clockT(m)}`,
+];
+export const cap = (s) => s[0].toUpperCase() + s.slice(1);
+export const both = (f, ...a) => [0, 1].map((i) => f[i](...a.map((x) => (Array.isArray(x) ? x[i] : x))));
+export const join = (...p) =>
+  [0, 1].map((i) =>
+    p
+      .filter(Boolean)
+      .map((x) => x[i])
+      .join(" "),
+  );
+/** What customers say, on text without capitals or accents. */
+const X = {
+  person:
+    /\b(a human|real person|human being|live agent)\b|(talk|speak|chat) (to|with) (a |an |some)?(person|one|human|agent|body|owner|manager|someone)|hablar con (una |un |el |la )?(persona|alguien|humano|dueno|encargado|gerente)|persona real|eres un (robot|bot)|are you a (robot|bot)/,
+  upset:
+    /\b(angry|furious|unacceptable|ridiculous|disappointed|complain\w*|scam|refund|lawyer|worst|awful)\b|terrible (service|company|experience)|(nobody|no one) (answers?|answered|called|came)|\b(enojad\w|molest\w|furios\w|inaceptable|pesimo|estafa|reembolso|abogado|queja\w*|reclamo)\b|mal servicio|nadie (me )?(contesta|contesto|llamo|vino)/,
+  med: /\b(can|should|could|must|may) i (still )?(take|eat|drink|stop|use)\b|what should i (take|do)\b|is (it|this) (normal|safe|dangerous|serious|infected)|\b(pills?|medicine|medication|dose|dosage|antibiotics?|ibuprofen|painkillers?)\b|(puedo|debo|tengo que) (seguir )?(tomar|comer|beber|dejar)|que (tomo|hago|me tomo)|es (normal|peligroso|grave|seguro)|\b(pastillas?|medicina|medicamentos?|dosis|antibioticos?|ibuprofeno)\b/,
+  price:
+    /\b(how much|prices?|pricing|costs?|quote|estimate|rates?|fees?|charge)\b|\bcuanto(?! antes| tiempo| tarda| dura)\b|\bprecios?\b|\bcotiza\w*|\bcostos?\b|\btarifas?\b|(un|dame|dar\w*|hacer\w*) presupuesto/,
+  book: /\b(come|visit|appointment|book|schedule|available|availability|meet|see me|look at|call me|talk on)\b|\b(venir|vengan|visita|cita|agendar|agenda|disponib\w*|horario|atender|llamar|llamame|hablar el)\b/,
+  move: /\b(move|reschedule|change|switch|postpone)\b.*\b(visit|appointment|call|it|time|day)\b|(mover|cambiar|reagendar|reprogramar|posponer)/,
+  weekend: /\b(saturday|sunday|weekend|sabado|domingo|fin de semana)\b/,
+  far: /next (week|month|year)|(proxim[ao]|otra|siguiente) (semana|mes)|(semana|mes) (que viene|proxim[ao])|\b\d{1,2}[/-]\d{1,2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2} de (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/,
+  yes: /^\W*(yes|yeah|yep|sure|ok|okay|perfect|great|sounds good|works|go ahead|let'?s do it|deal|si|claro|dale|perfecto|vale|de acuerdo|adelante|acepto|listo)\b/,
+  thanks: /\b(thanks|thank you|gracias)\b/,
+  hi: /^\W*(hi|hello|hey|good (morning|afternoon|evening)|hola|buen[oa]s( dias| tardes| noches)?)\b[\W]*$/,
+  none: /\b(neither|none|another (time|day)|other (time|day)s?|can'?t (make|do)|ninguna?|otr[ao] (hora|dia|horario)|no puedo)\b/,
+};
+const DAYS = [
+  /\b(today|hoy|monday|lunes)\b/,
+  /\b(tomorrow|tuesday|martes)\b|(?<!(por|en|de) la )\bmanana\b/,
+  /\b(wednesday|miercoles)\b/,
+  /\b(thursday|jueves)\b/,
+  /\b(friday|viernes)\b/,
+];
+const dayOf = (s) => {
+  const i = DAYS.findIndex((r) => r.test(s));
+  return i < 0 ? null : i;
+};
+function timeOf(s, loose) {
+  const m =
+    s.match(/\b(\d{1,2}):(\d\d)\b/) ||
+    s.match(/\b(?:at|a las?) (\d{1,2})(?!\d)/) ||
+    s.match(/\b(\d{1,2}) ?(?:am|pm|a\.m|p\.m)\b/) ||
+    (loose && s.match(/(?<![$\d,.])\b(\d{1,2})\b(?![\d,.]*\d)/));
+  return m ? { h: +m[1] % 12, m: m[2] === undefined ? null : +m[2] } : null;
+}
+const sameT = (sl, t) => Math.floor(sl[1] / 60) % 12 === t.h && (t.m === null ? true : sl[1] % 60 === t.m);
+export function amount(raw) {
+  let best = null;
+  for (const m of norm(raw).matchAll(/\$ ?(\d[\d,.]*) ?(k|mil)?\b|\b(\d[\d,.]*) ?(k|mil|usd|dollars|dolares)\b/g)) {
+    let n = parseFloat((m[1] || m[3]).replace(/[,.](?=\d{3}(\D|$))/g, "").replace(/[,.]$/, ""));
+    const u = m[2] || m[4];
+    if (u === "k" || u === "mil") n *= 1000;
+    if (!best || n > best.n) best = { n, q: raw.substr(m.index, m[0].length).trim() };
+  }
+  return best;
+}
+export const freeSlots = (B, clock) => {
+  const o = [];
+  for (let d = 0; d < 5; d++) for (const m of B.times) if (!(d === 0 && m <= clock + 30) && !B.book[d + "-" + m]) o.push([d, m]);
+  return o;
+};
+function urgentOf(B, raw) {
+  const s = norm(raw),
+    o = [];
+  for (const r of B.rules.urgent) {
+    if (r.min) {
+      const a = amount(raw);
+      if (a && a.n > r.min) o.push({ l: r.l, q: a.q });
+      continue;
+    }
+    const m = r.rx ? s.match(r.rx) : null,
+      i = r.rx ? (m ? m.index : -1) : s.indexOf(norm(r.word)),
+      n = r.rx ? (m ? m[0].length : 0) : r.word.length;
+    if (i >= 0) o.push({ l: r.l, q: raw.normalize("NFC").substr(i, n).trim() });
+  }
+  return o;
+}
+/* Reads one customer message and decides what to do. Changes nothing. */
+export function plan(B, lead, raw, clock) {
+  const s = norm(raw),
+    C = B.rules.can,
+    P = B.rules.pass,
+    first = !lead || !lead.msgs.some((m) => m.f !== "c"),
+    n = (lead?.name || "").split(" ")[0];
+  const out = { urgent: urgentOf(B, raw), pass: null, reply: null, offer: null, book: null, stop: false, price: false };
+  const hi = first
+    ? [`Hi${n ? " " + n : ""}, I'm the AI assistant at ${B.co}.`, `Hola${n ? " " + n : ""}, soy el asistente de IA de ${B.co}.`]
+    : null;
+  const say = (...p) => {
+    out.reply = join(hi, ...p);
+    return out;
+  };
+  const give = (id, ...p) => {
+    out.pass = id;
+    return say(...p);
+  };
+  const er = B.med
+    ? ["If it is an emergency, call your local emergency number.", "Si es una emergencia, llama al número de emergencias de tu zona."]
+    : null;
+  if (isOptOut(raw)) {
+    out.stop = true;
+    out.urgent = [];
+    out.reply = ["Understood. We will not write to you again.", "Entendido. No te volveremos a escribir."];
+    return out;
+  }
+  if (first && !C.first) {
+    out.pass = "nofirst";
+    return out;
+  }
+  if (X.person.test(s)) return give("person", ["Of course. A person will answer you here.", "Claro. Una persona te contestará aquí."]);
+  if (B.med && X.med.test(s))
+    return give(
+      "medical",
+      [
+        "I can't give medical advice. A person from the clinic will answer you.",
+        "No puedo dar consejos médicos. Una persona de la clínica te contestará.",
+      ],
+      er,
+    );
+  if (P.includes("upset") && X.upset.test(s))
+    return give("upset", ["I'm sorry about this. A person will answer you here.", "Lamento lo que pasó. Una persona te contestará aquí."]);
+  const free = freeSlots(B, clock),
+    price = X.price.test(s),
+    bookIt = (sl) => {
+      out.book = sl;
+      return say(both(B.bookT, slotL(sl)));
+    };
+  const offer = (list, ...pre) => {
+    const a = [...list, ...free.filter((f) => !list.includes(f))].slice(0, 2);
+    if (!C.book) return give("nobook", ...pre, ["A person will give you a time.", "Una persona te dará un horario."]);
+    if (a.length < 2) {
+      if (!a.length)
+        return give("date", ...pre, [
+          "This week is full. A person will answer you with a time.",
+          "Esta semana está llena. Una persona te contestará con un horario.",
+        ]);
+      out.offer = a;
+      return say(...pre, [`We have ${slotL(a[0])[0]}. Does it work for you?`, `Tenemos ${slotL(a[0])[1]}. ¿Te queda bien?`]);
+    }
+    out.offer = a;
+    return say(...pre, both(B.offerT, slotL(a[0]), slotL(a[1])));
+  };
+  const day = dayOf(s),
+    time = timeOf(s, !!lead?.offer);
+  if (lead?.offer && !price && !X.weekend.test(s) && !X.far.test(s)) {
+    const O = lead.offer.filter((o) => free.some((f) => f[0] === o[0] && f[1] === o[1]));
+    let c = O;
+    if (X.none.test(s)) {
+      const rest = free.filter((f) => !lead.offer.some((o) => o[0] === f[0] && o[1] === f[1]));
+      return offer(rest.length ? rest : free);
+    }
+    if (/\b(first|primer[ao]?)\b/.test(s)) c = O.slice(0, 1);
+    else if (/\b(second|segund[ao])\b/.test(s)) c = O.slice(1, 2);
+    else {
+      if (day !== null) c = c.filter((o) => o[0] === day);
+      if (time) c = c.filter((o) => sameT(o, time));
+    }
+    if (
+      c.length === 1 &&
+      (day !== null || time || O.length === 1 || c.length < O.length) &&
+      (day !== null || time || /first|second|primer|segund/.test(s) || X.yes.test(s))
+    )
+      return bookIt(c[0]);
+    if (c.length && (day !== null || time || X.yes.test(s))) return offer(c);
+  }
+  if (price) {
+    out.price = true;
+    const more = X.book.test(s) || out.urgent.length;
+    if (C.price)
+      return C.book && more
+        ? offer(
+            free.filter((f) => day === null || f[0] === day),
+            B.priceT,
+          )
+        : say(B.priceT);
+    if (P.includes("price")) {
+      const pre = ["A person will send you the price.", "Una persona te enviará el precio."];
+      if (C.book && more && !lead?.slot) {
+        offer(
+          free.filter((f) => day === null || f[0] === day),
+          pre,
+        );
+        out.pass = out.pass || "price";
+        return out;
+      }
+      return give("price", pre);
+    }
+    return offer(free, [`We give the price after a ${B.visit[0]}.`, `Damos el precio después de una ${B.visit[1]}.`]);
+  }
+  const wants = day !== null || time || X.book.test(s) || X.move.test(s);
+  if (X.weekend.test(s))
+    return give("closed", [
+      "We don't open on weekends. I'll ask the team and a person will answer you.",
+      "No abrimos los fines de semana. Le pregunto al equipo y una persona te contesta.",
+    ]);
+  if (X.far.test(s))
+    return give("date", [
+      "I can only see the calendar for this week. A person will answer you with a time.",
+      "Solo puedo ver la agenda de esta semana. Una persona te contestará con un horario.",
+    ]);
+  if (lead && lead.stage === B.quoteStage && X.yes.test(s))
+    return give("yes", [
+      "Great. A person will write to you with the next step.",
+      "Genial. Una persona te escribirá con el siguiente paso.",
+    ]);
+  if (wants) {
+    if (!C.book) return offer([]);
+    if (day !== null && time) {
+      const hit = free.find((f) => f[0] === day && sameT(f, time));
+      if (hit) return bookIt(hit);
+      return offer(
+        free.filter((f) => f[0] === day),
+        ["That time is not free.", "Ese horario no está libre."],
+      );
+    }
+    if (time) return offer(free.filter((f) => sameT(f, time)));
+    if (day !== null) {
+      const l = free.filter((f) => f[0] === day);
+      return l.length
+        ? offer(l, B.med && out.urgent.some((u) => u.l[0] !== "Today or tomorrow") ? er : null)
+        : offer([], ["That day is full.", "Ese día está lleno."]);
+    }
+    return offer(free);
+  }
+  if (!first && (X.thanks.test(s) || X.yes.test(s)))
+    return say(["You're welcome. Write here if you need anything else.", "De nada. Escribe aquí si necesitas algo más."]);
+  if (X.hi.test(s)) return say(["How can I help you?", "¿En qué te puedo ayudar?"]);
+  if ((B.service.test(s) || out.urgent.length) && !lead?.slot) return offer(free, B.med && out.urgent.length ? er : null);
+  if (first && !raw.includes("?"))
+    return say(["Can you tell me more about what you need?", "¿Me cuentas un poco más de lo que necesitas?"]);
+  if (P.includes("unsure"))
+    return give("unsure", [
+      "I'm not sure about that. A person will answer you here.",
+      "No estoy seguro de eso. Una persona te contestará aquí.",
+    ]);
+  return say([
+    `I don't have that information. I can help you book a ${B.visit[0]}.`,
+    `No tengo esa información. Te puedo ayudar a agendar una ${B.visit[1]}.`,
+  ]);
+}

@@ -6,7 +6,11 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 > 🇪🇸 Automatizaciones con IA para CRM y procesos de empresas. Todo se puede probar sin cuentas ni llaves.
 
-**Portfolio site:** [johnnyromo5454.github.io/AI-automation](https://johnnyromo5454.github.io/AI-automation/) · [en español](https://johnnyromo5454.github.io/AI-automation/es/) (online once GitHub Pages is switched on; source in [docs/site](docs/site), built with `npm run site`)
+**[Try the live demo](https://johnnyromo5454.github.io/AI-automation/)** ([en español](https://johnnyromo5454.github.io/AI-automation/#es)) · [All 15 modules](https://johnnyromo5454.github.io/AI-automation/modules/)
+
+[![The live demo: a board of leads, with the ones that need a person in orange, and a chat](docs/site/app/preview.jpg)](https://johnnyromo5454.github.io/AI-automation/)
+
+Write like a customer and watch every step: the first answer, the visit in the calendar, and what is passed to a person. The data is invented and the AI is simulated: a small set of rules written for the browser. It does not run the modules below, except for the rule that respects "don't text me again", which is the same file.
 
 ## Try it (no accounts, no keys)
 
@@ -94,6 +98,7 @@ flowchart LR
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |
 | `modulos/` | The 15 modules, one folder each |
+| `docs/site` | The live demo (`app/`) and the page of the modules, built with `npm run site` |
 
 ## Supported CRMs
 
@@ -121,4 +126,4 @@ It runs the type check, the linter and all the tests. For a real client, copy `.
 
 I adapt these modules to your CRM and your process, and build new ones.
 
-**Contact me on Upwork:** [UPWORK_LINK]
+**[Contact me on Upwork](https://www.upwork.com/)**

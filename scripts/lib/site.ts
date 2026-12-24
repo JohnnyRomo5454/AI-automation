@@ -1,9 +1,13 @@
 /**
- * The portfolio site: one content, two languages, plain HTML.
- * Change the two links and the videos here, then run `npm run site`.
+ * The page of the 15 modules: one content, two languages, plain HTML. The main page of the site is the
+ * live demo (docs/site/index.html and docs/site/app), which is written by hand.
+ * Change the links and the videos here, then run `npm run site`.
  */
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 
-export const UPWORK_LINK = "[UPWORK_LINK]" as string;
+/** Your profile. HIRE in docs/site/app/app.js has to be the same address: a test checks it. */
+export const UPWORK_LINK = "https://www.upwork.com/" as string;
 /**
  * One video per module, by folder name: { "lead-capture": "https://…" }.
  * Until it has a real address the card says it is coming.
@@ -84,7 +88,7 @@ const UI = {
   description: t("Johnny Romo builds AI automations that answer leads, follow up, collect payments and keep the CRM clean.", "Johnny Romo crea automatizaciones con IA que responden leads, dan seguimiento, cobran y mantienen limpio el CRM."),
   lead: t("Answer every lead, follow up on time, get paid and keep your CRM clean — with automations you can see working before you buy.", "Responde cada lead, da seguimiento a tiempo, cobra y mantén limpio tu CRM, con automatizaciones que ves funcionando antes de contratar."),
   hire: t("Hire me on Upwork", "Contrátame en Upwork"),
-  see: t("See the 15 modules", "Ver los 15 módulos"),
+  live: t("Try the live demo", "Probar la demo en vivo"),
   skip: t("Skip to content", "Saltar al contenido"),
   navProblems: t("Problems", "Problemas"),
   navModules: t("Modules", "Módulos"),
@@ -120,9 +124,23 @@ const escape = (text: string): string => text.replaceAll("&", "&amp;").replaceAl
 
 /** Where each language lives, seen from the other. */
 export const PAGES: Readonly<Record<Language, { file: string; assets: string; other: string }>> = {
-  en: { file: "index.html", assets: "", other: "es/" },
-  es: { file: "es/index.html", assets: "../", other: "../" },
+  en: { file: "modules/index.html", assets: "", other: "es/" },
+  es: { file: "modules/es/index.html", assets: "../", other: "../" },
 };
+
+/** Rules of src/core that the live demo runs in the browser, converted to JavaScript. */
+export const SHARED: readonly { from: string; to: string }[] = [
+  { from: "src/core/ai/text.ts", to: "docs/site/app/core/ai/text.js" },
+  { from: "src/core/messaging/opt-out.ts", to: "docs/site/app/core/messaging/opt-out.js" },
+];
+
+export function browserCode(from: string): string {
+  const source = readFileSync(new URL(`../../${from}`, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, rewriteRelativeImportExtensions: true, verbatimModuleSyntax: true },
+  });
+  return `// Made from ${from} by "npm run site". Change that file, not this one.\n${outputText}`;
+}
 
 export function renderPage(language: Language): string {
   const say = (text: Text): string => escape(text[language]);
@@ -178,7 +196,7 @@ export function renderPage(language: Language): string {
         <div>
           <h1>${say(UI.title)}</h1>
           <p class="lead">${say(UI.lead)}</p>
-          <p class="actions">${hire()} <a class="button ghost" href="#modules">${say(UI.see)}</a></p>
+          <p class="actions">${hire()} <a class="button ghost" href="${language === "en" ? "../" : "../../#es"}">${say(UI.live)}</a></p>
         </div>
         <figure class="flow">
           <figcaption>${say(UI.flow)}</figcaption>

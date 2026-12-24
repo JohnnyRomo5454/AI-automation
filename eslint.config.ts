@@ -15,6 +15,16 @@ export default defineConfig(
     },
   },
   {
+    // The live demo: plain JavaScript for the browser.
+    files: ["docs/site/app/**/*.js"],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ["document", "window", "location", "localStorage", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
+      ),
+    },
+  },
+  {
     // Modules talk to interfaces only. Tests and demos may build the mocks.
     files: ["modulos/*/src/**/*.ts"],
     ignores: ["**/*.test.ts"],

@@ -1,0 +1,130 @@
+/** The simulated assistant of the live demo (docs/site/app), without a browser. */
+import { describe, expect, it } from "vitest";
+import * as assistant from "../../docs/site/app/assistant.js";
+import * as businesses from "../../docs/site/app/businesses.js";
+import * as conversations from "../../docs/site/app/conversations.js";
+
+type Pair = [string, string];
+type Slot = [number, number];
+interface Plan {
+  urgent: { l: Pair; q: string }[];
+  pass: string | null;
+  reply: Pair | null;
+  offer: Slot[] | null;
+  book: Slot | null;
+  stop: boolean;
+}
+interface Business {
+  co: string;
+  times: number[];
+  urgent: unknown[];
+  tryT: Pair;
+  samples: { n: string; m: Pair; pick?: number }[];
+  leads: [string, Pair, number, number, { slot?: Slot; v?: number }][];
+  chats: Record<string, unknown>;
+  book: Record<string, true>;
+  rules: { urgent: unknown[]; can: Record<string, boolean>; pass: string[] };
+}
+interface Lead {
+  name: string;
+  stage: number;
+  msgs: { f: string }[];
+  offer?: Slot[];
+}
+
+const BIZ = businesses.BIZ as unknown as Record<"roofing" | "clinic" | "agency", Omit<Business, "book" | "rules">>;
+const plan = assistant.plan as unknown as (business: Business, lead: Lead, text: string, clock: number) => Plan;
+const CHAT = conversations.CHAT as Record<string, unknown>;
+const NAMES = ["roofing", "clinic", "agency"] as const;
+/** 2:14 PM, when the demo starts. */
+const CLOCK = 854;
+
+function business(name: (typeof NAMES)[number], can: Record<string, boolean> = {}, pass = businesses.passDefault()): Business {
+  const base = BIZ[name];
+  const book = Object.fromEntries(base.leads.flatMap(([, , , , { slot }]) => (slot ? [[slot.join("-"), true as const]] : [])));
+  return { ...base, book, rules: { urgent: base.urgent, can: { ...businesses.canDefault(), ...can }, pass } };
+}
+const lead = (extra: Partial<Lead> = {}): Lead => ({ name: "Dana Whitfield", stage: 0, msgs: [], ...extra });
+const answered = (extra: Partial<Lead> = {}): Lead => lead({ msgs: [{ f: "c" }, { f: "a" }], ...extra });
+const offered = answered({ offer: [[0, 960], [1, 540]] });
+const ask = (text: string, from: Lead = lead(), at: Business = business("roofing")): Plan => plan(at, from, text, CLOCK);
+
+describe("sample data", () => {
+  it.each(NAMES)("%s: no time is booked twice and every customer has a conversation", (name) => {
+    const { leads, times, chats } = BIZ[name];
+    const slots = leads.flatMap(([, , , , { slot }]) => (slot ? [slot] : []));
+    expect(new Set(slots.map((slot) => slot.join("-"))).size).toBe(slots.length);
+    for (const [, time] of slots) expect(times).toContain(time);
+    for (const [customer] of leads) expect(chats[customer] ?? CHAT[customer], customer).toBeDefined();
+  });
+
+  it.each(NAMES)("%s: the test messages do the same in English and Spanish", (name) => {
+    for (const { n, m, pick } of BIZ[name].samples) {
+      const [en, es] = m.map((text) => ask(text, lead({ name: n }), business(name))) as [Plan, Plan];
+      expect({ ...en, urgent: en.urgent.length }).toEqual({ ...es, urgent: es.urgent.length });
+      expect(en.offer !== null, n).toBe(pick !== undefined);
+      expect(en.reply?.[0]).toContain("AI assistant");
+    }
+  });
+});
+
+describe("the simulated assistant", () => {
+  it.each([
+    ["Today at 4 please!", [0, 960]],
+    ["the second one", [1, 540]],
+    ["mañana por favor", [1, 540]],
+    ["Hoy a las 4 está bien", [0, 960]],
+    ["Wednesday at 11", [2, 660]],
+  ])("books %j", (text, slot) => {
+    expect(ask(text, offered).book).toEqual(slot);
+  });
+
+  it("asks which time when the answer is not clear", () => {
+    expect(ask("yes", offered)).toMatchObject({ book: null, offer: [[0, 960], [1, 540]] });
+    expect(ask("neither", offered)).toMatchObject({ book: null, offer: [[1, 660], [1, 780]] });
+  });
+
+  it.each([
+    ["How much will it cost?", "price"],
+    ["¿Cuánto cuesta?", "price"],
+    ["Quiero hablar con una persona", "person"],
+    ["your company is the worst", "upset"],
+    ["can you come 12/31?", "date"],
+    ["can you do Saturday?", "closed"],
+    ["Do you have insurance?", "unsure"],
+  ])("passes %j to a person", (text, reason) => {
+    expect(ask(text).pass).toBe(reason);
+  });
+
+  it("never gives medical advice, even with every rule off", () => {
+    const clinic = business("clinic", {}, []);
+    for (const text of ["Can I take my pills before I go?", "¿Es normal que me sangre la encía?"]) {
+      expect(ask(text, lead(), clinic)).toMatchObject({ pass: "medical", offer: null });
+    }
+  });
+
+  it("gives a price only from the list, and only when the rule is on", () => {
+    expect(ask("how much?").reply?.join(" ")).not.toMatch(/\$/);
+    expect(ask("how much?", lead(), business("roofing", { price: true }))).toMatchObject({ pass: null, reply: [expect.stringContaining("price list") as string, expect.stringContaining("lista de precios") as string] });
+  });
+
+  it("does what the rules say", () => {
+    expect(ask("hi", lead(), business("roofing", { first: false }))).toMatchObject({ pass: "nofirst", reply: null });
+    expect(ask("can you come today?", lead(), business("roofing", { book: false }))).toMatchObject({ pass: "nobook", offer: null });
+    expect(ask("your company is the worst", lead(), business("roofing", {}, [])).pass).toBeNull();
+    // Asking for a person always works.
+    expect(ask("can I talk to a person", lead(), business("roofing", {}, [])).pass).toBe("person");
+  });
+
+  it("marks as urgent what is on the list", () => {
+    expect(ask("my roof won't stop leaking").urgent.map(({ q }) => q)).toEqual(["leaking"]);
+    expect(ask("I have $25,000 for a new roof").urgent).toHaveLength(1);
+    expect(ask("I have $9,000 for a new roof").urgent).toHaveLength(0);
+    expect(ask("it is not urgent, gutters need cleaning").urgent).toHaveLength(0);
+  });
+
+  it("stops writing when asked, with the same rule as the modules", () => {
+    for (const text of ["please don't text me again", "stop sending me messages", "Ya no me manden mensajes", "STOP"]) expect(ask(text, answered()).stop, text).toBe(true);
+    for (const text of ["no me mandaron la cotización", "can you stop the leak today?"]) expect(ask(text, answered()).stop, text).toBe(false);
+  });
+});

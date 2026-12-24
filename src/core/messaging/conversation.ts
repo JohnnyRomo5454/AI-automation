@@ -3,7 +3,7 @@
  * Notes written by the automation have no author; the ones about messages start with these marks.
  */
 import type { CrmAdapter, Lead, Note } from "../crm/types.ts";
-import { isOptOut, newText } from "./guard.ts";
+import { isOptOut, newText } from "./opt-out.ts";
 import type { ChannelName } from "./types.ts";
 
 /** Custom field of the lead: when the person last wrote to us. */
