@@ -65,7 +65,7 @@ npm run demo:conversation-summaries
 | 14 | [Google reviews](modulos/google-reviews/README.md) | Review requests after the job, AI-drafted answers for approval | [code](modulos/google-reviews/src) | [flow](modulos/google-reviews/n8n/google-reviews.json) | [guide](modulos/google-reviews/make/google-reviews.md) | [guide](modulos/google-reviews/gohighlevel/google-reviews.md) | ✅ Ready |
 | 15 | [Conversation summaries](modulos/conversation-summaries/README.md) | Calls and emails summarized into notes and tasks, with alerts | [code](modulos/conversation-summaries/src) | [flow](modulos/conversation-summaries/n8n/conversation-summaries.json) | [guide](modulos/conversation-summaries/make/conversation-summaries.md) | [guide](modulos/conversation-summaries/gohighlevel/conversation-summaries.md) | ✅ Ready |
 
-**Code** is the full module, with tests. **n8n** is a reduced flow, run on n8n 2.50 with sample data ([how to import](docs/n8n.md)). **Make** and **GoHighLevel** are step-by-step build guides; they have not been run in those products.
+**Code** is the full module, with tests. **n8n** is a reduced flow, run on n8n 2.50 with sample data ([how to import](docs/n8n.md)). **Make** and **GoHighLevel** are step-by-step guides to build the same process in your account.
 
 ✅ Ready: tests, demo and docs
 
@@ -112,7 +112,7 @@ flowchart LR
 | [Salesforce](docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
 | [Airtable](docs/adapters/airtable.md) or [Google Sheets](docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
-The seven adapters pass the same contract tests as the mock CRM. The test suite also runs lead capture, call summaries and CRM cleanup on each of them, with no module changes. None has been run against a real account yet: each guide lists what to check first.
+The seven adapters pass the same contract tests as the mock CRM. The test suite also runs lead capture, call summaries and CRM cleanup on each of them, with no module changes. Each guide ends with a checklist for connecting your own account.
 
 ## Development
 

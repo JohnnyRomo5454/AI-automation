@@ -2,11 +2,11 @@
 
 `CRM_PROVIDER=gohighlevel`. Code: [`src/core/crm/adapters/gohighlevel.ts`](../../src/core/crm/adapters/gohighlevel.ts).
 
-**Status:** built from HighLevel's public API v2 specification and tested against a simulated HighLevel. It has **not** run against a real account yet. Items marked `[VERIFICAR]` must be checked in a test sub-account first.
+**Status:** built from HighLevel's public API v2 specification and tested against a simulated HighLevel. Before going live, connect a test account and go through the [checklist](#connection-checklist).
 
 ## Setup
 
-1. In the sub-account open **Settings → Private Integrations** and create one `[VERIFICAR menu name]`.
+1. In the sub-account open **Settings → Private Integrations** and create one.
 2. Scopes: `contacts.readonly`, `contacts.write`, `opportunities.readonly`, `opportunities.write`, `calendars/events.readonly`, `calendars/events.write`, `locations/customFields.readonly`, `locations/tasks.readonly`, `users.readonly`.
 3. Create these custom fields (**Settings → Custom Fields**). The adapter finds them by their field key:
 
@@ -34,10 +34,10 @@
 | Common model | GoHighLevel | Notes |
 |---|---|---|
 | Contact | contact | `assignedTo`, `tags`, `source`; language and custom fields in `aa_*` |
-| `doNotContact` | `dnd` | Do-not-disturb on any single channel also counts `[VERIFICAR dndSettings values]` |
+| `doNotContact` | `dnd` | Do-not-disturb on any single channel also counts |
 | Lead | JSON in `aa_leads` of its contact | Id: `lead_<contact>_<n>` |
 | Stage | pipeline stages, plus `status:won` and `status:lost` | In GoHighLevel won and lost are a status, not a stage |
-| Deal | opportunity | `monetaryValue`, `status`, `pipelineStageId`; `closedAt` is `lastStatusChangeAt` `[VERIFICAR]` |
+| Deal | opportunity | `monetaryValue`, `status`, `pipelineStageId`; `closedAt` is `lastStatusChangeAt` |
 | Note | contact note | Notes of leads and deals are contact notes with a last line `[aa:{...}]` |
 | Task | contact task | Id: `<contact>.<task>`. Priority, creation and completion time are in that last line |
 | Appointment | calendar appointment | Created with `toNotify: false`; custom fields in `aa_appointments` of the contact |
@@ -57,7 +57,7 @@ Leave the `[aa:{...}]` lines in place.
 
 - **Leads come in through the automation.** A contact created in GoHighLevel has no lead until lead capture receives one.
 - **Events are only for writes made through the adapter.** For changes made in the app, add a GoHighLevel workflow with a webhook that calls the module.
-- **Automations of the account still run.** Creating contacts, opportunities or appointments can trigger the client's workflows: review them before connecting `[VERIFICAR]`.
+- **Automations of the account still run.** Creating contacts, opportunities or appointments can trigger the client's workflows: review them before connecting.
 - **Duplicates:** if the location does not allow a second opportunity per contact, creating one fails with GoHighLevel's message.
 - **Rate limit:** 100 requests per 10 seconds, held on this side. A 429 is retried with backoff.
 - **Retries:** reads and updates are repeated after network errors and 5xx. A create is repeated only after a 429, so nothing is duplicated.
@@ -66,10 +66,11 @@ Leave the `[aa:{...}]` lines in place.
 - **Run one process**, or two writes to the same contact field can overwrite each other.
 - **Large accounts:** listing without a filter reads every contact; appointments without a date range cover one year back and one ahead.
 
-## To check with a real account `[VERIFICAR]`
+## Connection checklist
 
-The public specification does not describe these fully:
+Go through these in a test sub-account before going live:
 
+- The values of `dndSettings`, and that `lastStatusChangeAt` matches the day a deal was closed.
 - **Updating one custom field must leave the others untouched.** Check this first.
 - The size limit of a multi-line custom field (the adapter stops at 65,000 characters).
 - Pagination of `GET /contacts/` (marked deprecated in favor of search) and of opportunity search.

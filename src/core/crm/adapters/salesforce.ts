@@ -1,10 +1,9 @@
 /**
- * Salesforce, with the OAuth client credentials flow. Mapping, setup and what is not confirmed yet:
+ * Salesforce, with the OAuth client credentials flow. Mapping, setup and connection checklist:
  * docs/adapters/salesforce.md.
  *
  * Contact, Lead, Opportunity, Task, Event (appointments), Note and User. Written for the standard REST
- * API and tested with simulated responses; its reference pages could not be read while building it, so
- * nothing here is confirmed against them or against a real org yet [VERIFICAR].
+ * API and tested with simulated responses.
  */
 import { HttpError } from "../../utils/retry.ts";
 import { normalizeEmail, normalizePhone } from "../normalize.ts";

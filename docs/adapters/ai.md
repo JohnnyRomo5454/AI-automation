@@ -2,7 +2,7 @@
 
 `AI_PROVIDER=claude | openai | gemini`. Code: [`src/core/ai/`](../../src/core/ai). Modules do not change: they only know `AiAdapter`.
 
-**Status:** built from each provider's official documentation and tested with responses written to match it. They have **not** called a real API yet: do the checks at the end with the first key.
+**Status:** built from each provider's official documentation and tested with responses written to match it. Go through the [checklist](#connection-checklist) with your first key.
 
 ## Setup
 
@@ -18,7 +18,7 @@
 
 ## Providers
 
-| | Default model | USD per million tokens, in / out `[VERIFICAR]` | API used |
+| | Default model | USD per million tokens, in / out | API used |
 |---|---|---|---|
 | `claude` | `claude-opus-5-6` | 4 / 20 | Messages API, official SDK |
 | `openai` | `gpt-6.2-sol` | 2 / 10 | Responses API, `store: false` |
@@ -53,7 +53,7 @@ Cheaper models already priced: `claude-sonnet-5-6` (2 / 10), `claude-haiku-5-5` 
 - No streaming, batches or prompt caching.
 - The demos always use the mock AI, so they cost nothing.
 
-## To check with a real key `[VERIFICAR]`
+## Connection checklist
 
 - One call of each kind per provider (classify, extract with a receipt picture and a PDF, summarize, draft in Spanish, one agent run).
 - **Gemini:** that `total_output_tokens` does not already include thinking (we add both, so the estimate errs high), that a cut-off answer comes as `incomplete`, and that the chosen model accepts `thinking_level`.

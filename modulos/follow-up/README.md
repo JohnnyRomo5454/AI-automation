@@ -60,12 +60,12 @@ Start from [`config.example.json`](config.example.json). Every option has a defa
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 The progress of each sequence is kept in custom fields of the lead (`follow_up_*`), so it survives restarts and the team can see it.
 
@@ -102,14 +102,3 @@ await followUp.recordReply(leadId, { channel: "email", text }); // from the inbo
 ```
 
 `MessageChannel` is shown in [Instant reply](../instant-reply/README.md#setup). **Replies must be reported** with `recordReply`, or the module cannot know the person answered. Run one process at a time.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM full of leads with no activity | "How many of these did anyone write to twice?" |
-| 0:08 | `npm run demo:follow-up`, the 4-hour alert | "If a lead sits for four hours, the salesperson and the manager know." |
-| 0:18 | Day 1 message | "Day one, a message that remembers what they asked for." |
-| 0:28 | Laura answers, urgent alert | "Laura replies. The messages stop, and because nobody answered her, it turns urgent." |
-| 0:40 | Day 3 and day 7 | "The quiet ones get day three and day seven, then a polite goodbye." |
-| 0:50 | Summary | "Six follow-ups, nobody had to remember. Let's set yours up." |

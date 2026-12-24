@@ -2,7 +2,7 @@ import type { AiPricing } from "./usage.ts";
 
 /**
  * USD per million tokens, standard tier, read from the official price pages on 2026-12-23.
- * [VERIFICAR] prices change often: check them before quoting a client, or set AI_PRICE_INPUT_PER_M
+ * Prices change often: check them before quoting a client, or set AI_PRICE_INPUT_PER_M
  * and AI_PRICE_OUTPUT_PER_M.
  */
 export const MODEL_PRICES: Readonly<Record<string, AiPricing>> = {

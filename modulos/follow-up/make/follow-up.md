@@ -34,7 +34,7 @@ Send only the fields the step needs, without emails or phone numbers. Add an err
 
 ## Rules to keep
 
-- Stop on any reply (workflow setting *Stop on response* `[VERIFICAR]`), status change or opt-out.
+- Stop on any reply (workflow setting *Stop on response*), status change or opt-out.
 - At most one message a day, only in business hours.
 - Do not send old, overdue steps the day it is installed.
 
@@ -49,4 +49,4 @@ Only in the [TypeScript module](../README.md):
 - Pause while an appointment is booked
 - Skipping steps more than 72 hours late
 
-No blueprint file is included: Make documents how to export and import one, but publishes no format to check a hand-written file against. `[VERIFICAR]` module names and CRM modules in the client's account.
+The scenario is built by hand from this guide, with the CRM modules of your own account.

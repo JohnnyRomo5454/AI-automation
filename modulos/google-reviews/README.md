@@ -23,7 +23,7 @@ flowchart LR
 - `STOP` or `BAJA` marks the contact as do-not-contact.
 - Contacts tagged `bad_experience` go to your team without a message.
 
-**About Google's rules.** Google does not allow asking only happy customers for reviews. That is why, by default, an unhappy customer also gets the link after your team has solved the problem. Delaying it can still be read as filtering `[VERIFICAR Google's current review policy]`; the safest choice is `mode: "link_to_everyone"`. Turning `linkAfterResolution` off is at your own risk.
+**About Google's rules.** Google does not allow asking only happy customers for reviews. That is why, by default, an unhappy customer also gets the link after your team has solved the problem. Delaying it can still be read as filtering ([Google's policy](https://support.google.com/contributionpolicy/answer/7400114)); the safest choice is `mode: "link_to_everyone"`. Turning `linkAfterResolution` off is at your own risk.
 
 ## AI features
 
@@ -53,16 +53,16 @@ On WhatsApp, messages the business starts use templates that Meta must approve f
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 On GoHighLevel, set `GOHIGHLEVEL_INBOX_CONTACT_ID`: the tasks to approve a reply are about no contact.
 
-Reviews come from a `ReviewSource`. Only a mock is included: reading and answering through the Google Business Profile API needs your own access `[VERIFICAR requirements and endpoints]`.
+Reviews come from a `ReviewSource`. Only a mock is included: reading and answering through the Google Business Profile API needs your own access to that API.
 
 ## Demo
 
@@ -100,14 +100,3 @@ await service.approveReply(taskId, userId); // or pass your own text
 ```
 
 The package ships no real email or WhatsApp channel yet. Run one process at a time.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A profile with few, old reviews | "Your customers are happy. Your reviews don't show it." |
-| 0:08 | `npm run demo:google-reviews` | "A day after each job, it asks how it went." |
-| 0:20 | The link | "One tap to review." |
-| 0:30 | Urgent task | "A problem reaches you first, so you can fix it." |
-| 0:40 | The drafts | "Every review gets an answer, written by AI." |
-| 0:50 | Approval | "Nothing is published without you. Let's set it up." |

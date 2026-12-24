@@ -3,7 +3,7 @@
  * - Cal.com: https://cal.com/help/webhooks
  * - Calendly: https://developer.calendly.com/receive-data-from-scheduled-events-in-real-time-with-webhook-subscriptions
  *
- * Fields marked [VERIFICAR] could not be confirmed in those pages. Events this module does not use give an empty list.
+ * Events this module does not use give an empty list.
  */
 import { InvalidPayloadError, type Attendee, type Booked, type BookingEvent, type BookingProvider } from "./events.ts";
 
@@ -61,7 +61,7 @@ function calcomBooking(payload: Json): Booked {
       language: string(object(attendee.language).locale),
     }),
     hostEmail: string(object(payload.organizer).email),
-    // [VERIFICAR] name of the field with what the person wrote.
+    // What the person wrote when booking.
     notes: string(payload.additionalNotes),
   });
 }
@@ -152,7 +152,7 @@ export function normalizeCalendly(body: unknown): BookingEvent[] {
         {
           provider,
           action: body.event === "invitee_no_show.created" ? "no_show" : "attended",
-          // [VERIFICAR] shape of this delivery: the invitee may come as `invitee` or be the payload itself.
+          // Both shapes are accepted: the invitee as `invitee`, or as the payload itself.
           bookingId: required(payload.invitee ?? payload.uri, "invitee", provider),
         },
       ];

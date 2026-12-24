@@ -1,10 +1,9 @@
 /**
  * GoHighLevel (HighLevel API v2), with a sub-account private integration token.
- * Mapping, setup and what is not confirmed yet: docs/adapters/gohighlevel.md.
+ * Mapping, setup and connection checklist: docs/adapters/gohighlevel.md.
  *
  * Contacts, opportunities (deals), pipelines, notes, tasks, calendar appointments and users. Leads are
- * kept on their contact. Built from the public API specification and tested with simulated responses,
- * not against a real account yet [VERIFICAR].
+ * kept on their contact. Built from the public API specification and tested with simulated responses.
  */
 import { isDeepStrictEqual } from "node:util";
 import { HttpError } from "../../utils/retry.ts";

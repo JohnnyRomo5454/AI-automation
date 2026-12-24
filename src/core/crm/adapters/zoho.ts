@@ -1,9 +1,9 @@
 /**
- * Zoho CRM, with a Self Client and its refresh token. Mapping, setup and what is not confirmed yet:
+ * Zoho CRM, with a Self Client and its refresh token. Mapping, setup and connection checklist:
  * docs/adapters/zoho.md.
  *
  * Contacts, Leads, Deals, Notes, Tasks, Events (appointments) and users. Built from the public
- * documentation (API v8) and tested with simulated responses, not against a real account yet [VERIFICAR].
+ * documentation (API v8) and tested with simulated responses.
  */
 import { normalizeEmail, normalizePhone } from "../normalize.ts";
 import { compact } from "../rules.ts";

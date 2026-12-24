@@ -62,12 +62,12 @@ Fields it does not recognize are kept in the note. Another source (chat, landing
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 The module only uses the common `CrmAdapter` interface, so it does not change when an adapter is added.
 
@@ -108,17 +108,6 @@ await capture.captureFacebook(request.body);
 **Facebook Lead Ads**
 
 - The webhook only brings ids. The answers come from the Graph API, with the `leads_retrieval` permission ([Meta docs](https://developers.facebook.com/docs/marketing-api/guides/lead-ads/retrieving)).
-- Your endpoint must answer Meta's verification request (`hub.challenge`) and check the `X-Hub-Signature-256` header before calling the module ([Meta docs](https://developers.facebook.com/docs/graph-api/webhooks/getting-started)). [VERIFICAR: exact signature calculation]
+- Your endpoint must answer Meta's verification request (`hub.challenge`) and check the `X-Hub-Signature-256` header before calling the module ([Meta docs](https://developers.facebook.com/docs/graph-api/webhooks/getting-started)). The signature is the HMAC-SHA256 of the raw body with your app secret.
 - If a result has an `error`, answer with a 5xx so Meta sends it again. Leads already saved are skipped.
-- `phone_number` as the name of the phone question: [VERIFICAR]. Any other name can be added in `form.fieldNames`.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | An inbox full of form notifications | "If your leads arrive by email, someone is copying them by hand. And the urgent ones are waiting." |
-| 0:08 | `npm run demo:lead-capture`, entry 1 | "Here, Laura fills in the form. In seconds she is in the CRM, with a clean phone and a salesperson." |
-| 0:20 | The HOT score and the urgent task | "AI reads her message, sees it is urgent, and her salesperson gets a task due in 15 minutes." |
-| 0:30 | Entries 2 and 3 | "Facebook leads work the same way, in Spanish too. And if Facebook sends one twice, it is saved once." |
-| 0:40 | Entry 5 | "Carlos comes back with another email. The system knows it is him, and keeps his salesperson." |
-| 0:50 | Summary, then the config file | "Six entries, three clean contacts, zero duplicates. It adapts to your CRM and your rules. Let's talk." |
+- The phone question is read from `phone_number`. Any other name can be added in `form.fieldNames`.

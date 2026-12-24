@@ -66,12 +66,12 @@ Start from [`config.example.json`](config.example.json).
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 A deal won by a person inside the CRM does not emit an event: have a webhook call `handleDeal(dealId)`.
 
@@ -110,14 +110,3 @@ await invoices.send(dealId, userId); // after a person checked it
 ```
 
 The package ships no real email adapter yet: `send: "auto"` needs one. PDFs are drawn with [PDFKit](https://pdfkit.org) (MIT). Keep `outputDir` backed up: it holds the PDFs and the number counter. Run one process at a time, so numbers stay unique.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM deal dragged to Won | "You closed the sale. Who writes the invoice now?" |
-| 0:08 | `npm run demo:deal-to-invoice`, first deal | "Nobody. It is already made, numbered, with your taxes." |
-| 0:20 | The PDF | "Your company, your payment details, the scope you wrote." |
-| 0:32 | The email | "Sent with it, in the customer's language." |
-| 0:40 | Internal notes held | "Anything doubtful waits for you. Internal notes never reach the customer." |
-| 0:52 | Contract in Spanish | "Invoices or contracts. Let's set up yours." |

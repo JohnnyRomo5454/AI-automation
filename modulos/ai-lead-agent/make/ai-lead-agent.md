@@ -47,4 +47,4 @@ Only in the [TypeScript module](../README.md):
 - The real multi-step agent loop, with cost and step limits (in GHL and Make this is one AI call per run)
 - The chained audit log
 
-No blueprint file is included: Make documents how to export and import one, but publishes no format to check a hand-written file against. `[VERIFICAR]` module names and CRM modules in the client's account.
+The scenario is built by hand from this guide, with the CRM modules of your own account.

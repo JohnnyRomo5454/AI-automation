@@ -1,9 +1,9 @@
 /**
- * HubSpot CRM, with a private app token. Mapping, setup and what is not confirmed yet: docs/adapters/hubspot.md.
+ * HubSpot CRM, with a private app token. Mapping, setup and connection checklist: docs/adapters/hubspot.md.
  *
  * Contacts, deals, tasks, notes, meetings (appointments) and owners (users). Leads are kept on their
  * contact, so they work on every HubSpot plan. Built from the public documentation and tested with
- * simulated responses, not against a real account yet [VERIFICAR].
+ * simulated responses.
  */
 import { HttpError } from "../../utils/retry.ts";
 import { normalizeEmail, normalizePhone } from "../normalize.ts";

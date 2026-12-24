@@ -2,7 +2,7 @@
 
 `CRM_PROVIDER=airtable`: an Airtable base as a light CRM. Code: [`airtable.ts`](../../src/core/crm/adapters/airtable.ts) and the shared mapping [`tables.ts`](../../src/core/crm/adapters/tables.ts).
 
-**Status:** built from Airtable's public Web API documentation and tested against a simulated base. It has **not** run against a real base yet. Items marked `[VERIFICAR]` must be checked first.
+**Status:** built from Airtable's public Web API documentation and tested against a simulated base. Before going live, connect a test account and go through the [checklist](#connection-checklist).
 
 ## Setup
 
@@ -42,11 +42,11 @@ If the client already has a base, rename tables and columns in a JSON file and p
 - **Stages and amounts** are read like in [Sheets](sheets.md#how-it-behaves): an unknown stage counts as open; `1.200,50` and `$1,200.50` both work.
 - **Only changed columns are written.** Your other columns and formulas are never touched.
 - **Events are only for writes made through the adapter.** For changes made by people, use an Airtable automation that calls the module.
-- **Limits:** 5 requests per second per base, held on this side; after a 429 it waits 30 seconds. Free and Team plans also have a monthly cap on calls `[VERIFICAR your plan]`.
+- **Limits:** 5 requests per second per base, held on this side; after a 429 it waits 30 seconds. Free and Team plans also have a monthly cap on calls, which depends on the plan.
 - **Size:** every list reads the whole table: fine for thousands of rows, not for hundreds of thousands.
 - Nothing is deleted: the common interface has no delete.
 
-## To check with a real base `[VERIFICAR]`
+## Connection checklist
 
 - Updating with `null` clears a cell of each column type you use.
 - The answer for a record id that does not exist (the adapter expects 404).

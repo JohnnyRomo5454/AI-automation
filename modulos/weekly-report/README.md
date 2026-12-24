@@ -64,12 +64,12 @@ The CRM model keeps no history of stage changes: conversion shows how far recent
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 ## Demo
 
@@ -103,14 +103,3 @@ await report.send();
 ```
 
 `build()` returns the report without sending it. `MessageChannel` is shown in [Instant reply](../instant-reply/README.md#setup).
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM with endless tables | "How did last week go? Without opening 14 screens?" |
-| 0:08 | `npm run demo:weekly-report` | "Every Monday this counts it for you." |
-| 0:18 | The email, four numbers on top | "New leads, answer time, money won, leads nobody is looking after." |
-| 0:30 | Summary and three actions | "Five lines, and three things to do today." |
-| 0:42 | Salespeople and forgotten leads | "Who is selling, and exactly who is waiting for a call." |
-| 0:52 | Slack message on a phone | "Short version on your phone. Let's set yours up." |

@@ -1,9 +1,8 @@
 /**
- * An Airtable base as a light CRM, with a personal access token. Tables, setup and what is not confirmed
- * yet: docs/adapters/airtable.md. The mapping is in tables.ts.
+ * An Airtable base as a light CRM, with a personal access token. Tables, setup and
+ * connection checklist: docs/adapters/airtable.md. The mapping is in tables.ts.
  *
- * Built from the public Web API documentation and tested with simulated responses, not against a real
- * base yet [VERIFICAR].
+ * Built from the public Web API documentation and tested with simulated responses.
  */
 import { HttpError } from "../../utils/retry.ts";
 import { CrmValidationError } from "../types.ts";

@@ -49,4 +49,4 @@ Only in the [TypeScript module](../README.md):
 - Finding the doubt that stopped them from a closed list
 - Response rate report
 
-No blueprint file is included: Make documents how to export and import one, but publishes no format to check a hand-written file against. `[VERIFICAR]` module names and CRM modules in the client's account.
+The scenario is built by hand from this guide, with the CRM modules of your own account.

@@ -1,6 +1,6 @@
 /**
  * Where reviews come from and where answers go. A real one would use the Google Business Profile API
- * (reviews list and reply) [VERIFICAR access, endpoints and limits in Google's documentation].
+ * (reviews list and reply).
  */
 export interface Review {
   id: string;

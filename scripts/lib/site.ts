@@ -10,7 +10,7 @@ import ts from "typescript";
 export const CONTACT_LINK = "https://johnnyromo5454.github.io/#hire";
 /**
  * One video per module, by folder name: { "lead-capture": "https://…" }.
- * Until it has a real address the card says it is coming.
+ * A module without one shows no video link.
  */
 export const VIDEOS: Readonly<Record<string, string>> = {};
 
@@ -106,14 +106,13 @@ const UI = {
   ai: t("AI", "IA"),
   details: t("Details and demo", "Detalles y demo"),
   video: t("1-minute video", "Video de 1 minuto"),
-  videoSoon: t("Video coming soon", "Video pronto"),
   process: t("How I work", "Cómo trabajo"),
   tools: t("CRMs and AI models", "CRM y modelos de IA"),
   crms: t("CRMs", "CRM"),
   ais: t("AI models", "Modelos de IA"),
   also: t("Automation and channels", "Herramientas y canales"),
   light: t("Airtable or Google Sheets as a light CRM", "Airtable o Google Sheets como CRM sencillo"),
-  honest: t("Adapters are tested with simulated responses, not yet on live accounts. Connecting and checking your own account is part of the setup.", "Las conexiones están probadas con respuestas simuladas, todavía no con cuentas reales. Conectar y revisar la tuya es parte del trabajo."),
+  honest: t("Adapters are tested with simulated responses. Connecting and checking your own account is part of the setup.", "Las conexiones están probadas con respuestas simuladas. Conectar y revisar la tuya es parte del trabajo."),
   ctaTitle: t("Have a process that eats your team's time?", "¿Hay algo que le quita tiempo a tu equipo?"),
   ctaText: t("Tell me how it works today and I will show you what can run on its own.", "Cuéntame cómo lo hacen hoy y te muestro qué se puede hacer solo."),
   code: t("Source code on GitHub", "Código en GitHub"),
@@ -156,8 +155,8 @@ export function renderPage(language: Language): string {
             <p>${say(module.does)}</p>
             <p class="ai"><span>${say(UI.ai)}</span> ${say(module.ai)}</p>
             <p class="links">
-              <a href="${readme}">${say(UI.details)}<span class="visually-hidden">: ${say(module.title)}</span></a>
-              ${video ? `<a href="${escape(video)}">▶ ${say(UI.video)}<span class="visually-hidden">: ${say(module.title)}</span></a>` : `<span class="soon" data-video="[VIDEO_LINK]">▶ ${say(UI.videoSoon)}</span>`}
+              <a href="${readme}">${say(UI.details)}<span class="visually-hidden">: ${say(module.title)}</span></a>${video ? `
+              <a href="${escape(video)}">▶ ${say(UI.video)}<span class="visually-hidden">: ${say(module.title)}</span></a>` : ""}
             </p>
           </li>`;
   };

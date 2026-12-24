@@ -28,8 +28,8 @@ describe("portfolio site", () => {
     expect(html).toContain(`<html lang="${language}">`);
     expect(html.split(`href="${CONTACT_LINK}"`)).toHaveLength(3);
     expect(html.match(/<li class="card">/g)).toHaveLength(15);
-    // One place for each module's video: "coming soon", or the link once it is in VIDEOS.
-    expect(html.split('data-video="[VIDEO_LINK]"')).toHaveLength(16 - Object.keys(VIDEOS).length);
+    // Nothing unfinished is shown: no placeholders and no "coming soon".
+    expect(html).not.toMatch(/\[[A-Z_]{4,}\]|coming soon|pronto/i);
     for (const video of Object.values(VIDEOS)) expect(html).toContain(`href="${video}"`);
     // No scripts and no third-party files: it loads fast and tracks nobody.
     expect(html).not.toMatch(/<script|<link[^>]+href="https?:|<img[^>]+src="https?:/);

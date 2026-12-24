@@ -26,7 +26,7 @@ Each flow carries two switched-off nodes, `AI model: …` and `Claude: …`, in 
 
 Nothing has to be rewired. If the model fails or answers badly, the step falls back to safe text or rules.
 
-- The model set is `claude-opus-5-6`; a cheaper one can be picked in the node. `[VERIFICAR]` price before quoting.
+- The model set is `claude-opus-5-6`; a cheaper one can be picked in the node. Check the current price before quoting.
 - Another provider: replace the `Claude:` node with its chat model node (OpenAI, Gemini).
 - Only the fields the step needs are sent, without emails or phone numbers. Free text (messages, notes, receipts) goes as the customer wrote it.
 - Cost limits per run exist in the TypeScript modules, not in these flows: set a spending limit in the provider's console.
@@ -53,7 +53,7 @@ The flows ask for **none** as imported. To go live, replace the `(demo …)` Cod
 | google-reviews | weekdays 11:00 | drafts review replies | jobs, reviews, send, task | CRM, email, Google Business Profile |
 | conversation-summaries | hourly (or a webhook) | reads the conversation | calls and emails, note, tasks, alert | CRM, phone or email system |
 
-CRM credentials by name in n8n: HubSpot, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets; GoHighLevel through **HTTP Request**. `[VERIFICAR]` which operations each node covers before promising them.
+CRM credentials by name in n8n: HubSpot, Pipedrive, Zoho, Salesforce, Airtable, Google Sheets; GoHighLevel through **HTTP Request**. Each node covers its own set of operations: see its page in the n8n docs.
 
 ## Check before committing
 
@@ -63,4 +63,4 @@ npm run validate:n8n
 
 It fails on broken JSON or connections, a node that would never run, code that does not parse, node versions nobody checked, a real-AI node left switched on, saved credentials, keys or tokens, and sample emails outside `.test`. It runs in CI.
 
-`[VERIFICAR]` on n8n 3: it is distributed differently and these flows were not tried there.
+These flows are for n8n 2.x.

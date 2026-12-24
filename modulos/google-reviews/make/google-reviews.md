@@ -14,7 +14,7 @@ Ask for a review after the job, send unhappy customers to the team, and draft re
 | 2 | CRM search | deals won or visits done 1 to 14 days ago |
 | 3 | Data store > Check the Existence of a Record | one request per cooldown period |
 | 4 | Email > Send an email | review link and how to opt out, to every customer |
-| 5 | Second scenario: Google Business Profile, new reviews | `[VERIFICAR module name and API access]` |
+| 5 | Second scenario: Google Business Profile > Watch Reviews | connect the Google account that manages the profile |
 | 6 | **AI:** Anthropic Claude > Create a Prompt, then JSON > Parse JSON | system prompt below; the user message is the data between `<data>` and `</data>` |
 | 7 | CRM task | the draft, for a person to approve and publish |
 
@@ -30,7 +30,7 @@ Send only the fields the step needs, without emails or phone numbers. Add an err
 
 ## Rules to keep
 
-- Ask every customer: Google forbids asking only the happy ones `[VERIFICAR current policy]`.
+- Ask every customer: Google forbids asking only the happy ones ([policy](https://support.google.com/contributionpolicy/answer/7400114)).
 - Nothing is published without a person.
 
 ## Test
@@ -44,4 +44,4 @@ Only in the [TypeScript module](../README.md):
 - The check-in that sends bad experiences to the team first
 - Topic of the review from a closed list
 
-No blueprint file is included: Make documents how to export and import one, but publishes no format to check a hand-written file against. `[VERIFICAR]` module names and CRM modules in the client's account.
+The scenario is built by hand from this guide, with the CRM modules of your own account.

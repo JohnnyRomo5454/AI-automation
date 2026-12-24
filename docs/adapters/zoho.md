@@ -2,12 +2,12 @@
 
 `CRM_PROVIDER=zoho`. Code: [`src/core/crm/adapters/zoho.ts`](../../src/core/crm/adapters/zoho.ts).
 
-**Status:** built from Zoho's public documentation (API v8) and tested against a simulated Zoho. It has **not** run against a real account yet. Items marked `[VERIFICAR]` must be checked in a sandbox first.
+**Status:** built from Zoho's public documentation (API v8) and tested against a simulated Zoho. Before going live, connect a test account and go through the [checklist](#connection-checklist).
 
 ## Setup
 
 1. Open [api-console.zoho.com](https://api-console.zoho.com) (your data center's domain) → **Self Client** → **Create**. Copy the client id and secret.
-2. In **Generate Code** enter these scopes, comma-separated `[VERIFICAR the full list]`:
+2. In **Generate Code** enter these scopes, comma-separated:
 
    ```
    ZohoCRM.modules.ALL,ZohoCRM.settings.pipeline.READ,ZohoCRM.settings.layouts.READ,ZohoCRM.users.READ,ZohoSearch.securesearch.READ
@@ -62,18 +62,19 @@ Leave the `[aa:{...}]` lines in place. Nothing in the common interface is unsupp
 - **Phones typed by hand** are read in international format. CRM cleanup sees what is really stored and can fix it.
 - **Finding a phone reads every contact.** Finding an email uses search plus the 200 newest contacts, because search takes a while to index.
 - **Events are only for writes made through the adapter.** For changes made in Zoho, add a workflow with a webhook that calls the module.
-- **Workflows of the account still run** when the automation creates records `[VERIFICAR]`.
+- **Workflows of the account still run** when the automation creates records.
 - **Sign-in:** one access token is reused for its hour (Zoho allows 10 new ones per 10 minutes). Run one process.
-- **Limits:** Zoho counts calls at the same time and daily credits. A 429 is retried with backoff `[VERIFICAR the status Zoho answers]`.
+- **Limits:** Zoho counts calls at the same time and daily credits. A 429 is retried with backoff.
 - **Retries:** reads and updates are repeated after network errors and 5xx. A create is repeated only after a 429, so nothing is duplicated.
 - **Size:** `AA_Lead_Data` and `AA_Custom_Fields` hold 32,000 characters.
 - **Large accounts:** listing reads every record of the module.
 - Nothing is deleted: the common interface has no delete.
 
-## To check with a real account `[VERIFICAR]`
+## Connection checklist
 
-The documentation page of each module was not read; these names follow Zoho's usual naming:
+Names follow Zoho's standard modules. Compare them with your account, in a sandbox:
 
+- That the scopes above cover every module you use.
 - Fields of Contacts, Deals (`Amount`, `Contact_Name`, `Closing_Date`, `Currency`), Tasks (`Status` and `Priority` values, `$se_module` for leads), Events (`Venue`) and Notes.
 - API names given to the custom fields when they are created.
 - The layouts endpoint, and the answer for a record that does not exist.

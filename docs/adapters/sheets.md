@@ -2,7 +2,7 @@
 
 `CRM_PROVIDER=sheets`: one spreadsheet as a light CRM. Code: [`sheets.ts`](../../src/core/crm/adapters/sheets.ts) and the shared mapping [`tables.ts`](../../src/core/crm/adapters/tables.ts).
 
-**Status:** built from Google's public Sheets API documentation and tested against a simulated spreadsheet (the sign-in signature is really verified). It has **not** run against a real spreadsheet yet. Items marked `[VERIFICAR]` must be checked first.
+**Status:** built from Google's public Sheets API documentation and tested against a simulated spreadsheet (the sign-in signature is really verified). Before going live, connect a test account and go through the [checklist](#connection-checklist).
 
 ## Setup
 
@@ -21,7 +21,7 @@
 
 2. Fill **Stages** and **Users**. Leave their `ID` empty: the adapter fills it.
 3. In Google Cloud: turn on the **Google Sheets API**, create a **service account** and download a JSON key.
-4. **Share the spreadsheet** with the service account's email as Editor `[VERIFICAR]`.
+4. **Share the spreadsheet** with the service account's email as Editor.
 5. Fill `.env` with the values of the key file:
 
    ```bash
@@ -49,7 +49,8 @@ For your own tab and column names, see [Airtable: your own names](airtable.md#yo
 - **Size:** every list reads the whole tab: good for small businesses (a few thousand rows).
 - **Events are only for writes made through the adapter.** For changes made by people, use an Apps Script trigger that calls the module.
 
-## To check with a real spreadsheet `[VERIFICAR]`
+## Connection checklist
 
+- That the service account can edit the spreadsheet.
 - The append and batch update calls with `valueInputOption=RAW`.
 - Date cells: keep the columns as **Plain text** so dates read back as written.

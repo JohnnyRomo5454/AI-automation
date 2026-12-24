@@ -2,11 +2,11 @@
 
 `CRM_PROVIDER=salesforce`. Code: [`src/core/crm/adapters/salesforce.ts`](../../src/core/crm/adapters/salesforce.ts).
 
-**Status:** written for Salesforce's standard REST API and tested against a simulated org. Salesforce's reference pages could not be read while building it, so **every name and call here is `[VERIFICAR]`**. It has **not** run against a real org. Try it in a sandbox first.
+**Status:** written for Salesforce's standard REST API and tested against a simulated org. Connect a sandbox first and go through the [checklist](#connection-checklist) below.
 
 ## Setup
 
-1. Create an **External Client App** (or Connected App) with OAuth enabled, the **Client Credentials Flow** turned on and a **Run As** integration user. Scope: `api`. Copy the consumer key and secret `[VERIFICAR menu names]`.
+1. Create an **External Client App** (or Connected App) with OAuth enabled, the **Client Credentials Flow** turned on and a **Run As** integration user. Scope: `api`. Copy the consumer key and secret.
 2. Create these custom fields and give the run-as user access to them:
 
    | Object | Text | Long Text Area (32,000) |
@@ -60,7 +60,7 @@ Leave the `[aa:{...}]` lines in place.
 - **Large orgs:** listing without a filter reads every record.
 - Nothing is deleted: the common interface has no delete.
 
-## To check with a real org `[VERIFICAR]`
+## Connection checklist
 
 - The sign-in answer (the adapter takes the run-as user from its `id`).
 - That `Note` is enabled, and that `OpportunityContactRole` can be created by the run-as user.

@@ -22,7 +22,7 @@ const messageSchema = z.object({
   timestamp: z.string().regex(/^\d+$/).optional(),
   type: z.string(),
   text: z.object({ body: z.string() }).optional(),
-  // [VERIFICAR] Shapes of button answers and captions: this bot does not send buttons.
+  // Button answers and captions are read too, although this bot does not send buttons.
   button: z.object({ text: z.string() }).optional(),
   interactive: z
     .object({
@@ -92,6 +92,6 @@ export function verifyWhatsAppSignature(rawBody: string, header: string | undefi
 /** WhatsApp gives the digits without "+". */
 export function whatsAppPhone(from: string): string | undefined {
   const digits = from.replace(/\D/g, "");
-  // [VERIFICAR] WhatsApp may write Mexican mobiles as 52 1 + 10 digits; forms and CRMs do not.
+  // WhatsApp may write Mexican mobiles as 52 1 + 10 digits; forms and CRMs do not.
   return normalizePhone(`+${/^521\d{10}$/.test(digits) ? `52${digits.slice(3)}` : digits}`);
 }

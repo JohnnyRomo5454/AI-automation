@@ -66,12 +66,12 @@ Start from [`config.example.json`](config.example.json).
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 The conversation is a custom field of the lead (`whatsapp_bot`), so a restart loses nothing.
 
@@ -119,15 +119,4 @@ await appointments.tick(); // reminders
 - Reminders are sent outside the 24-hour window, so Meta must approve their templates (see appointments).
 - Each message gets its own reply: three short ones in a row get three.
 
-**To confirm with a real account** ([VERIFICAR]): the shape of button answers and picture captions, and whether Mexican mobiles arrive as `521…` (they are saved as `52…`).
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A phone with unread messages at night | "It is 9 PM and a customer writes. Who answers?" |
-| 0:07 | `npm run demo:whatsapp-ai-bot`, part 1 | "The bot does. It answers from your own FAQ, and asks what you need to know." |
-| 0:20 | "Friday afternoon", "at 3", "yes" | "It offers times that are really free, and books the visit." |
-| 0:30 | Part 2, the CRM | "The lead, the answers and the visit are already in your CRM." |
-| 0:38 | Part 4, handover | "Upset, unsure, or asking for a person? Your team gets a task and the bot steps aside." |
-| 0:50 | "50% discount" message | "And nobody can trick it: the AI never writes to your customers. Let's set up yours." |
+**When connecting your account, check**: the shape of button answers and picture captions, and whether Mexican mobiles arrive as `521…` (they are saved as `52…`).

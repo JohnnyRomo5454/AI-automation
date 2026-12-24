@@ -60,12 +60,12 @@ Reminders go out at their time, any day. Messages after a no-show wait for busin
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 On GoHighLevel, set `GOHIGHLEVEL_CALENDAR_ID`.
 
@@ -114,15 +114,4 @@ await appointments.tick(); // from cron
 
 For Calendly use `verifyCalendlySignature` with the `Calendly-Webhook-Signature` header and `handleCalendly`. `MessageChannel` is shown in [Instant reply](../instant-reply/README.md#setup). Run one process at a time.
 
-**To confirm with a real account** ([VERIFICAR], not in the public docs): the name of Cal.com's field with the booking notes (`additionalNotes`), and the exact body of Calendly's `invitee_no_show` delivery.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A calendar with an empty visit | "You drove 40 minutes and nobody opened the door." |
-| 0:08 | `npm run demo:appointments`, two bookings | "A booking in Cal.com or Calendly lands in your CRM by itself." |
-| 0:18 | The AI brief | "The day before, your salesperson reads what this customer needs." |
-| 0:28 | Reminders | "The customer is reminded a day before and an hour before." |
-| 0:40 | No-show, task and message | "If they don't show up, you get a task and they get a link to pick a new time." |
-| 0:52 | Summary | "No visit forgotten. Let's set yours up." |
+**When connecting Calendly**, mark a test booking as a no-show and check that it arrives: both shapes of that delivery are accepted.

@@ -54,12 +54,12 @@ Start from [`config.example.json`](config.example.json).
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 ## Demo
 
@@ -89,14 +89,3 @@ console.log(renderPlan(plan)); // or save planCsv(plan)
 // After reading it:
 await cleanup.apply(plan, { confirm: true, suggestions: true, merge: ["dup-2"], skip: [] });
 ```
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM with the same person twice | "Which one of these Lauras is real?" |
-| 0:08 | `npm run demo:crm-cleanup` | "First it only looks, and tells you what it would change." |
-| 0:20 | Format fixes | "Phones ready for WhatsApp, names written properly." |
-| 0:30 | Suggestions | "Missing fields, suggested, never invented." |
-| 0:40 | Duplicates | "Obvious duplicates are merged. Doubtful ones are your call." |
-| 0:50 | Second run | "Confirm once and your CRM is clean. Let's clean yours." |

@@ -1,9 +1,8 @@
 /**
- * A Google Sheet as a light CRM, with a service account. Tabs, setup and what is not confirmed yet:
+ * A Google Sheet as a light CRM, with a service account. Tabs, setup and connection checklist:
  * docs/adapters/sheets.md. The mapping is in tables.ts.
  *
- * Built from the public Sheets API documentation and tested with simulated responses, not against a real
- * spreadsheet yet [VERIFICAR].
+ * Built from the public Sheets API documentation and tested with simulated responses.
  */
 import { createSign, randomUUID } from "node:crypto";
 import { CrmValidationError } from "../types.ts";

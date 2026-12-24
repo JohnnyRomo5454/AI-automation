@@ -67,12 +67,12 @@ A person is never answered twice for the same lead, and `doNotContact` is always
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 Events fire only for leads saved through the adapter, for example by lead capture.
 
@@ -118,14 +118,3 @@ await replies.reply(leadId);
 A WhatsApp channel is the same with `name: "whatsapp"`: send `message.template` when present, `message.body` otherwise.
 
 **One process at a time.** Replies are queued in memory, which is what stops a repeated event from sending twice.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A form sent on a Saturday night | "It's Saturday night. A customer just asked you for a price. Who answers?" |
-| 0:08 | `npm run demo:instant-reply`, lead 1 | "In seconds, Laura gets an email with her name, her service and who will help her." |
-| 0:20 | Lead 2, the WhatsApp template | "Carlos wrote in Spanish and left only a phone. He gets WhatsApp, with an approved template, as Meta requires." |
-| 0:30 | Lead 3 | "On weekends the message changes and says when you open." |
-| 0:40 | Leads 4 and 5 | "A spammer cannot use your form to send links, and whoever said stop gets nothing." |
-| 0:50 | The summary | "Four answers, all in under a minute, all written in your CRM. Let's set it up for your business." |

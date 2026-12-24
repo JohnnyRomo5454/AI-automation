@@ -47,19 +47,19 @@ Start from [`config.example.json`](config.example.json).
 | `templates`, `templates.*.angles` | Your texts and your answer to each doubt |
 | `replyWindowDays` | What counts in the response rate |
 
-On WhatsApp a cold lead is always outside the 24-hour window, so only a template approved by Meta is sent (marketing category `[VERIFICAR]`).
+On WhatsApp a cold lead is always outside the 24-hour window, so only a template approved by Meta is sent (marketing category).
 
 ## Supported CRMs
 
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 ## Demo
 
@@ -96,14 +96,3 @@ console.log(await reactivation.metrics());
 ```
 
 The package ships no real email or WhatsApp channel yet. Run one process at a time.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM full of old leads | "These people asked you for a price. Then silence." |
-| 0:08 | `npm run demo:cold-reactivation` | "Every day, the right ones are picked. Opt-outs never." |
-| 0:20 | Laura's message | "Each message answers what stopped them." |
-| 0:30 | The Spanish one | "In their language." |
-| 0:40 | Task and alert | "When they answer, your salesperson knows." |
-| 0:50 | Response rate | "And you see what it brings back. Let's try it on your list." |

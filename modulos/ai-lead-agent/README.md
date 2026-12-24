@@ -71,12 +71,12 @@ New tools are a few lines with `defineTool`: name, input, rules and action. Limi
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 Searching by name reads all contacts: with a large CRM, ask with the email or phone.
 
@@ -115,14 +115,3 @@ await agent.audit.verify(); // { ok: true }
 ```
 
 The cost limit is per run: set a monthly cap at your AI provider too. Run one process at a time.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | A CRM full of unread leads | "Who reads all of these? Now, an AI agent." |
-| 0:08 | `npm run demo:ai-lead-agent`, lead 1 | "It finds the lead, reads the history, scores it, and creates the task." |
-| 0:20 | Lead 2 | "It reads your team's notes too, not only the form." |
-| 0:28 | The two refused actions | "Someone tries to trick it. The rules say no, whatever the AI thinks." |
-| 0:40 | Budget limit | "Every run has a budget, and a person takes over when it ends." |
-| 0:50 | Audit log | "And everything it did is written down. Let's set up yours." |

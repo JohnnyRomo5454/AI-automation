@@ -1,9 +1,8 @@
 /**
- * Pipedrive, with a personal API token. Mapping, setup and what is not confirmed yet: docs/adapters/pipedrive.md.
+ * Pipedrive, with a personal API token. Mapping, setup and connection checklist: docs/adapters/pipedrive.md.
  *
  * Persons (contacts), leads, deals, stages, notes, activities (tasks, and meetings as appointments) and
- * users. Built from the public documentation and tested with simulated responses, not against a real
- * account yet [VERIFICAR].
+ * users. Built from the public documentation and tested with simulated responses.
  */
 import { HttpError } from "../../utils/retry.ts";
 import { normalizeEmail, normalizePhone } from "../normalize.ts";

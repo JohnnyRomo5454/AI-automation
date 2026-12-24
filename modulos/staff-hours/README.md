@@ -59,12 +59,12 @@ Every record is a note on the job's deal, so the team sees hours next to the job
 | CRM | Status |
 |---|---|
 | Mock (in memory) | ✅ |
-| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
-| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses `[VERIFICAR on a real account]` |
+| [HubSpot](../../docs/adapters/hubspot.md) | ✅ Built, tested with simulated responses |
+| [GoHighLevel](../../docs/adapters/gohighlevel.md) | ✅ Built, tested with simulated responses |
+| [Pipedrive](../../docs/adapters/pipedrive.md) | ✅ Built, tested with simulated responses |
+| [Zoho CRM](../../docs/adapters/zoho.md) | ✅ Built, tested with simulated responses |
+| [Salesforce](../../docs/adapters/salesforce.md) | ✅ Built, tested with simulated responses |
+| [Airtable](../../docs/adapters/airtable.md) or [Google Sheets](../../docs/adapters/sheets.md) as a light CRM | ✅ Built, tested with simulated responses |
 
 The log is read from all deals each time. That is fine for small teams; with thousands of deals it needs a timesheet table instead.
 
@@ -100,14 +100,3 @@ const pdf = await summaryPdf(summary, "Acme Roofing LLC", new Date());
 ```
 
 Run one process at a time.
-
-## Video script (1 minute)
-
-| Time | Screen | Voice |
-|---|---|---|
-| 0:00 | Paper timesheets and a chat full of hours | "Friday again: who worked how much?" |
-| 0:08 | A worker texts "hoy 8h en Main St" | "Your crew just texts, in their language." |
-| 0:16 | The confirmation and "sí" | "They confirm what was understood. No guessing." |
-| 0:28 | Alert: a day missing | "A forgotten day is caught before payday." |
-| 0:40 | Pay with overtime | "Pay and overtime, calculated the same way every week." |
-| 0:52 | CSV and PDF | "Export and you're done. Let's set up your team." |
