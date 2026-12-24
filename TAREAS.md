@@ -21,5 +21,6 @@ Prompt de cada cola: `Lee CLAUDE.md y ejecuta tareas/COLA-XX.md completa, al pie
 | [13](tareas/COLA-13.md) | Fase 4 | IAs reales: Claude, OpenAI y Gemini | Sonnet 5.6 | Alto | ✅ |
 | [14](tareas/COLA-14.md) | Fase 5-6 | Formatos (n8n, Make, GHL) + portafolio web + material Upwork | Sonnet 5.6 | Alto | ✅ |
 | [15](tareas/COLA-15.md) | Fase 6 | Auditoría final y FINAL.md | Opus 5.6 | Alto | ✅ |
+| [16](tareas/COLA-16.md) | Fase 6 | Errores de la revisión + demo en vivo del CRM | Opus 5.6 | Alto | 🔄 |
 
 Estado: ⬜ pendiente · 🔄 en progreso · ✅ hecha · ⛔ bloqueada
