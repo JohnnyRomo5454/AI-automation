@@ -62,6 +62,7 @@ const TEXT = {
     nothing: "There is nothing waiting for your yes.",
     noHours: 'How many hours? For example: "8h at Main St today".',
     unclear: 'I did not get all the hours. Send one line per day and job, like "Monday 8h Main St".',
+    whichDay: (text: string, day: string) => `I am not sure which day "${text}" is. Send it again with the month in letters, like "${day}".`,
     tooMany: "A day cannot have more than 24 hours. Please send it again.",
     future: "That day has not arrived yet. Please send it again.",
     old: "That day is too far back. Ask your manager to add it.",
@@ -75,6 +76,7 @@ const TEXT = {
     nothing: "No hay nada esperando tu confirmación.",
     noHours: '¿Cuántas horas? Por ejemplo: "hoy 8h en Main St".',
     unclear: 'No entendí todas las horas. Manda una línea por día y obra, como "lunes 8h Main St".',
+    whichDay: (text: string, day: string) => `No sé qué día es "${text}". Mándalo de nuevo con el mes en letras, como "${day}".`,
     tooMany: "Un día no puede tener más de 24 horas. Mándalo de nuevo.",
     future: "Ese día todavía no llega. Mándalo de nuevo.",
     old: "Ese día es muy antiguo. Pide a tu encargado que lo agregue.",
@@ -82,6 +84,10 @@ const TEXT = {
     already: (hours: number) => ` (ya tenías ${hours} h ese día en esa obra)`,
   },
 } as const;
+
+/** "Mar 2" or "2 de marzo": a day nobody can read two ways. */
+const dayInWords = (date: string, language: Language): string =>
+  new Intl.DateTimeFormat(language === "es" ? "es" : "en-US", { day: "numeric", month: language === "es" ? "long" : "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 export class StaffHours {
   readonly #crm: CrmAdapter;
@@ -170,12 +176,15 @@ export class StaffHours {
       today,
       useAi: this.#config.ai.enabled,
       timeoutMs: this.#config.ai.timeoutMs,
+      maxBackdateDays: this.#config.maxBackdateDays,
     });
     const question = (reply: string): MessageResult => ({ status: "question", reply, employeeId: employee.id, entries: [] });
 
     if (found.some((item) => item.unclear)) return question(words.unclear);
     const records = found.filter((item) => item.hours !== null);
     if (records.length === 0) return question(words.noHours);
+    const doubt = records.find((item) => item.whichDay)?.whichDay;
+    if (doubt) return question(words.whichDay(doubt.text, dayInWords(doubt.options[0] ?? today, language)));
     const projects = await this.projects();
     const counted = (await readEntries(this.#crm)).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
     const ready: { hours: number; date: string; deal: Deal }[] = [];

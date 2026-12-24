@@ -54,6 +54,16 @@ describe("understanding a message", () => {
     ["8 hours yesterday on Main St", 8, "2026-01-11"],
     ["el viernes hice 6h30 en Main St", 6.5, "2026-01-09"],
     ["Main St, 2026-01-08, 4 hrs", 4, "2026-01-08"],
+    ["12/31 8h Main St", 8, "2025-12-31"],
+    ["31/12 8h en Main St", 8, "2025-12-31"],
+    ["8h Main St 12/31/25", 8, "2025-12-31"],
+    // It could be January 9 or September 1: only one of them is a day that can still be reported.
+    ["1/9 8h Main St", 8, "2026-01-09"],
+    ["9/1 8h en Main St", 8, "2026-01-09"],
+    ["09/01/2026 8h en Main St", 8, "2026-01-09"],
+    // A half, not February 1 or January 2.
+    ["8 1/2 hours Main St", 8.5, "2026-01-12"],
+    ["8½ h en Main St", 8.5, "2026-01-12"],
   ])("%s", async (text, hours, date) => {
     const t = await setup();
     const result = await t.say(text);
@@ -82,6 +92,34 @@ describe("understanding a message", () => {
   ])("loses no hours: %s", async (text, expected) => {
     const t = await setup({ maxBackdateDays: 30 });
     expect((await t.say(text)).entries.map(({ hours, date }) => [hours, date])).toEqual(expected);
+  });
+
+  it("asks which day it was instead of saving it as today", async () => {
+    const t = await setup({ maxBackdateDays: 40 });
+    t.at(56); // March 9: "3/2" can be March 2 or February 3.
+    expect(await t.say("3/2 8h Main St", MIKE)).toMatchObject({ status: "question", reply: expect.stringContaining('"Mar 2"') as string, entries: [] });
+    expect(await t.say("3/2 8h en la obra de Main St, gracias")).toMatchObject({ status: "question", reply: expect.stringContaining('"2 de marzo"') as string });
+    // Not a day of any month, and a day too far back in both readings.
+    expect(await t.say("13/32 8h Main St")).toMatchObject({ status: "question" });
+    expect(await t.say("8/7 8h Main St")).toMatchObject({ status: "question" });
+    expect(await t.say("Mar 2 8h Main St")).toMatchObject({ status: "confirm", entries: [{ date: "2026-03-02" }] });
+  });
+
+  it("reads each date of a message with several days", async () => {
+    const t = await setup();
+    expect(await t.say("1/8 8h Main St, 1/9 6h Oak Avenue")).toMatchObject({
+      status: "confirm",
+      entries: [
+        { date: "2026-01-08", hours: 8, dealId: t.main },
+        { date: "2026-01-09", hours: 6, dealId: t.oak },
+      ],
+    });
+  });
+
+  it("does not take the numbers of a date for the name of a job", async () => {
+    const t = await setup();
+    await t.crm.updateDeal(t.oak, { title: "Gutter repair, 12 Oak Avenue" });
+    expect(await t.say("12/31 8h Main St")).toMatchObject({ entries: [{ dealId: t.main }] });
   });
 
   it("asks again instead of saving half of a message", async () => {

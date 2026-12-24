@@ -45,6 +45,17 @@ function isoDate(year: number, month: number, day: number): string | null {
   return exists ? date.toISOString().slice(0, 10) : null;
 }
 
+/** "12/31", "31/12/25": the days it can mean in `year`, one per reading. Both orders are in use. */
+export function slashDates(raw: string, year: number): { text: string; dates: string[] } | undefined {
+  // "8 1/2 hours" and "7/8 h" are amounts, and "24/7" is a way of speaking.
+  const found = /(?<![\p{L}\d/.,-])(?<!\d\s)(?!24\/7(?!\d))(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])(?!\s*(?:h|hours?|horas?|hrs?|hs|day|dia)(?!\p{L}))/u.exec(fold(raw));
+  if (!found) return undefined;
+  const [text, first, second, written] = found;
+  const at = written === undefined ? year : Number(written.length === 2 ? `20${written}` : written);
+  const dates = [isoDate(at, Number(first), Number(second)), isoDate(at, Number(second), Number(first))];
+  return { text, dates: [...new Set(dates.filter((date) => date !== null))] };
+}
+
 /** Returns YYYY-MM-DD. "03/04/2026" can be March or April depending on the country, so it gives null. */
 export function parseDate(raw: string): string | null {
   const text = fold(raw);

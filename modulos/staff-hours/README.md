@@ -20,7 +20,7 @@ flowchart LR
   L --> K["Daily check:<br/>missing or unusual"] --> B["Alert to the manager"]
 ```
 
-- English and Spanish: "today", "ayer", "Friday", two jobs in one message.
+- English and Spanish: "today", "ayer", "Friday", "12/31", two jobs in one message. When a date like "3/2" can be two days, it asks.
 - Jobs are your won deals. If it is not clear which one, it asks.
 - Overtime per day, per week or both, without counting an hour twice.
 - Weekly, biweekly (every 14 days) or twice a month (1–15, 16–end).
