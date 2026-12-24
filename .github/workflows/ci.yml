@@ -40,3 +40,20 @@ jobs:
       - run: npm run demo:cold-reactivation
       - run: npm run demo:google-reviews
       - run: npm run demo:conversation-summaries
+
+  # The image that a client installs: it builds, starts and takes a form.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t client .
+      - run: docker run -d --name client -p 3000:3000 client
+      - name: Send a form
+        run: |
+          for i in $(seq 20); do curl -fs localhost:3000/health && break; sleep 1; done
+          curl -fsS -X POST localhost:3000/hooks/forms -H "x-hook-token: demo-token-for-this-computer" -H "content-type: application/json" \
+            -d '{"name":"Laura Smith","email":"laura@example.test","message":"My roof is leaking"}' | grep created
+      - if: always()
+        run: docker logs client
+      - run: docker stop client && test "$(docker inspect -f '{{.State.ExitCode}}' client)" = 0

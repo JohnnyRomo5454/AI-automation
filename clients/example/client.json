@@ -1,0 +1,26 @@
+{
+  "company": "Acme Roofing",
+  "language": "en",
+  "businessHours": {
+    "timezone": "America/Chicago",
+    "days": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "holidays": ["2026-12-25", "2027-01-01"]
+  },
+  "channels": ["email", "whatsapp"],
+  "whatsapp": { "optInSources": ["web_form", "whatsapp"], "optInTag": "whatsapp_opt_in" },
+  "phone": { "countryCode": "1", "nationalLength": 10 },
+  "roles": { "maria@acme-demo.test": "manager" },
+  "alertEmails": ["owner@acme-demo.test"],
+  "startDate": "2026-01-01",
+  "testMode": { "email": "you@acme-demo.test", "whatsapp": "+15125550199" },
+  "modules": {
+    "lead-capture": { "config": { "hotLead": { "createTask": true } } },
+    "instant-reply": { "config": { "rules": { "sources": ["web_form", "facebook_lead_ads"] } } },
+    "follow-up": { "config": { "sequences": { "new": [1, 3, 7], "contacted": [2, 5] } }, "schedule": { "everyMinutes": 30 } },
+    "appointments": { "config": { "bookingUrl": "https://cal.com/acme-demo/visit" } },
+    "deal-to-invoice": { "config": { "taxes": [{ "name": "Sales tax", "rate": 8.25 }], "send": "review" } },
+    "weekly-report": { "config": { "emailTo": ["owner@acme-demo.test"] }, "schedule": { "at": "08:00", "days": [1] } }
+  }
+}

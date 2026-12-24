@@ -80,6 +80,8 @@ No accounts or keys. Three workers text their hours for a week, one day is misse
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` with your people, rates and rules.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Connect your WhatsApp or SMS webhook, checking the provider's signature, and run the check from cron:

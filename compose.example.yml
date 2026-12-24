@@ -1,0 +1,24 @@
+# Two clients on one server. Each one has its own process, keys, data and schedule: a problem of one never reaches the other.
+# Copy to compose.yml, change the names and run: docker compose up -d --build
+services:
+  blue-sky:
+    build: .
+    command: ["blue-sky"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./clients/blue-sky:/app/clients/blue-sky:ro
+      - blue-sky-data:/data
+
+  green-field:
+    build: .
+    command: ["green-field"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:3002:3000"]
+    volumes:
+      - ./clients/green-field:/app/clients/green-field:ro
+      - green-field-data:/data
+
+volumes:
+  blue-sky-data:
+  green-field-data:

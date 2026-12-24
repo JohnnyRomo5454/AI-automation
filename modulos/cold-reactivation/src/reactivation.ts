@@ -81,6 +81,8 @@ export class ColdReactivation {
   readonly #logger: Logger;
   readonly #now: () => Date;
   readonly #retry: RetryOptions;
+  /** Last activity found for each lead. */
+  readonly #activity = new Map<string, string>();
   readonly #writer: Writer;
   /** One run at a time: two overlapping crons must not pass the daily limit. */
   readonly #queue = new MemoryQueue({ concurrency: 1 });
@@ -122,14 +124,17 @@ export class ColdReactivation {
     return this.#queue.add(async () => {
       const now = this.#now();
       const report: TickReport = { sent: [], waiting: 0, failed: [] };
-      const { candidates } = await selectColdLeads(this.#crm, this.#config, now);
-      report.waiting = candidates.length;
-      if (!isWithinBusinessHours(now, this.#config.businessHours)) {
+      const { batchSize, dailyLimit } = this.#config.sending;
+      const left = dailyLimit - (await this.#sentOn(now));
+      const isOpen = isWithinBusinessHours(now, this.#config.businessHours);
+      // Only the ones that can go out now are looked at in detail. A few more, for the ones that fail.
+      const limit = isOpen && left > 0 ? Math.min(batchSize, left) * 2 : 0;
+      const { candidates, unchecked } = await selectColdLeads(this.#crm, this.#config, now, { limit, memory: this.#activity });
+      report.waiting = candidates.length + unchecked;
+      if (!isOpen) {
         report.held = "outside_business_hours";
         return report;
       }
-      const { batchSize, dailyLimit } = this.#config.sending;
-      const left = dailyLimit - (await this.#sentOn(now));
       for (const candidate of candidates) {
         if (report.sent.length >= Math.min(batchSize, left)) break;
         report.waiting -= 1;

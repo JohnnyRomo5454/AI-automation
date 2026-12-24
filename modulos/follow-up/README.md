@@ -81,6 +81,8 @@ No accounts or keys. Ten days in one second: three leads, a reply nobody sees, a
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` and adjust it.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Run `tick()` from cron every 15 to 60 minutes, and report replies from your inbound webhook:

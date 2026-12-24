@@ -19,4 +19,6 @@ Flujo de n8n para importar (versión reducida): [`n8n/google-reviews.json`](n8n/
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 En [`config.example.json`](config.example.json): link, contacto, modo, tiempos, canales, textos e IA (`ai.enabled: false` la apaga).

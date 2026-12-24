@@ -8,6 +8,8 @@ import {
   hasWhatsAppOptIn,
   isWithinBusinessHours,
   lastReplyAt,
+  CrmRun,
+  knownTeamActivity,
   lastTeamActivity,
   MemoryQueue,
   recordReply,
@@ -108,6 +110,7 @@ interface Context {
   state: SequenceState;
   now: Date;
   report: TickReport;
+  run: CrmRun;
 }
 
 export class FollowUp {
@@ -119,6 +122,8 @@ export class FollowUp {
   readonly #logger: Logger;
   readonly #now: () => Date;
   readonly #retry: RetryOptions;
+  /** Until when each lead surely needs no alert, so its notes are not read in every run. */
+  readonly #quietUntil = new Map<string, number>();
   /** One run at a time: two overlapping crons must not send the same message. */
   readonly #queue = new MemoryQueue({ concurrency: 1 });
 
@@ -149,10 +154,16 @@ export class FollowUp {
   tick(): Promise<TickReport> {
     return this.#queue.add(async () => {
       const report: TickReport = { sent: [], stopped: [], skipped: [], alerts: [], failed: [] };
-      for (const { id } of await this.#crm.listLeads()) {
+      // Everything is read once for all the leads.
+      const run = new CrmRun(this.#crm);
+      const leads = await this.#crm.listLeads();
+      const present = new Set(leads.map((lead) => lead.id));
+      for (const id of this.#quietUntil.keys()) if (!present.has(id)) this.#quietUntil.delete(id);
+      for (const found of leads) {
+        const { id } = found;
         // One broken lead never stops the others.
         try {
-          await this.#process(id, report);
+          await this.#process(found, run, report);
         } catch (error) {
           this.#logger.error("Follow-up failed for a lead", { leadId: id, error });
           report.failed.push({ leadId: id, error });
@@ -162,9 +173,10 @@ export class FollowUp {
     });
   }
 
-  async #process(leadId: string, report: TickReport): Promise<void> {
+  async #process(found: Lead, run: CrmRun, report: TickReport): Promise<void> {
     const now = this.#now();
-    let lead = await this.#crm.getLead(leadId);
+    let lead = found;
+    const leadId = lead.id;
     const { sequences, forgotten } = this.#config;
     let state = readState(lead);
     const followed = sequences[lead.status] !== undefined || forgotten.statuses.includes(lead.status);
@@ -189,14 +201,13 @@ export class FollowUp {
     }
     if (!followed) return;
 
-    const contact = await this.#crm.getContact(lead.contactId);
-    const context: Context = { lead, contact, state, now, report };
-    const booked = (await this.#crm.listAppointments({ contactId: contact.id, from: now.toISOString() })).some(
+    const contact = (await run.contact(lead.contactId)) ?? (await this.#crm.getContact(lead.contactId));
+    const context: Context = { lead, contact, state, now, report, run };
+    const booked = (await run.listAppointments({ contactId: contact.id, from: now.toISOString() })).some(
       (appointment) => appointment.status === "scheduled" || appointment.status === "confirmed",
     );
     await this.#sequence(context, booked);
-    // Read again: sending takes a while, and the person may have written meanwhile.
-    if (!booked) await this.#checkForgotten({ ...context, lead: await this.#crm.getLead(leadId) });
+    if (!booked) await this.#checkForgotten(context);
   }
 
   async #save(leadId: string, changes: Partial<SequenceState>): Promise<Lead> {
@@ -442,18 +453,28 @@ export class FollowUp {
     await this.#crm.createNote({ target: { type: "lead", id: lead.id }, body });
   }
 
-  async #checkForgotten({ lead, contact, state, now, report }: Context): Promise<void> {
+  async #checkForgotten({ lead: found, contact, state, now, report, run }: Context): Promise<void> {
     const { enabled, statuses, idleHours, escalateToRoles, onlyInBusinessHours, maxIdleDays } = this.#config.forgotten;
-    if (!enabled || !statuses.includes(lead.status) || contact.doNotContact) return;
-
-    const team = await lastTeamActivity(this.#crm, lead);
-    // Moving the lead to another status is also something a person did.
-    const moved = lead.status === "new" ? undefined : state.since;
-    const replied = lastReplyAt(lead);
-    const start = latest(lead.createdAt, team, moved, replied);
-    const idle = now.getTime() - Date.parse(start);
-    if (idle < idleHours * HOUR || idle > maxIdleDays * DAY || state.alerted === start) return;
+    if (!enabled || !statuses.includes(found.status) || contact.doNotContact) return;
     if (onlyInBusinessHours && !isWithinBusinessHours(now, this.#config.businessHours)) return;
+    if (now.getTime() < (this.#quietUntil.get(found.id) ?? 0)) return;
+
+    // Moving the lead to another status is also something a person did.
+    const moved = found.status === "new" ? undefined : state.since;
+    const idleSince = (start: string): number => now.getTime() - Date.parse(start);
+    // Notes cost a request each: they are read only when nothing else shows that somebody is on it.
+    if (idleSince(latest(found.createdAt, await knownTeamActivity(run, found), moved, lastReplyAt(found))) < idleHours * HOUR) return;
+
+    // Read again: sending takes a while, and the person may have written meanwhile.
+    const lead = await this.#crm.getLead(found.id);
+    if (lead.status !== found.status) return;
+    const replied = lastReplyAt(lead);
+    const start = latest(lead.createdAt, await lastTeamActivity(run, lead), moved, replied);
+    const idle = idleSince(start);
+    // Whatever happens from now on, this lead cannot be forgotten before that time.
+    const quiet = (since: number): void => void this.#quietUntil.set(lead.id, since + idleHours * HOUR);
+    if (idle < idleHours * HOUR) return quiet(Date.parse(start));
+    if (idle > maxIdleDays * DAY || state.alerted === start) return quiet(now.getTime());
 
     const users = await this.#crm.listUsers({ active: true });
     const recipients = users.filter((user) => this.#mustKnow(user, lead, escalateToRoles)).map((user) => user.id);
@@ -475,6 +496,7 @@ export class FollowUp {
     if (!result || (result.delivered.length === 0 && result.failed.length > 0)) return;
 
     await this.#save(lead.id, { alerted: start });
+    quiet(now.getTime());
     report.alerts.push({ leadId: lead.id, idleHours: hours, awaitingAnswer, recipients });
   }
 

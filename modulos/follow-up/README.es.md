@@ -20,4 +20,6 @@ Flujo de n8n para importar: [`n8n/follow-up.json`](n8n/follow-up.json). Trae la 
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): días de cada secuencia, horario, horas para considerar olvidado un lead, a quién avisar y los textos fijos.

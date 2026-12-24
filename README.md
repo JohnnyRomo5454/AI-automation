@@ -45,6 +45,23 @@ npm run demo:google-reviews
 npm run demo:conversation-summaries
 ```
 
+## Set it up for a client
+
+Each client is a folder with its settings, its keys and the code that only it needs. One command starts its webhooks, its schedule and the modules it uses.
+
+```bash
+npm run client -- new blue-sky --modules lead-capture,follow-up   # from the examples
+npm run client -- check blue-sky --connect                        # says what is missing, writes nothing
+npm run client -- start blue-sky
+```
+
+- **Its requirements are settings first.** Texts, days, limits, languages and who is told are in one `client.json`.
+- **What is special goes apart.** A rule, a webhook or a provider of their own lives in `extensions.ts`, and the modules stay the same for everybody.
+- **A test mode** sends every message to you, until you decide to go live.
+- **One process per client**, with Docker or without it. They share no keys, data or problems.
+
+See it with the invented client: `npm run client -- start example --demo`. The [client guide](docs/client-guide.md) ([español](docs/client-guide.es.md)) goes from the questions of the first call to going live, and says how far it grows.
+
 ## Modules
 
 | # | Module | What it does | Code | n8n | Make | GHL | Status |
@@ -79,7 +96,8 @@ flowchart LR
   Modules --> Crm["CrmAdapter"]
   Modules --> Ai["AiAdapter"]
   Modules --> Utils["Retry · Queue · Alerts · Logs"]
-  Modules --> Msg["MessageChannel<br/>Email · WhatsApp"]
+  Client["Client<br/>settings · schedule · webhooks"] --> Modules
+  Modules --> Msg["MessageChannel<br/>Resend · WhatsApp Cloud"]
   Crm --> MockCrm["Mock CRM ✅"]
   Crm --> RealCrm["HubSpot · GoHighLevel · Pipedrive<br/>Zoho · Salesforce · Airtable · Sheets ✅"]
   Ai --> MockAi["Mock AI ✅"]
@@ -96,6 +114,8 @@ flowchart LR
 | `src/core/ai` | `AiAdapter`: mock, [Claude, OpenAI and Gemini](docs/adapters/ai.md), usage and cost limit |
 | `src/core/agent` | Agent loop with tools, limits and audit log |
 | `src/core/messaging` | `MessageChannel`, mock channel, replies, opt-out and draft guards |
+| `src/client` | Starts a client: settings, webhooks, schedule, real email and WhatsApp |
+| `clients/example` | A complete invented client, with code of its own |
 | `src/core/utils` | Logger, retry, queue, alerts, business hours |
 | `modulos/` | The 15 modules, one folder each |
 | `docs/site` | The live demo (`app/`) and the page of the modules, built with `npm run site` |
@@ -120,7 +140,7 @@ The seven adapters pass the same contract tests as the mock CRM. The test suite 
 npm run check
 ```
 
-It runs the type check, the linter and all the tests. For a real client, copy `.env.example` to `.env` and fill in the keys of the provider you use.
+It runs the type check, the linter and all the tests. For a real client, follow the [client guide](docs/client-guide.md).
 
 ## Hire me
 

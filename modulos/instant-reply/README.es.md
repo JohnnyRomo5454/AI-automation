@@ -21,4 +21,6 @@ Flujo de n8n para importar: [`n8n/instant-reply.json`](n8n/instant-reply.json). 
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): empresa, canales, horario, textos fijos, consentimiento de WhatsApp y reglas de envío.

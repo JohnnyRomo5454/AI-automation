@@ -19,4 +19,6 @@ Flujo de n8n para importar (versión reducida): [`n8n/crm-cleanup.json`](n8n/crm
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 En [`config.example.json`](config.example.json): código de país, mayúsculas, duplicados, sugerencias e IA (`ai.enabled: false` la apaga).

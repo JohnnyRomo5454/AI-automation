@@ -71,6 +71,8 @@ No accounts or keys. A sales call, an email thread from an upset customer in Spa
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` and set your time zone.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Call it from your phone or mail system's webhook. The module takes text: it does not transcribe audio.

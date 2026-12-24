@@ -19,4 +19,6 @@ Flujo de n8n para importar (versión reducida): [`n8n/conversation-summaries.jso
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 En [`config.example.json`](config.example.json): zona horaria, nombres de tu equipo, frases, tareas, alertas e IA (`ai.enabled: false` la apaga).

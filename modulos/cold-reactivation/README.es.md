@@ -20,4 +20,6 @@ Flujo de n8n para importar (versión reducida): [`n8n/cold-reactivation.json`](n
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 En [`config.example.json`](config.example.json): días de inactividad, canales, límites, textos, respuesta a cada objeción e IA (`ai.enabled: false` la apaga). Antes de usarlo, confirme que tiene permiso para escribirles.

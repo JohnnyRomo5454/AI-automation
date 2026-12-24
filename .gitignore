@@ -7,3 +7,7 @@ coverage/
 .DS_Store
 # Files the demos write
 modulos/*/output/
+# Real clients: their settings and keys never go in a public repository
+/clients/*
+!/clients/example/
+/clients/example/data/

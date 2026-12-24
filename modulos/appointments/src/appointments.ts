@@ -259,7 +259,7 @@ export class Appointments {
   /** Known people keep their record. No lead is created: a booking must not trigger a "thanks for writing". */
   async #findOrCreate({ attendee, provider, hostEmail }: Booked): Promise<Contact> {
     const email = normalizeEmail(attendee.email);
-    const phone = normalizePhone(attendee.phone);
+    const phone = normalizePhone(attendee.phone, this.#config.phone);
     let [contact] = email === undefined ? [] : await this.#crm.listContacts({ email });
     if (!contact && phone !== undefined) [contact] = await this.#crm.listContacts({ phone });
     if (contact) {

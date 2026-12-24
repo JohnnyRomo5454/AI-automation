@@ -22,4 +22,6 @@ También hay un flujo de n8n para importar: [`n8n/ai-lead-agent.json`](n8n/ai-le
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): qué significa hot para tu negocio, las herramientas, los límites, los precios de tu modelo (los del ejemplo son solo de muestra) y el idioma de las notas.

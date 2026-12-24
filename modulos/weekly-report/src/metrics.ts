@@ -3,11 +3,14 @@
  * Amounts are kept per currency and never added together.
  */
 import {
+  CrmRun,
   INSTANT_REPLY_AT_FIELD,
+  knownTeamActivity,
   lastReplyAt,
   lastTeamActivity,
   startOfDay,
   teamWork,
+  type ActivityReader,
   type Contact,
   type CrmAdapter,
   type Deal,
@@ -151,7 +154,7 @@ function bySource(current: readonly Lead[], previous: readonly Lead[], data: Dat
 }
 
 /** Minutes from the lead coming in until the automatic answer and until a person acted. */
-async function responseTimes(crm: CrmAdapter, lead: Lead, now: Date): Promise<{ first?: number; person?: number }> {
+async function responseTimes(crm: ActivityReader, lead: Lead, now: Date): Promise<{ first?: number; person?: number }> {
   const created = Date.parse(lead.createdAt);
   const minutes = (iso: string | undefined): number | undefined => {
     const time = iso === undefined ? NaN : Date.parse(iso);
@@ -196,7 +199,7 @@ function funnel(leads: readonly Lead[], data: Data): Metrics["funnel"]["steps"] 
 }
 
 async function forgottenLeads(
-  crm: CrmAdapter,
+  crm: ActivityReader,
   data: Data,
   config: WeeklyReportConfig,
   now: Date,
@@ -214,8 +217,11 @@ async function forgottenLeads(
     // Every deal already won or lost: there is nothing left to chase.
     const deals = dealsOf(lead, data);
     if (deals.length > 0 && deals.every((deal) => (data.stages.get(deal.stageId)?.outcome ?? "open") !== "open")) continue;
-    const touched = Date.parse((await lastTeamActivity(crm, lead)) ?? lead.createdAt);
     const replied = Date.parse(lastReplyAt(lead) ?? "");
+    // Notes cost a request each, and here they are not needed: somebody was on it these days.
+    const known = Date.parse((await knownTeamActivity(crm, lead)) ?? "");
+    if (now.getTime() - Math.max(known || 0, Date.parse(lead.createdAt)) < idleDays * DAY && !(replied > (known || Date.parse(lead.createdAt)))) continue;
+    const touched = Date.parse((await lastTeamActivity(crm, lead)) ?? lead.createdAt);
     const waiting = replied > touched && now.getTime() - replied >= replyHours * HOUR;
     const idle = now.getTime() - Math.max(touched, Date.parse(lead.createdAt));
     if (!waiting && idle < idleDays * DAY) continue;
@@ -235,6 +241,7 @@ async function forgottenLeads(
 
 export async function computeMetrics(crm: CrmAdapter, config: WeeklyReportConfig, now: Date): Promise<Metrics> {
   const data = await load(crm);
+  const run = new CrmRun(crm);
   const { from, to, previousFrom } = periodFor(now, config);
 
   const newLeads = data.leads.filter((lead) => within(lead.createdAt, from, to));
@@ -242,7 +249,7 @@ export async function computeMetrics(crm: CrmAdapter, config: WeeklyReportConfig
 
   const times: { ownerId?: string; first?: number; person?: number }[] = [];
   for (const lead of newLeads) {
-    times.push({ ...(lead.ownerId !== undefined && { ownerId: lead.ownerId }), ...(await responseTimes(crm, lead, now)) });
+    times.push({ ...(lead.ownerId !== undefined && { ownerId: lead.ownerId }), ...(await responseTimes(run, lead, now)) });
   }
   const defined = (values: (number | undefined)[]) => values.filter((value): value is number => value !== undefined);
   const firsts = defined(times.map((time) => time.first));
@@ -255,7 +262,7 @@ export async function computeMetrics(crm: CrmAdapter, config: WeeklyReportConfig
   const previousWon = closed("won", previousFrom, from);
   const open = data.deals.filter((deal) => outcome(deal) === "open");
 
-  const forgotten = await forgottenLeads(crm, data, config, now);
+  const forgotten = await forgottenLeads(run, data, config, now);
   const cohortFrom = new Date(to.getTime() - config.funnelDays * DAY);
 
   const teamRow = (userId: string | null, name: string): TeamRow => {

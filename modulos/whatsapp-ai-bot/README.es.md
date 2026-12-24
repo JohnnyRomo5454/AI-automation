@@ -22,6 +22,8 @@ También hay un flujo de n8n para importar: [`n8n/whatsapp-ai-bot.json`](n8n/wha
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): la FAQ, las preguntas, los horarios, las palabras que siempre van a una persona y todos los textos del bot. La IA se apaga con `ai.enabled: false`.
 
 Los horarios libres solo ven las citas del CRM: lo que esté únicamente en Google Calendar no cuenta.

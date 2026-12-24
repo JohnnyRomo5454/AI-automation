@@ -79,6 +79,8 @@ No accounts or keys. Five invoices of different ages: reminders, one in Spanish,
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` and set your company, hours and payment instructions.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Run it from cron every hour:

@@ -21,4 +21,6 @@ También hay un flujo de n8n para importar: [`n8n/lead-capture.json`](n8n/lead-c
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): país de los teléfonos, quién recibe leads, qué significa hot para tu negocio, el plazo de la tarea y los nombres de los campos de tu formulario.

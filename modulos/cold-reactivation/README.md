@@ -73,6 +73,8 @@ No accounts or keys. Six old leads: who is left out, three personal messages (on
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` and set your company, hours and limits.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
 3. Read the first batch, then run it from cron a few times a day:

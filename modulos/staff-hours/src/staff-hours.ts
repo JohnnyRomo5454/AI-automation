@@ -15,7 +15,7 @@ import {
   type Logger,
 } from "../../../src/core/index.ts";
 import { parseConfig, type Employee, type StaffHoursConfig } from "./config.ts";
-import { readEntries, writeChange, type TimeEntry } from "./log.ts";
+import { TimeLog, type TimeEntry } from "./log.ts";
 import { addDays, periodOf, summarize, weekday, weekStart, type PayrollSummary, type PeriodKind } from "./pay.ts";
 import { matchProject, namesNoJob, understand } from "./understand.ts";
 
@@ -96,6 +96,7 @@ export class StaffHours {
   readonly #config: StaffHoursConfig;
   readonly #logger: Logger;
   readonly #now: () => Date;
+  readonly #log: TimeLog;
   /** One change at a time: a "yes" sent twice must not count twice. */
   readonly #queue = new MemoryQueue({ concurrency: 1 });
 
@@ -106,6 +107,7 @@ export class StaffHours {
     this.#config = parseConfig(options.config);
     this.#logger = options.logger ?? createLogger({ scope: "staff-hours" });
     this.#now = options.now ?? (() => new Date());
+    this.#log = new TimeLog(this.#crm, this.#now);
   }
 
   #today(): string {
@@ -136,7 +138,7 @@ export class StaffHours {
 
   async #waiting(employeeId: string): Promise<TimeEntry[]> {
     const since = this.#now().getTime() - PENDING_HOURS * 3_600_000;
-    return (await readEntries(this.#crm)).filter(
+    return (await this.#log.read()).filter(
       (entry) => entry.employeeId === employeeId && entry.status === "pending" && Date.parse(entry.createdAt) >= since,
     );
   }
@@ -147,12 +149,12 @@ export class StaffHours {
     if (waiting.length === 0) return { status: "question", reply: words.nothing, employeeId: employee.id, entries: [] };
     // The manager may have added hours to that day in the meantime.
     if (yes) {
-      const counted = (await readEntries(this.#crm)).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
+      const counted = (await this.#log.read()).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
       const over = waiting.some(({ date }) => [...counted, ...waiting].filter((entry) => entry.date === date).reduce((sum, entry) => sum + entry.hours, 0) > 24);
       if (over) return { status: "question", reply: words.tooMany, employeeId: employee.id, entries: [] };
     }
     for (const entry of waiting) {
-      await writeChange(this.#crm, entry.dealId, { kind: yes ? "confirm" : "void", id: entry.id }, `${yes ? "confirmed by" : "discarded by"} ${employee.name}: ${this.#line(entry)}`);
+      await this.#log.write(entry.dealId, { kind: yes ? "confirm" : "void", id: entry.id }, `${yes ? "confirmed by" : "discarded by"} ${employee.name}: ${this.#line(entry)}`);
       if (yes) entry.status = "confirmed";
     }
     return {
@@ -186,7 +188,7 @@ export class StaffHours {
     const doubt = records.find((item) => item.whichDay)?.whichDay;
     if (doubt) return question(words.whichDay(doubt.text, dayInWords(doubt.options[0] ?? today, language)));
     const projects = await this.projects();
-    const counted = (await readEntries(this.#crm)).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
+    const counted = (await this.#log.read()).filter((entry) => entry.employeeId === employee.id && entry.status === "confirmed");
     const ready: { hours: number; date: string; deal: Deal }[] = [];
     // All or nothing: a half understood message is asked again.
     for (const item of records) {
@@ -203,9 +205,9 @@ export class StaffHours {
 
     // A new message replaces what was still waiting for a yes.
     for (const old of await this.#waiting(employee.id)) {
-      await writeChange(this.#crm, old.dealId, { kind: "void", id: old.id }, `replaced by a newer message: ${this.#line(old)}`);
+      await this.#log.write(old.dealId, { kind: "void", id: old.id }, `replaced by a newer message: ${this.#line(old)}`);
     }
-    const before = await readEntries(this.#crm);
+    const before = await this.#log.read();
     const entries: TimeEntry[] = [];
     const lines: string[] = [];
     for (const { hours, date, deal } of ready) {
@@ -226,7 +228,7 @@ export class StaffHours {
     const { deal, ...data } = record;
     const entry = { id: randomUUID(), employeeId: employee.id, ...data };
     const state = entry.status === "pending" ? " (waiting for confirmation)" : "";
-    await writeChange(this.#crm, deal, { kind: "entry", ...entry }, `${employee.name}: ${entry.hours} h on ${entry.date}${state}`);
+    await this.#log.write(deal, { kind: "entry", ...entry }, `${employee.name}: ${entry.hours} h on ${entry.date}${state}`);
     return { ...entry, dealId: deal.id, project: deal.title, createdAt: this.#now().toISOString() };
   }
 
@@ -248,7 +250,7 @@ export class StaffHours {
       const projects = await this.projects();
       const deal = projects.find((item) => item.id === input.project) ?? matchProject(input.project, projects);
       if (!deal) throw new Error(`No single project matches "${input.project}"`);
-      const already = (await readEntries(this.#crm))
+      const already = (await this.#log.read())
         .filter((entry) => entry.employeeId === employee.id && entry.date === date && entry.status === "confirmed")
         .reduce((sum, entry) => sum + entry.hours, 0);
       if (already + input.hours > 24) throw new Error(`That would be more than 24 hours on ${date}`);
@@ -261,24 +263,24 @@ export class StaffHours {
     return this.#queue.add(async () => {
       const user = await this.#crm.getUser(by);
       if (!user.active) throw new Error(`${user.name} is not an active user`);
-      const entry = (await readEntries(this.#crm)).find((item) => item.id === entryId);
+      const entry = (await this.#log.read()).find((item) => item.id === entryId);
       if (!entry) throw new Error(`No time record ${entryId}`);
-      await writeChange(this.#crm, entry.dealId, { kind: "void", id: entry.id }, `removed by ${user.name}: ${this.#line(entry)}`);
+      await this.#log.write(entry.dealId, { kind: "void", id: entry.id }, `removed by ${user.name}: ${this.#line(entry)}`);
     });
   }
 
   async entries(from?: string, to?: string): Promise<TimeEntry[]> {
-    return (await readEntries(this.#crm)).filter((entry) => (!from || entry.date >= from) && (!to || entry.date <= to));
+    return (await this.#log.read({ fresh: true })).filter((entry) => (!from || entry.date >= from) && (!to || entry.date <= to));
   }
 
   /** Hours and pay of the period that contains `date` (today by default). */
   async summary(kind: PeriodKind = "weekly", date: string = this.#today()): Promise<PayrollSummary> {
-    return summarize(await readEntries(this.#crm), this.#config.employees, periodOf(kind, date, this.#config), this.#config);
+    return summarize(await this.#log.read({ fresh: true }), this.#config.employees, periodOf(kind, date, this.#config), this.#config);
   }
 
   /** Run it every morning: looks at yesterday and tells the managers what is off. */
   async check(date: string = addDays(this.#today(), -1)): Promise<HoursAlert[]> {
-    const all = await readEntries(this.#crm);
+    const all = await this.#log.read();
     const { alerts, workDays, holidays, weekStartsOn } = this.#config;
     const found: HoursAlert[] = [];
     const workDay = workDays.includes(weekday(date)) && !holidays.includes(date);

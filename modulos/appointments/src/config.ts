@@ -55,6 +55,8 @@ const configSchema = z.strictObject({
   company: z.string().min(1).default("our team"),
   channels: z.array(z.enum(["email", "whatsapp"])).min(1).default(["email", "whatsapp"]),
   defaultLanguage: z.enum(["en", "es"]).default("en"),
+  /** For phones written without a country code. */
+  phone: z.strictObject({ countryCode: z.string().regex(/^\d{1,3}$/).default("1"), nationalLength: z.int().min(6).max(12).default(10) }).prefault({}),
   /** The time zone of the business is used when the booking does not say the customer's. */
   businessHours: businessHoursSchema.prefault({}),
   /** Page where a new time can be picked, when the provider gives no reschedule link. */

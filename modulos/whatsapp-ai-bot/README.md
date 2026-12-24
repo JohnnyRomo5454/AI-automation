@@ -89,9 +89,11 @@ No accounts or keys. A booking from the first message to the reminder, one in Sp
 
 ## Setup
 
+**For a client**, turn it on in its `client.json`: channels, webhooks and schedule are already connected ([guide](../../docs/client-guide.md)). These steps are for using the module alone.
+
 1. Copy `config.example.json` to `config.json` with your FAQ, questions and hours.
 2. Copy `.env.example` to `.env`, choose `CRM_PROVIDER` and `AI_PROVIDER`, fill in the `WHATSAPP_*` values, and load it (`node --env-file=.env ...`). AI keys and cost limit: [docs/adapters/ai.md](../../docs/adapters/ai.md).
-3. Write a `MessageChannel` that sends through your WhatsApp provider.
+3. Use `WhatsAppCloud` from `src/client`, or write a `MessageChannel` for another provider.
 4. Connect the webhook. Meta also makes one GET request to check the address: answer it with its `hub.challenge` if `hub.verify_token` is yours.
 
 ```ts

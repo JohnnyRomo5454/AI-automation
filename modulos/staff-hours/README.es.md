@@ -20,4 +20,6 @@ Los archivos quedan en `modulos/staff-hours/output/`. Flujo de n8n para importar
 
 ## Configuración
 
+**Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
+
 Todo se ajusta en [`config.example.json`](config.example.json): empleados, tarifas, teléfonos, reglas de horas extra, días laborales, feriados y alertas.

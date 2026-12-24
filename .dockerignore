@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+coverage
+docs
+tests
+**/*.test.ts
+**/output
+**/.env
+clients/*
+!clients/example
+clients/example/data
