@@ -120,7 +120,7 @@ describe("config", () => {
   });
 });
 
-describe("after the review of Cola 10", () => {
+describe("at the edges", () => {
   it("hears an upset customer who has the first name of somebody in the team", async () => {
     const t = await setup();
     const contact = await t.crm.createContact({ firstName: "Ana", lastName: "Lopez" });
