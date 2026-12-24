@@ -108,6 +108,7 @@ const result = await payments.verify({
 
 await payments.approve(dealId, userId); // after a person checked it
 await payments.approve(dealId, userId, "DNB-558201"); // when several receipts wait
+await payments.approve(dealId, userId, "DNB-558201", { amountReceived: 70 }); // the receipt is in another currency
 ```
 
 Run one process at a time, so two copies of a receipt cannot both pass.

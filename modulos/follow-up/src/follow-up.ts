@@ -32,6 +32,7 @@ import {
   type RetryOptions,
   type TemplateValues,
   type User,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 import { parseConfig, type FollowUpConfig } from "./config.ts";
 import { readState, stateFields, type SequenceState, type StopReason } from "./state.ts";
@@ -290,7 +291,7 @@ export class FollowUp {
 
     const how = written.get(delivered.channel) ?? { writtenBy: "template" as const };
     await this.#save(lead.id, { failures: 0 });
-    await this.#note(lead, this.#noteBody(index, steps, delivered.channel, delivered.message, how));
+    await this.#note(lead, [this.#noteBody(index, steps, delivered.channel, delivered.message, how), unconfirmedNote(delivered)].filter(Boolean).join("\n\n"));
     report.sent.push({
       leadId: lead.id,
       step: index + 1,

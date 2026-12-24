@@ -255,12 +255,17 @@ export class PaymentVerification {
   }
 
   /** Adds an accepted payment to the deal. The invoice is paid once the payments reach its total. */
-  async #accept(dealId: string, payment: Pending): Promise<{ received: number; owed: number }> {
+  async #accept(dealId: string, payment: Pending, amountReceived?: number): Promise<{ received: number; owed: number }> {
     const deal = await this.#crm.getDeal(dealId);
     const before = deal.customFields[PAYMENT_FIELDS.amount];
     const total = invoiceTotal(deal);
     // What the AI could not read, the person confirmed against the invoice.
-    const amount = payment.data.amount ?? balanceOf(deal);
+    const { currency } = payment.data;
+    if (amountReceived !== undefined && !(Number.isFinite(amountReceived) && amountReceived > 0)) throw new Error("The amount received has to be more than zero");
+    if (amountReceived === undefined && currency !== null && currency !== deal.currency) {
+      throw new Error(`The receipt is in ${currency} and the invoice in ${deal.currency}. Say how much reached the account in ${deal.currency}`);
+    }
+    const amount = amountReceived ?? payment.data.amount ?? balanceOf(deal);
     const received = Math.round(((typeof before === "number" ? before : 0) + amount) * 100) / 100;
     const paid = field(deal, PAYMENT_FIELDS.status) === "paid" || received >= total - this.#config.amountTolerance;
     const key = referenceKey(payment.data);
@@ -333,17 +338,25 @@ export class PaymentVerification {
     if (waiting.length === 0 && task !== undefined) await this.#crm.updateTask(task, { status: "done" });
   }
 
-  /** A person checked the bank account and accepts a waiting receipt. Name its reference if there are several. */
-  approve(dealId: string, by: string, reference?: string): Promise<void> {
-    return this.#resolve(dealId, by, "approved", reference);
+  /**
+   * A person checked the bank account and accepts a waiting receipt. Name its reference if there are several.
+   * `amountReceived` is what reached the account, in the invoice currency. Required when the receipt is in another one.
+   */
+  approve(dealId: string, by: string, reference?: string, options: { amountReceived?: number } = {}): Promise<void> {
+    return this.#resolve(dealId, by, "approved", { ...(reference !== undefined && { reference }), ...options });
   }
 
   /** A person refuses a waiting receipt. */
   reject(dealId: string, by: string, why?: string, reference?: string): Promise<void> {
-    return this.#resolve(dealId, by, "rejected", reference, why);
+    return this.#resolve(dealId, by, "rejected", { ...(reference !== undefined && { reference }), ...(why !== undefined && { why }) });
   }
 
-  #resolve(dealId: string, by: string, decision: "approved" | "rejected", reference?: string, why?: string): Promise<void> {
+  #resolve(
+    dealId: string,
+    by: string,
+    decision: "approved" | "rejected",
+    { reference, why, amountReceived }: { reference?: string; why?: string; amountReceived?: number },
+  ): Promise<void> {
     return this.#queue.add(async () => {
       const user = await this.#crm.getUser(by);
       if (!user.active) throw new Error(`${user.name} is not an active user`);
@@ -363,7 +376,7 @@ export class PaymentVerification {
 
       let balance = "";
       if (decision === "approved") {
-        const { received, owed } = await this.#accept(dealId, chosen);
+        const { received, owed } = await this.#accept(dealId, chosen, amountReceived);
         if (owed > 0) balance = `. Partial payment: ${received} ${deal.currency} received so far, ${owed} still owed`;
       }
       const current = await this.#crm.getDeal(dealId);

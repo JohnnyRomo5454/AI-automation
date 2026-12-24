@@ -386,6 +386,16 @@ describe("the person who reviews", () => {
     await expect(t.payments.approve(t.dealId, "user_maria")).rejects.toThrow("No receipt is waiting");
   });
 
+  it("does not add another currency as if it were the same", async () => {
+    const t = await setup();
+    const { dealId } = await t.invoice("INV-9", "Laura", "Smith", 1250);
+    await t.payments.verify({ receipt: pasted({ currency: "MXN", amount: "$1,250.00" }), dealId });
+    await expect(t.payments.approve(dealId, "user_maria")).rejects.toThrow("Say how much reached the account in USD");
+    await expect(t.payments.approve(dealId, "user_maria", undefined, { amountReceived: 0 })).rejects.toThrow("more than zero");
+    await t.payments.approve(dealId, "user_maria", undefined, { amountReceived: 70 });
+    expect((await t.crm.getDeal(dealId)).customFields).toMatchObject({ paid_amount: 70, payment_status: null });
+  });
+
   it("then approves the rest by itself, and the payments add up", async () => {
     const t = await waiting();
     await t.payments.approve(t.dealId, "user_maria");

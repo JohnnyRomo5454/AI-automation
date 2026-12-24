@@ -26,6 +26,7 @@ import {
   type OutgoingMessage,
   type RetryOptions,
   type TaskPriority,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 import { parseConfig, type CollectionsConfig } from "./config.ts";
 import { agingReport, COLLECTION_FIELDS as FIELDS, textField, toInvoiceRow, type AgingReport, type InvoiceRow } from "./invoices.ts";
@@ -382,7 +383,7 @@ export class Collections {
       body: [
         `Payment reminder "${step.key}" sent by ${delivered.channel} · ${row.number} · ${facts.balance}`,
         ...(reminder.aiProblem ? [`Template used: ${reminder.aiProblem}`] : []),
-        "",
+        unconfirmedNote(delivered),
         delivered.message.body,
       ].join("\n"),
     });

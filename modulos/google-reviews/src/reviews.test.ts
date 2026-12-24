@@ -197,3 +197,25 @@ describe("at the edges", () => {
     expect(t.email.sent).toHaveLength(1);
   });
 });
+
+describe("when sending fails", () => {
+  it("tries a few times, then a person looks at it", async () => {
+    const t = setup({ failures: Array.from({ length: 30 }, () => new Error("Mailbox not found")) });
+    const laura = await t.customer("Laura", {}, 1);
+    for (let day = 0; day < 8; day++) {
+      t.set(NOW + day * DAY);
+      await t.reviews.tick();
+    }
+    expect(await t.stage(laura.id)).toBe("closed");
+    expect(t.crm.snapshot().tasks).toMatchObject([{ title: "The review message to Laura could not be sent", assigneeId: "user_ana" }]);
+    expect(t.email.sent).toEqual([]);
+  });
+
+  it("does not repeat a request that was never confirmed", async () => {
+    const t = setup({ failures: [Object.assign(new Error("socket hang up"), { code: "ECONNRESET" })] });
+    await t.customer();
+    expect((await t.reviews.tick()).sent).toHaveLength(1);
+    expect((await t.reviews.tick()).sent).toEqual([]);
+    expect(t.email.sent).toEqual([]);
+  });
+});

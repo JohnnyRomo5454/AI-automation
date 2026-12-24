@@ -119,6 +119,7 @@ describe("a won deal", () => {
       invoice_issued_at: NOW.toISOString(),
       invoice_due_at: "2026-01-27T16:00:00.000Z",
       invoice_sent_at: NOW.toISOString(),
+      document_unfinished: null,
     });
     expect(t.email.sent).toHaveLength(1);
     expect(t.email.sent[0]).toMatchObject({
@@ -419,5 +420,31 @@ describe("config", () => {
     { timezone: "Mars/Base" },
   ])("rejects %o", (config) => {
     expect(() => parseConfig(config)).toThrow("Invalid deal-to-invoice config");
+  });
+});
+
+describe("when the process stops halfway", () => {
+  it("hands the document to a person instead of leaving it forgotten", async () => {
+    const t = await setup({ send: "auto" });
+    const dealId = await t.deal();
+    await t.win(dealId);
+    const update = t.crm.updateDeal.bind(t.crm);
+    const send = t.email.send.bind(t.email);
+    t.email.send = async (message) => {
+      await send(message);
+      // The process dies right after the email left.
+      t.crm.updateDeal = () => Promise.reject(new Error("stopped"));
+      return { id: "1" };
+    };
+    await expect(t.create().handleDeal(dealId)).rejects.toThrow("stopped");
+    t.crm.updateDeal = update;
+
+    const again = t.create();
+    await again.runPending(new Date(NOW.getTime() - 86_400_000));
+    await again.runPending(new Date(NOW.getTime() - 86_400_000));
+    const tasks = t.crm.snapshot().tasks;
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]?.description).toContain("Look in the sent mail first");
+    expect(t.email.sent).toHaveLength(1);
   });
 });

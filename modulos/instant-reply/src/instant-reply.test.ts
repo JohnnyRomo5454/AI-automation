@@ -282,3 +282,17 @@ describe("config", () => {
     expect(() => setup({ channels: [] })).toThrow("No channel given");
   });
 });
+
+describe("when the provider never confirms", () => {
+  it("does not answer twice, and asks a person to contact the lead", async () => {
+    const email = new MockChannel("email", { failures: [Object.assign(new Error("socket hang up"), { code: "ECONNRESET" })] });
+    const t = setup({ channels: [email, new MockChannel("whatsapp")] });
+    t.replies.start();
+    const lead = await t.lead();
+    await t.replies.onIdle();
+    expect(email.sent).toEqual([]);
+    expect(t.results).toMatchObject([{ status: "sent", leadId: lead.id }]);
+    expect(t.notes().join()).toContain("email never confirmed it");
+    expect(t.alertLog.sent).toHaveLength(1);
+  });
+});

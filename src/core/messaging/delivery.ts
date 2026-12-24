@@ -1,6 +1,6 @@
 import type { Contact, Lead } from "../crm/types.ts";
-import { retry, type RetryOptions } from "../utils/retry.ts";
-import { withTimeout } from "../utils/timeout.ts";
+import { isRetryableHttpError, retry, type RetryOptions } from "../utils/retry.ts";
+import { NoAnswerError, withTimeout } from "../utils/timeout.ts";
 import { lastWhatsAppAt } from "./conversation.ts";
 import type { ChannelName, MessageChannel, OutgoingMessage, SendReceipt } from "./types.ts";
 
@@ -50,7 +50,37 @@ export function addressFor(channel: ChannelName, contact: Contact): string | und
 export interface Delivered {
   channel: ChannelName;
   message: OutgoingMessage;
-  receipt: SendReceipt;
+  /** Missing when the provider never confirmed. */
+  receipt?: SendReceipt;
+  /**
+   * The provider got the message but its answer never came, so it may or may not have gone out.
+   * It counts as sent: sending again, here or on another channel, could write to the customer twice.
+   */
+  unconfirmed?: true;
+}
+
+/** For the note or the task a person reads. Empty when the provider confirmed. */
+export function unconfirmedNote(delivered: Delivered): string {
+  return delivered.unconfirmed ? `⚠ ${delivered.channel} never confirmed it. Check that it went out: it is not sent again by itself.` : "";
+}
+
+/** The connection was open when it broke, so the request may have arrived. */
+const LOST_ANSWER = new Set([
+  "ECONNRESET",
+  "ECONNABORTED",
+  "ETIMEDOUT",
+  "EPIPE",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
+
+export function mayHaveBeenSent(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  if (error instanceof NoAnswerError) return true;
+  const { name, code, cause } = error as Record<string, unknown>;
+  if (name === "TimeoutError" || (typeof code === "string" && LOST_ANSWER.has(code))) return true;
+  return cause !== error && mayHaveBeenSent(cause);
 }
 
 export interface Delivery {
@@ -76,13 +106,23 @@ export async function deliver(options: DeliverOptions): Promise<Delivery> {
   for (const channel of channels) {
     const to = addressFor(channel.name, contact);
     if (to === undefined) continue;
+    let message: OutgoingMessage;
     try {
-      const message = { ...(await compose(channel.name)), to };
-      // A timeout is not retried: the message may have gone out.
-      const receipt = await retry(() => withTimeout(channel.send(message), timeoutMs), { attempts: 3, ...retryOptions });
+      message = { ...(await compose(channel.name)), to };
+    } catch (error) {
+      errors.push({ channel: channel.name, error });
+      continue;
+    }
+    try {
+      const receipt = await retry(() => withTimeout(channel.send(message), timeoutMs), {
+        attempts: 3,
+        ...retryOptions,
+        shouldRetry: (error) => !mayHaveBeenSent(error) && (retryOptions?.shouldRetry ?? isRetryableHttpError)(error),
+      });
       return { delivered: { channel: channel.name, message, receipt }, errors };
     } catch (error) {
       errors.push({ channel: channel.name, error });
+      if (mayHaveBeenSent(error)) return { delivered: { channel: channel.name, message, unconfirmed: true }, errors };
     }
   }
   return { errors };

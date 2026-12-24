@@ -29,6 +29,7 @@ import {
   type RetryOptions,
   type TemplateValues,
   INSTANT_REPLY_AT_FIELD,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 import { parseConfig, type InstantReplyConfig } from "./config.ts";
 
@@ -220,7 +221,9 @@ export class InstantReply {
     await this.#crm.updateLead(leadId, {
       customFields: { [STATE_FIELD]: "sent", [INSTANT_REPLY_AT_FIELD]: sentAt.toISOString(), [SECONDS_FIELD]: seconds },
     });
-    await this.#note(lead, this.#noteBody(delivered.channel, delivered.message, how, seconds));
+    await this.#note(lead, [this.#noteBody(delivered.channel, delivered.message, how, seconds), unconfirmedNote(delivered)].filter(Boolean).join("\n\n"));
+    // Nobody knows if the lead got an answer, and a new lead cannot wait.
+    if (delivered.unconfirmed) await this.#alert(leadId, lead.ownerId, "The automatic reply was not confirmed. Please contact this lead.");
     this.#logger.info("Instant reply sent", { leadId, channel: delivered.channel, seconds });
 
     return {

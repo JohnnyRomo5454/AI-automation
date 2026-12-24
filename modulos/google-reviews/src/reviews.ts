@@ -26,6 +26,7 @@ import {
   type Reply,
   type RetryOptions,
   type Task,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 import { parseConfig, type ReviewsConfig } from "./config.ts";
 import { draftReply, type ReplyDraft } from "./replies.ts";
@@ -38,6 +39,7 @@ export const FIELDS = {
   job: "review_job",
   taskId: "review_task_id",
   linkSentAt: "review_link_sent_at",
+  failures: "review_failures",
 } as const;
 
 /** `asked` how it went · `unhappy`, with the team · `link_sent` · `closed`, nothing more to send */
@@ -111,6 +113,8 @@ export function moodByRules(text: string): Mood {
   if (has(BAD)) return "bad";
   return has(GOOD) && !/\b(?:not|no|but|pero)\b/.test(clean) ? "good" : "unclear";
 }
+
+type NotSent = "failed" | "no_channel";
 
 interface Job {
   id: string;
@@ -285,19 +289,31 @@ export class GoogleReviews {
       return;
     }
     const direct = this.#config.mode === "link_to_everyone";
+    const nothingSent = { [FIELDS.requestedAt]: null, [FIELDS.stage]: null };
     // Marked before sending: if something breaks halfway, the message is missed rather than repeated.
     await this.#save(contact.id, { ...state, [FIELDS.stage]: direct ? "link_sent" : "asked" });
     if (direct) {
-      if (await this.#sendLink(contact, report)) return;
+      await this.#sendLink(contact, report, undefined, nothingSent);
     } else {
       const sent = await this.#send(contact, "check");
-      if (sent) {
-        report.sent.push({ contactId: contact.id, kind: "check", ...sent });
-        return;
-      }
+      if (typeof sent === "object") report.sent.push({ contactId: contact.id, kind: "check", ...sent });
+      else await this.#notSent(contact, sent, nothingSent);
     }
-    // Nothing went out: try again next time.
-    await this.#save(contact.id, { [FIELDS.requestedAt]: null, [FIELDS.stage]: null });
+  }
+
+  /** Tried again next time, a few times. After that a person looks at it. */
+  async #notSent(contact: Contact, why: NotSent, restore: Record<string, null>): Promise<void> {
+    if (why === "no_channel") return void (await this.#save(contact.id, restore));
+    const failures = Number(contact.customFields[FIELDS.failures] ?? 0) + 1;
+    if (failures < this.#config.maxAttempts) return void (await this.#save(contact.id, { ...restore, [FIELDS.failures]: failures }));
+    await this.#save(contact.id, { [FIELDS.stage]: "closed", [FIELDS.failures]: null });
+    await this.#crm.createTask({
+      title: `The review message to ${[contact.firstName, contact.lastName].filter(Boolean).join(" ")} could not be sent`,
+      description: `Tried ${failures} times. Check their email or phone.`,
+      target: { type: "contact", id: contact.id },
+      priority: "normal",
+      ...(contact.ownerId !== undefined && { assigneeId: contact.ownerId }),
+    });
   }
 
   /** What is due for people already asked. */
@@ -315,17 +331,20 @@ export class GoogleReviews {
     }
   }
 
-  async #sendLink(contact: Contact, report?: TickReport, channel?: ChannelName): Promise<boolean> {
+  async #sendLink(contact: Contact, report?: TickReport, channel?: ChannelName, restore: Record<string, null> = {}): Promise<boolean> {
     const sent = await this.#send(contact, "link", channel);
-    if (!sent) return false;
-    await this.#save(contact.id, { [FIELDS.stage]: "link_sent", [FIELDS.linkSentAt]: this.#now().toISOString() });
+    if (typeof sent === "string") {
+      await this.#notSent(contact, sent, restore);
+      return false;
+    }
+    await this.#save(contact.id, { [FIELDS.failures]: null, [FIELDS.stage]: "link_sent", [FIELDS.linkSentAt]: this.#now().toISOString() });
     report?.sent.push({ contactId: contact.id, kind: "link", ...sent });
     return true;
   }
 
   /** `only` is the channel they just wrote on: WhatsApp accepts free text then. */
-  async #send(contact: Contact, kind: "check" | "link" | "thanks", only?: ChannelName): Promise<{ channel: ChannelName; message: OutgoingMessage } | undefined> {
-    if (contact.doNotContact) return undefined;
+  async #send(contact: Contact, kind: "check" | "link" | "thanks", only?: ChannelName): Promise<{ channel: ChannelName; message: OutgoingMessage } | NotSent> {
+    if (contact.doNotContact) return "no_channel";
     const lead: Lead | undefined = (await this.#crm.listLeads({ contactId: contact.id })).at(-1);
     const channels = this.#channels.filter(
       (channel) => (only === undefined || channel.name === only) && (channel.name !== "whatsapp" || only === "whatsapp" || hasWhatsAppOptIn(contact, lead, this.#config.whatsapp)),
@@ -352,9 +371,9 @@ export class GoogleReviews {
     });
     if (!delivered) {
       if (errors.length > 0) this.#logger.warn("Review message not sent", { contactId: contact.id, error: errors[0]?.error });
-      return undefined;
+      return errors.length > 0 ? "failed" : "no_channel";
     }
-    await this.#note(contact.id, `Review ${kind === "thanks" ? "acknowledgement" : kind === "check" ? "check-in" : "request"} sent by ${delivered.channel}\n${delivered.message.body}`);
+    await this.#note(contact.id, `Review ${kind === "thanks" ? "acknowledgement" : kind === "check" ? "check-in" : "request"} sent by ${delivered.channel}\n${unconfirmedNote(delivered)}${delivered.unconfirmed ? "\n" : ""}${delivered.message.body}`);
     return { channel: delivered.channel, message: delivered.message };
   }
 

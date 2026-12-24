@@ -106,6 +106,8 @@ const configSchema = z.strictObject({
   linkAfterResolution: z.boolean().default(true),
   /** Without an answer to "how did it go?", the link goes out after these days. */
   noReplyDays: z.int().min(1).default(3),
+  /** Failed sends before a person looks at it. */
+  maxAttempts: z.int().min(1).max(10).default(3),
   triggers: z.array(z.enum(["deal_won", "appointment_completed"])).min(1).default(["deal_won", "appointment_completed"]),
   /** Wait after the job is done. */
   delayHours: z.int().min(0).default(24),

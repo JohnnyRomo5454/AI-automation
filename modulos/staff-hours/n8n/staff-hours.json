@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Staff hours\nWorkers text their hours, confirm with YES, and every Friday you get the pay of the week.\n\nIt runs without credentials: the CRM, AI and message nodes are demo Code nodes. Replace them with the client's nodes.\n\nWebhook body: `{ \"from\": \"+15125550141\", \"text\": \"8h Main St\" }`.\n\n**Before real use:** turn on authentication (or the provider's signature check) in the webhook. Without it anyone can send hours as someone else.",
+        "content": "## Staff hours\nWorkers text their hours, confirm with YES, and every Monday you get the pay of the week before.\n\nIt runs without credentials: the CRM, AI and message nodes are demo Code nodes. Replace them with the client's nodes.\n\nWebhook body: `{ \"from\": \"+15125550141\", \"text\": \"8h Main St\" }`.\n\n**Before real use:** turn on authentication (or the provider's signature check) in the webhook. Without it anyone can send hours as someone else.",
         "width": 660,
         "height": 260
       },
@@ -109,13 +109,13 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 17 * * 5"
+              "expression": "0 8 * * 1"
             }
           ]
         }
       },
       "id": "hours-8",
-      "name": "Fridays at 17:00",
+      "name": "Mondays at 08:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -127,7 +127,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Pay of the last 7 days: confirmed hours only, overtime after 40 h.\nconst RATES = { Diego: 18, Mike: 22 };\nconst WEEKLY = 40;\nconst MULTIPLIER = 1.5;\nconst TIME_ZONE = 'America/Chicago';\nconst since = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date(Date.now() - 6 * 86400000));\nconst entries = ($getWorkflowStaticData('global').entries || []).filter((entry) => entry.status === 'confirmed' && entry.date >= since);\nreturn Object.entries(RATES).map(([employee, rate]) => {\n  const hours = entries.filter((entry) => entry.employee === employee).reduce((sum, entry) => sum + entry.hours, 0);\n  const overtime = Math.max(0, hours - WEEKLY);\n  return { json: { employee, hours, overtime, pay: Math.round((hours - overtime + overtime * MULTIPLIER) * rate * 100) / 100 } };\n});\n"
+        "jsCode": "// Pay of last week: confirmed hours only, overtime after 40 h.\nconst RATES = { Diego: 18, Mike: 22 };\nconst WEEKLY = 40;\nconst MULTIPLIER = 1.5;\nconst TIME_ZONE = 'America/Chicago';\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());\nconst day = (offset) => new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0, 10);\n// The whole week that ended, Monday to Sunday: what people text on Friday night counts too.\nconst monday = -((new Date(today).getUTCDay() + 6) % 7) - 7;\nconst entries = ($getWorkflowStaticData('global').entries || []).filter(\n  (entry) => entry.status === 'confirmed' && entry.date >= day(monday) && entry.date <= day(monday + 6));\nreturn Object.entries(RATES).map(([employee, rate]) => {\n  const hours = entries.filter((entry) => entry.employee === employee).reduce((sum, entry) => sum + entry.hours, 0);\n  const overtime = Math.max(0, hours - WEEKLY);\n  return { json: { employee, hours, overtime, pay: Math.round((hours - overtime + overtime * MULTIPLIER) * rate * 100) / 100 } };\n});\n"
       },
       "id": "hours-9",
       "name": "Pay of the week",
@@ -269,17 +269,6 @@
         ]
       ]
     },
-    "Fridays at 17:00": {
-      "main": [
-        [
-          {
-            "node": "Pay of the week",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Pay of the week": {
       "main": [
         [
@@ -308,6 +297,17 @@
           {
             "node": "AI model: read the message",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mondays at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Pay of the week",
+            "type": "main",
             "index": 0
           }
         ]

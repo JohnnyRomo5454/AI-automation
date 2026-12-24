@@ -16,6 +16,7 @@ import {
   type OutgoingMessage,
   type Reply,
   type RetryOptions,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 // A lead that answered must not get the follow-up sequence on top.
 import { stateFields as followUpFields } from "../../follow-up/src/index.ts";
@@ -237,7 +238,7 @@ export class ColdReactivation {
 
     const how = written.get(delivered.channel)!;
     await this.#crm.updateLead(lead.id, { customFields: stateFields({ channel: delivered.channel, failures: 0 }) });
-    await this.#note(lead, `Reactivation sent by ${delivered.channel} to ${delivered.message.to} (${how.writtenBy}${history.objection === "none" ? "" : `, past doubt: ${history.objection}`})\n\n${delivered.message.body}`);
+    await this.#note(lead, `Reactivation sent by ${delivered.channel} to ${delivered.message.to} (${how.writtenBy}${history.objection === "none" ? "" : `, past doubt: ${history.objection}`})\n${unconfirmedNote(delivered)}\n${delivered.message.body}`);
     report.sent.push({
       leadId: lead.id,
       channel: delivered.channel,

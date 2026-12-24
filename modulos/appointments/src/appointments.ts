@@ -30,6 +30,7 @@ import {
   type RetryOptions,
   type TemplateValues,
   type User,
+  unconfirmedNote,
 } from "../../../src/core/index.ts";
 import { buildBrief } from "./brief.ts";
 import { parseConfig, type AppointmentsConfig } from "./config.ts";
@@ -546,7 +547,9 @@ export class Appointments {
         idempotencyKey: `appointment:${appointment.id}:${appointment.startsAt}:${key}`,
       }),
     });
-    return delivered ? { channel: delivered.channel, message: delivered.message } : { error: errors[0]?.error };
+    if (!delivered) return { error: errors[0]?.error };
+    if (delivered.unconfirmed) await this.#crm.createNote({ target: { type: "contact", id: contact.id }, body: unconfirmedNote(delivered) });
+    return { channel: delivered.channel, message: delivered.message };
   }
 
   #language(appointment: Appointment, contact: Contact, lead: Lead | undefined): Language {

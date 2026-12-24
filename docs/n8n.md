@@ -45,7 +45,7 @@ The flows ask for **none** as imported. To go live, replace the `(demo …)` Cod
 | payment-verification | `POST /payment-receipt` | reads the receipt | invoices, mark paid, task, alert | CRM or accounting, chat |
 | deal-to-invoice | `POST /deal-to-invoice` | writes the email | deals, numbering, send, task | CRM, email |
 | collections | weekdays 10:00 | writes the reminder | open invoices, send, task | CRM or accounting, email |
-| staff-hours | `POST /staff-hours`, Fridays 17:00 | reads the message | save hours, reply, summary | CRM or sheet, WhatsApp |
+| staff-hours | `POST /staff-hours`, Mondays 08:00 | reads the message | save hours, reply, summary | CRM or sheet, WhatsApp |
 | ai-lead-agent | `POST /ai-lead-agent` | chooses the next step | leads, tools, log | CRM |
 | whatsapp-ai-bot | `POST /whatsapp-ai-bot` | labels the message | conversation, reply, task | CRM, WhatsApp Business Cloud |
 | crm-cleanup | Mondays 8:00 | suggests fields | read and save contacts | CRM |

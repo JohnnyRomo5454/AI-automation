@@ -792,7 +792,7 @@ export class WhatsAppBot {
         compose: () => Promise.resolve({ body, idempotencyKey: `whatsapp-bot:${turn.messageId}` }),
         retry: this.#retry,
       });
-      if (delivered) await this.#keepReply(turn.lead, body);
+      if (delivered && !delivered.unconfirmed) await this.#keepReply(turn.lead, body);
       else {
         this.#logger.error("Reply not sent", { leadId: turn.lead.id, error: errors[0]?.error });
         turn.handover = "not_sent";

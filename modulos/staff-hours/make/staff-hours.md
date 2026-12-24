@@ -17,7 +17,7 @@ Workers report hours by message, confirm with YES, and get paid from confirmed h
 | 5 | Data store > Add/Replace a Record | pending report |
 | 6 | WhatsApp Business Cloud > Send a Message | "I understood 8 h on Main St on Monday. YES?" |
 | 7 | YES route | Data store > Get a Record, then add a row to the time log |
-| 8 | Second scenario, Fridays 17:00 | Search Records, Array aggregator, pay = hours x rate with overtime, Email > Send an email |
+| 8 | Second scenario, Mondays 08:00, for the week before | Search Records, Array aggregator, pay = hours x rate with overtime, Email > Send an email |
 
 A *Filter* is the condition set on the line between two modules. CRM modules are those of the client's CRM.
 

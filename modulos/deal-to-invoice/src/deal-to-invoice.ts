@@ -19,6 +19,8 @@ import {
   type Logger,
   type MessageChannel,
   type RetryOptions,
+  isRetryableHttpError,
+  mayHaveBeenSent,
 } from "../../../src/core/index.ts";
 import { parseConfig, type InvoiceConfig } from "./config.ts";
 import { buildDocument, formatDay, type DocumentModel, type DocumentType } from "./document.ts";
@@ -68,6 +70,8 @@ const SENT_AT = "invoice_sent_at";
 const CONTRACT_TOTAL = "contract_total";
 const REVIEW_TASK = "document_task";
 const AMOUNT_TASK = "document_amount_task";
+/** Set with the number, cleared once the document was sent or handed to a person. Left behind when the process stops in between. */
+const UNFINISHED = "document_unfinished";
 const DAY = 86_400_000;
 
 const field = (deal: Deal, name: string): string | undefined => {
@@ -153,7 +157,7 @@ export class DealToInvoice {
         dueAt === undefined ? undefined : new Date(dueAt),
       );
       await this.#deliver(email, to, draft, number, pdf);
-      await this.#crm.updateDeal(dealId, { customFields: { [SENT_AT]: this.#now().toISOString() } });
+      await this.#crm.updateDeal(dealId, { customFields: { [SENT_AT]: this.#now().toISOString(), [UNFINISHED]: null } });
       const task = field(deal, REVIEW_TASK);
       if (task !== undefined) await this.#crm.updateTask(task, { status: "done" });
       await this.#crm.createNote({
@@ -172,7 +176,8 @@ export class DealToInvoice {
     const won = new Set((await this.#crm.listStages()).filter((stage) => stage.outcome === "won").map((stage) => stage.id));
     const results: Result[] = [];
     for (const deal of await this.#crm.listDeals()) {
-      if (!won.has(deal.stageId) || field(deal, INVOICE_FIELDS.number) !== undefined) continue;
+      const unfinished = field(deal, UNFINISHED) !== undefined;
+      if (!won.has(deal.stageId) || (field(deal, INVOICE_FIELDS.number) !== undefined && !unfinished)) continue;
       if (deal.closedAt === undefined || Date.parse(deal.closedAt) < since.getTime()) continue;
       try {
         results.push(await this.handleDeal(deal.id));
@@ -249,14 +254,17 @@ export class DealToInvoice {
           attachments: [{ filename: `${number}.pdf`, contentType: "application/pdf", content: pdf }],
           idempotencyKey: `document:${number}`,
         }),
-      this.#retry,
+      { ...this.#retry, shouldRetry: (error) => !mayHaveBeenSent(error) && (this.#retry.shouldRetry ?? isRetryableHttpError)(error) },
     );
   }
 
   async #handle(dealId: string, rebuild: boolean): Promise<Result> {
     const deal = await this.#crm.getDeal(dealId);
     const existing = field(deal, INVOICE_FIELDS.number);
-    if (existing !== undefined && !rebuild) return { status: "already", dealId, number: existing };
+    if (existing !== undefined && !rebuild) {
+      if (field(deal, UNFINISHED) !== undefined) await this.#finish(deal, existing);
+      return { status: "already", dealId, number: existing };
+    }
     if (rebuild && existing === undefined) throw new Error(`Deal ${dealId} has no document to make again`);
     if (rebuild && field(deal, SENT_AT) !== undefined) throw new Error(`${existing ?? ""} was already sent: correct it with a new document`);
     if (rebuild && deal.customFields[PAYMENT_FIELDS.amount] !== undefined) throw new Error(`${existing ?? ""} already has payments`);
@@ -330,6 +338,7 @@ export class DealToInvoice {
     await this.#crm.updateDeal(dealId, {
       customFields: {
         [INVOICE_FIELDS.number]: number,
+        [UNFINISHED]: "yes",
         [DOCUMENT_TYPE]: type,
         // A contract is not yet money owed: its total and due date are kept apart from invoices.
         ...(type === "invoice" && {
@@ -367,7 +376,7 @@ export class DealToInvoice {
     if (held === undefined) {
       result.sent = true;
       if (open !== undefined) await this.#crm.updateTask(open, { status: "done" });
-      await this.#crm.updateDeal(dealId, { customFields: { [SENT_AT]: this.#now().toISOString() } });
+      await this.#crm.updateDeal(dealId, { customFields: { [SENT_AT]: this.#now().toISOString(), [UNFINISHED]: null } });
     } else {
       result.sent = false;
       result.held = held;
@@ -386,7 +395,7 @@ export class DealToInvoice {
         open === undefined
           ? await this.#task(deal, `Review and send ${number}`, description)
           : (await this.#crm.updateTask(open, { description })).id;
-      await this.#crm.updateDeal(dealId, { customFields: { [REVIEW_TASK]: result.taskId } });
+      await this.#crm.updateDeal(dealId, { customFields: { [REVIEW_TASK]: result.taskId, [UNFINISHED]: null } });
     }
     await this.#crm.createNote({
       target: { type: "deal", id: dealId },
@@ -397,6 +406,22 @@ export class DealToInvoice {
       ].join("\n"),
     });
     return result;
+  }
+
+  /**
+   * The process stopped after the number was taken. The email may have gone out just before, so it is not sent again:
+   * a person checks and decides.
+   */
+  async #finish(deal: Deal, number: string): Promise<void> {
+    const taskId =
+      field(deal, REVIEW_TASK) ??
+      (await this.#task(
+        deal,
+        `Review and send ${number}`,
+        [`The process stopped before it could confirm the sending of ${number}.`, "Look in the sent mail first. If it is not there, check the file and send it.", `File: ${this.#path(number)}`].join("\n"),
+      ));
+    await this.#crm.updateDeal(deal.id, { customFields: { [REVIEW_TASK]: taskId, [UNFINISHED]: null } });
+    this.#logger.warn("Document left unfinished, handed to a person", { dealId: deal.id, number });
   }
 
   /** Emails the document when that is allowed and safe. Returns why not, otherwise. */
@@ -417,7 +442,7 @@ export class DealToInvoice {
       return undefined;
     } catch (error) {
       this.#logger.error("Document not emailed", { number, error });
-      return "The email could not be sent";
+      return mayHaveBeenSent(error) ? "The email was not confirmed: look in the sent mail before sending it again" : "The email could not be sent";
     }
   }
 

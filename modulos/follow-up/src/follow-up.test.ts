@@ -387,3 +387,20 @@ describe("config", () => {
     expect(() => setup({ alerts: undefined })).toThrow("alerts option");
   });
 });
+
+describe("when the provider never confirms", () => {
+  const lost = () => Object.assign(new Error("socket hang up"), { code: "ECONNRESET" });
+
+  it("does not write again, here or on the other channel, and leaves it in the notes", async () => {
+    const email = new MockChannel("email", { failures: [lost()] });
+    const whatsapp = new MockChannel("whatsapp");
+    const t = setup({ config: noAlerts, channels: [email, whatsapp] });
+    await t.lead({ tags: [example.whatsapp.optInTag] });
+    expect((await t.tickAt(24)).sent).toMatchObject([{ step: 1, channel: "email" }]);
+    expect((await t.tickAt(25)).sent).toEqual([]);
+    expect(email.sent).toEqual([]);
+    expect(whatsapp.sent).toEqual([]);
+    expect(t.notes().join()).toContain("email never confirmed it");
+    expect((await t.tickAt(72)).sent).toMatchObject([{ step: 2 }]);
+  });
+});

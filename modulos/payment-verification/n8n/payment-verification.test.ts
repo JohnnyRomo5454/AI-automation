@@ -60,6 +60,9 @@ describe("n8n flow", () => {
     [{ Amount: "$1,200.00" }, "review"],
     [{ Sender: "John Smith" }, "review"],
     [{ Reference: "" }, "review"],
+    [{ Currency: "MXN" }, "review"],
+    [{ Amount: "€1,250.00" }, "review"],
+    [{ Currency: "USD" }, "approved"],
   ])("decides on a webhook receipt with %o", (changes, decision) => {
     expect(runner().check([receipt(changes)])[0]).toMatchObject({ decision });
   });
