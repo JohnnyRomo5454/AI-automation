@@ -223,8 +223,8 @@ describe("report", () => {
   it("speaks Spanish", async () => {
     const { crm } = await week();
     const built = await report(crm, { config: { language: "es" } }).build();
-    expect(built.summary.lines[0]).toContain("3 leads nuevos");
-    expect(built.html).toContain("Reporte semanal de ventas");
+    expect(built.summary.lines[0]).toContain("3 clientes nuevos (40% menos que la semana anterior)");
+    expect(built.html).toContain("Reporte de ventas de la semana");
   });
 
   it("escapes what comes from the CRM", async () => {

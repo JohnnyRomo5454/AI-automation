@@ -9,6 +9,8 @@ Estado: **terminada**. Revisión de la Cola 15: **CORREGIR**, ya corregida (`REV
 - **Demo en vivo:** la portada de la página es una app que se puede usar, en inglés y español. Los 15 módulos pasaron a `modules/`. La dirección antigua en español lleva a la demo en español.
 - **Coherencia:** `npm run site` convierte `opt-out.ts` para el navegador, así la demo y los módulos usan la misma regla.
 
+- **Español:** se reescribieron los textos de la demo, la página de las automatizaciones y el reporte semanal, para que suenen a como habla la gente.
+
 ## Pruebas
 - 1385 tests en verde y los 15 flujos de n8n válidos. Las 8 demos de los módulos tocados corren.
 - La demo se recorrió en un navegador, en 8 tamaños y dos idiomas: 644 comprobaciones.

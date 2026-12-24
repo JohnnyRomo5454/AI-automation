@@ -136,7 +136,7 @@ export function plan(B, lead, raw, clock) {
       er,
     );
   if (P.includes("upset") && X.upset.test(s))
-    return give("upset", ["I'm sorry about this. A person will answer you here.", "Lamento lo que pasó. Una persona te contestará aquí."]);
+    return give("upset", ["I'm sorry about this. A person will answer you here.", "Lamento lo que pasó. Una persona te va a escribir aquí."]);
   const free = freeSlots(B, clock),
     price = X.price.test(s),
     bookIt = (sl) => {
@@ -145,12 +145,12 @@ export function plan(B, lead, raw, clock) {
     };
   const offer = (list, ...pre) => {
     const a = [...list, ...free.filter((f) => !list.includes(f))].slice(0, 2);
-    if (!C.book) return give("nobook", ...pre, ["A person will give you a time.", "Una persona te dará un horario."]);
+    if (!C.book) return give("nobook", ...pre, ["A person will give you a time.", "Una persona te confirmará la hora."]);
     if (a.length < 2) {
       if (!a.length)
         return give("date", ...pre, [
           "This week is full. A person will answer you with a time.",
-          "Esta semana está llena. Una persona te contestará con un horario.",
+          "Esta semana ya no hay espacio. Una persona te escribirá para darte una hora.",
         ]);
       out.offer = a;
       return say(...pre, [`We have ${slotL(a[0])[0]}. Does it work for you?`, `Tenemos ${slotL(a[0])[1]}. ¿Te queda bien?`]);
@@ -209,12 +209,12 @@ export function plan(B, lead, raw, clock) {
   if (X.weekend.test(s))
     return give("closed", [
       "We don't open on weekends. I'll ask the team and a person will answer you.",
-      "No abrimos los fines de semana. Le pregunto al equipo y una persona te contesta.",
+      "No abrimos los fines de semana. Le pregunto al equipo y una persona te escribe.",
     ]);
   if (X.far.test(s))
     return give("date", [
       "I can only see the calendar for this week. A person will answer you with a time.",
-      "Solo puedo ver la agenda de esta semana. Una persona te contestará con un horario.",
+      "Solo veo la agenda de esta semana. Una persona te escribirá para darte una hora.",
     ]);
   if (lead && lead.stage === B.quoteStage && X.yes.test(s))
     return give("yes", [
@@ -228,7 +228,7 @@ export function plan(B, lead, raw, clock) {
       if (hit) return bookIt(hit);
       return offer(
         free.filter((f) => f[0] === day),
-        ["That time is not free.", "Ese horario no está libre."],
+        ["That time is not free.", "A esa hora ya no hay espacio."],
       );
     }
     if (time) return offer(free.filter((f) => sameT(f, time)));
@@ -236,7 +236,7 @@ export function plan(B, lead, raw, clock) {
       const l = free.filter((f) => f[0] === day);
       return l.length
         ? offer(l, B.med && out.urgent.some((u) => u.l[0] !== "Today or tomorrow") ? er : null)
-        : offer([], ["That day is full.", "Ese día está lleno."]);
+        : offer([], ["That day is full.", "Ese día ya no hay espacio."]);
     }
     return offer(free);
   }

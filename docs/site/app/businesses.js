@@ -24,7 +24,7 @@ export const BIZ = {
     times: [540, 660, 780, 960],
     stages: [
       ["New", "Nuevo"],
-      ["Talking", "Hablando"],
+      ["Talking", "Contactado"],
       ["Quoted", "Cotizado"],
       ["Won", "Ganado"],
     ],
@@ -35,13 +35,13 @@ export const BIZ = {
     bookT: [(s) => `Done. Ana will be there ${s}.`, (s) => `Listo. Ana irá ${s}.`],
     priceT: [
       "From our price list: a repair starts at $450 and a new roof at $6,800. The final price comes after a visit.",
-      "Según nuestra lista de precios: una reparación empieza en $450 y un techo nuevo en $6,800. El precio final se da después de una visita.",
+      "Según nuestra lista de precios: una reparación empieza en $450 y un techo nuevo en $6,800. El precio final te lo damos después de una visita.",
     ],
     service:
       /roof|gutter|shingle|leak|chimney|skylight|flashing|porch|repair|\bfix|techo|canaleta|teja|goter|chimenea|claraboya|repar|arregl/,
     urgent: [
       {
-        l: ["Water damage", "Daño por agua"],
+        l: ["Water damage", "Filtración de agua"],
         rx: /((my |the )?(roof|ceiling) is )?leak\w*|water (is )?(coming in|dripping|damage)|flood\w*|goter\w*|filtra\w*|entra(ndo)? agua|inunda\w*/,
       },
       { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON },
@@ -51,7 +51,7 @@ export const BIZ = {
     prev: 18,
     leads: [
       ["Owen Clarke", ["Garage roof", "Techo de garaje"], 1, 0, { wait: "price", when: ["Just now", "Ahora"] }],
-      ["Nina Patel", ["Gutter cleaning", "Limpieza de canaletas"], 0, 0, { when: ["20 min", "20 min"] }],
+      ["Nina Patel", ["Gutter cleaning", "Limpieza de canaletas"], 0, 0, { when: ["20 min", "Hace 20 min"] }],
       ["Sam Reed", ["Chimney flashing", "Sellado de chimenea"], 2, 0, { when: ["1 h ago", "Hace 1 h"] }],
       [
         "Grace Kim",
@@ -71,7 +71,7 @@ export const BIZ = {
       ["Leah Stone", ["Roof inspection", "Inspección de techo"], 1, 1, { slot: [2, 540] }],
       ["Omar Diaz", ["Loose shingles", "Tejas sueltas"], 3, 1, { when: ["3 h ago", "Hace 3 h"] }],
       ["Tom Alvarez", ["Metal roof", "Techo de metal"], 0, 2, { v: 18900, tag: ["Follow-up 2", "Seguimiento 2"], slot: [0, 780] }],
-      ["Lucía Herrera", ["Skylight and flashing", "Claraboya y sellado"], 0, 2, { v: 6400 }],
+      ["Lucía Herrera", ["Skylight and flashing", "Claraboya"], 0, 2, { v: 6400 }],
       ["Carl Jensen", ["Flat roof", "Techo plano"], 1, 2, { v: 9700 }],
       ["Amy Walsh", ["Porch roof", "Techo del porche"], 0, 2, { v: 6200 }],
       ["Ben Foster", ["Roof replacement", "Cambio de techo"], 0, 3, { v: 14200, tag: ["Paid", "Pagado"] }],
@@ -97,7 +97,7 @@ export const BIZ = {
           "a",
           [
             "We don't have visits on weekends. I'll ask the team and a person will answer you.",
-            "No tenemos visitas los fines de semana. Le pregunto al equipo y una persona te contesta.",
+            "No tenemos visitas los fines de semana. Le pregunto al equipo y una persona te escribe.",
           ],
         ],
       ],
@@ -147,7 +147,7 @@ export const BIZ = {
     med: true,
     stages: [
       ["New", "Nuevo"],
-      ["Talking", "Hablando"],
+      ["Talking", "Contactado"],
       ["Booked", "Con cita"],
       ["Visited", "Atendido"],
     ],
@@ -158,7 +158,7 @@ export const BIZ = {
     bookT: [(s) => `Done. Your appointment is ${s}.`, (s) => `Listo. Tu cita es ${s}.`],
     priceT: [
       "From our price list: a cleaning is $95 and a first check-up is $60.",
-      "Según nuestra lista de precios: una limpieza cuesta $95 y una primera revisión $60.",
+      "Según nuestra lista de precios: una limpieza cuesta $95 y una primera consulta $60.",
     ],
     service: /tooth|teeth|clean|check|filling|brace|crown|diente|muela|limpieza|revision|corona|relleno|frenos/,
     urgent: [
@@ -179,8 +179,8 @@ export const BIZ = {
         2,
         { wait: "medical", when: ["Just now", "Ahora"], slot: [4, 630] },
       ],
-      ["Ruth Adler", ["Whitening", "Blanqueamiento"], 0, 0, { when: ["15 min", "15 min"] }],
-      ["Ken Mori", ["First check-up", "Primera revisión"], 2, 0, { when: ["40 min", "40 min"] }],
+      ["Ruth Adler", ["Whitening", "Blanqueamiento"], 0, 0, { when: ["15 min", "Hace 15 min"] }],
+      ["Ken Mori", ["First check-up", "Primera consulta"], 2, 0, { when: ["40 min", "Hace 40 min"] }],
       [
         "Isla Grant",
         ["Wants to talk to a person", "Quiere hablar con una persona"],
@@ -188,13 +188,13 @@ export const BIZ = {
         1,
         { wait: "person", when: ["1 h ago", "Hace 1 h"] },
       ],
-      ["Dev Shah", ["Filling", "Relleno"], 2, 1, { when: ["2 h ago", "Hace 2 h"] }],
+      ["Dev Shah", ["Filling", "Empaste"], 2, 1, { when: ["2 h ago", "Hace 2 h"] }],
       ["Zoe Marsh", ["Braces check", "Revisión de frenos"], 3, 1, { when: ["3 h ago", "Hace 3 h"] }],
       ["Theo Blake", ["Cleaning", "Limpieza"], 2, 2, { slot: [1, 540] }],
       ["Marta Silva", ["Crown", "Corona"], 1, 2, { slot: [2, 900] }],
       ["Jon Pike", ["Check-up", "Revisión"], 2, 2, { slot: [3, 630] }],
       ["Aisha Noor", ["Cleaning", "Limpieza"], 0, 3, { v: 95, slot: [0, 540], tag: ["Paid", "Pagado"] }],
-      ["Eli Watts", ["Filling", "Relleno"], 2, 3, { v: 180, slot: [0, 630], tag: ["Paid", "Pagado"] }],
+      ["Eli Watts", ["Filling", "Empaste"], 2, 3, { v: 180, slot: [0, 630], tag: ["Paid", "Pagado"] }],
       ["Clara Voss", ["Check-up", "Revisión"], 1, 3, { v: 60, tag: ["Paid", "Pagado"] }],
     ],
     chats: {
@@ -239,7 +239,7 @@ export const BIZ = {
       },
       {
         n: "Leo Park",
-        need: ["Question about medicine", "Pregunta por medicina"],
+        need: ["Question about medicine", "Pregunta por su medicina"],
         src: 1,
         m: ["Should I take my medicine before the cleaning?", "¿Debo tomar mi medicina antes de la limpieza?"],
       },
@@ -267,7 +267,7 @@ export const BIZ = {
     times: [600, 690, 870, 960],
     stages: [
       ["New", "Nuevo"],
-      ["Talking", "Hablando"],
+      ["Talking", "Contactado"],
       ["Quoted", "Cotizado"],
       ["Won", "Ganado"],
     ],
@@ -299,7 +299,7 @@ export const BIZ = {
         0,
         { wait: "person", when: ["Just now", "Ahora"] },
       ],
-      ["Felix Ward", ["Online store", "Tienda en línea"], 2, 0, { when: ["30 min", "30 min"] }],
+      ["Felix Ward", ["Online store", "Tienda en línea"], 2, 0, { when: ["30 min", "Hace 30 min"] }],
       ["Bea Lund", ["Logo", "Logo"], 3, 0, { when: ["1 h ago", "Hace 1 h"] }],
       ["Raj Mehta", ["Monthly ads", "Anuncios mensuales"], 1, 1, { slot: [1, 600] }],
       ["Sofia Lind", ["New website", "Página web nueva"], 0, 1, { slot: [2, 870] }],
@@ -364,11 +364,11 @@ export const REASON = {
   person: ["Wants to talk to a person", "Quiere hablar con una persona"],
   upset: ["Is upset", "Está molesto"],
   medical: ["Asks for medical advice", "Pide un consejo médico"],
-  closed: ["Wants a day you are closed", "Pide un día cerrado"],
+  closed: ["Wants a day you are closed", "Pide un día que no trabajas"],
   date: ["Asks for a day outside this week", "Pide un día fuera de esta semana"],
   unsure: ["The assistant is not sure", "El asistente no está seguro"],
   nofirst: ["Nobody has answered yet", "Nadie le ha contestado"],
-  nobook: ["Wants a time", "Quiere un horario"],
+  nobook: ["Wants a time", "Quiere una cita"],
   wrote: ["Wrote back to you", "Te volvió a escribir"],
   yes: ["Said yes to the price", "Aceptó el precio"],
 };

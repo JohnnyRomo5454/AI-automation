@@ -5,7 +5,7 @@ export const CHAT = {
     ["How many floors does your house have?", "¿Cuántos pisos tiene tu casa?"],
   ],
   "Sam Reed": [
-    ["There is a gap around my chimney and I want it sealed.", "Hay un espacio alrededor de mi chimenea y quiero sellarlo."],
+    ["There is a gap around my chimney and I want it sealed.", "Mi chimenea tiene una rendija alrededor y quiero sellarla."],
     ["Does water come in when it rains?", "¿Entra agua cuando llueve?"],
   ],
   "Marcus Bell": [
@@ -20,11 +20,11 @@ export const CHAT = {
   ],
   "Leah Stone": [
     ["I am buying a house and need the roof checked first.", "Voy a comprar una casa y necesito que revisen el techo antes."],
-    ["When do you need the report?", "¿Para cuándo necesitas el informe?"],
-    ["Before Friday if possible.", "Antes del viernes si se puede."],
+    ["When do you need the report?", "¿Para cuándo lo necesitas?"],
+    ["Before Friday if possible.", "Antes del viernes, si se puede."],
   ],
   "Omar Diaz": [
-    ["Some shingles move when it is windy. Is that something you repair?", "Unas tejas se mueven con el viento. ¿Ustedes reparan eso?"],
+    ["Some shingles move when it is windy. Is that something you repair?", "Con el viento se me mueven unas tejas. ¿Ustedes arreglan eso?"],
     ["How many do you see loose?", "¿Cuántas ves sueltas?"],
     ["Five or six, near the garage.", "Cinco o seis, cerca del garaje."],
   ],
@@ -32,19 +32,19 @@ export const CHAT = {
     ["I want a metal roof for my workshop.", "Quiero un techo de metal para mi taller."],
     ["What size is the workshop?", "¿Qué tamaño tiene el taller?"],
     ["40 by 60 feet, with two skylights.", "12 por 18 metros, con dos claraboyas."],
-    ["I'm comparing it with another price. I'll tell you this week.", "Lo estoy comparando con otro precio. Te aviso esta semana."],
+    ["I'm comparing it with another price. I'll tell you this week.", "La estoy comparando con otra cotización. Te aviso esta semana."],
   ],
   "Lucía Herrera": [
-    ["My skylight is old and the seal around it is broken.", "Mi claraboya es vieja y el sello está roto."],
-    ["Do you want to keep it or change it?", "¿Quieres conservarla o cambiarla?"],
-    ["Change it, and the flashing too.", "Cambiarla, y el sellado también."],
+    ["My skylight is old and the seal around it is broken.", "Mi claraboya es vieja y le entra agua."],
+    ["Do you want to keep it or change it?", "¿Quieres repararla o cambiarla?"],
+    ["Change it, and the flashing too.", "Cambiarla, y sellarla bien."],
     ["Let me talk to my husband tonight.", "Déjame hablarlo con mi esposo esta noche."],
   ],
   "Carl Jensen": [
     ["The flat roof of my shop holds water in one corner.", "El techo plano de mi tienda junta agua en una esquina."],
     ["How big is the area?", "¿Qué tan grande es el área?"],
     ["The whole roof is 30 by 40 feet.", "Todo el techo mide 9 por 12 metros."],
-    ["Received, thanks. My partner is reading it.", "Recibido, gracias. Mi socio lo está leyendo."],
+    ["Received, thanks. My partner is reading it.", "Recibido, gracias. Mi socio la está revisando."],
   ],
   "Amy Walsh": [
     ["We built a porch and it needs a roof.", "Hicimos un porche y necesita techo."],
@@ -65,10 +65,10 @@ export const CHAT = {
     ["Good price. When can you start?", "Buen precio. ¿Cuándo pueden empezar?"],
   ],
   "Rita Gomez": [
-    ["Ben Foster told me about you. I have a barn with a bad roof.", "Ben Foster me habló de ustedes. Tengo un granero con el techo malo."],
+    ["Ben Foster told me about you. I have a barn with a bad roof.", "Ben Foster me habló de ustedes. Tengo un granero con el techo en mal estado."],
     ["Do you use the barn for animals?", "¿Usas el granero para animales?"],
     ["No, only for tools.", "No, solo para herramientas."],
-    ["Perfect, do it.", "Perfecto, háganlo."],
+    ["Perfect, do it.", "Perfecto, hagámoslo."],
   ],
   "Paul Kerr": [
     ["A branch fell and made a hole in my roof.", "Cayó una rama y me hizo un hueco en el techo."],
@@ -85,14 +85,14 @@ export const CHAT = {
     ["Do you prefer mornings or afternoons?", "¿Prefieres la mañana o la tarde?"],
   ],
   "Dev Shah": [
-    ["I lost a filling yesterday.", "Ayer se me cayó un relleno."],
+    ["I lost a filling yesterday.", "Ayer se me cayó un empaste."],
     ["Which days are good for you?", "¿Qué días te quedan bien?"],
     ["Any day after 3.", "Cualquier día después de las 3."],
   ],
   "Zoe Marsh": [
     ["It is time to check my braces.", "Ya me toca la revisión de mis frenos."],
     ["Which days are good for you?", "¿Qué días te quedan bien?"],
-    ["I need to look at my work week first.", "Primero tengo que ver mi semana de trabajo."],
+    ["I need to look at my work week first.", "Déjame ver cómo tengo la semana en el trabajo."],
   ],
   "Theo Blake": [
     ["I need a cleaning, the last one was a year ago.", "Necesito una limpieza, la última fue hace un año."],
@@ -105,18 +105,18 @@ export const CHAT = {
     ["Afternoon.", "Tarde."],
   ],
   "Jon Pike": [
-    ["I want a normal check-up.", "Quiero una revisión normal."],
+    ["I want a normal check-up.", "Quiero un chequeo general."],
     ["Is Thursday good for you?", "¿Te queda bien el jueves?"],
     ["Yes, in the morning.", "Sí, en la mañana."],
   ],
   "Aisha Noor": [
     ["Can I get a cleaning on Monday?", "¿Puedo hacerme una limpieza el lunes?"],
-    ["Is the first time of the day good?", "¿Te sirve el primer horario?"],
+    ["Is the first time of the day good?", "¿Te sirve a primera hora?"],
     ["Perfect.", "Perfecto."],
     ["Thank you, everything was great.", "Gracias, todo estuvo muy bien."],
   ],
   "Eli Watts": [
-    ["I need a filling, the doctor told me last month.", "Necesito un relleno, la doctora me lo dijo el mes pasado."],
+    ["I need a filling, the doctor told me last month.", "Necesito un empaste, la doctora me lo dijo el mes pasado."],
     ["Is Monday good for you?", "¿Te queda bien el lunes?"],
     ["Yes.", "Sí."],
     ["Paid at the desk. Thanks!", "Ya pagué en recepción. ¡Gracias!"],
@@ -166,7 +166,7 @@ export const CHAT = {
     ["We want a campaign for our summer classes.", "Queremos una campaña para nuestras clases de verano."],
     ["How many students do you want?", "¿Cuántos alumnos quieren?"],
     ["Forty.", "Cuarenta."],
-    ["Looks good. I need one more approval.", "Se ve bien. Me falta una aprobación."],
+    ["Looks good. I need one more approval.", "Se ve bien. Solo falta que lo apruebe mi jefa."],
   ],
   "Lina Frost": [
     ["I want a simple website for my studio.", "Quiero una página simple para mi estudio."],
@@ -223,11 +223,11 @@ export const GONE = {
 };
 /* What each CRM calls the same things. Taken from the connection guides of the project. */
 export const CRMS = [
-  ["HubSpot", ["Contact", "Deal", "Deal stage", "Note", "Meeting"]],
-  ["GoHighLevel", ["Contact", "Opportunity", "Pipeline stage", "Contact note", "Appointment"]],
-  ["Pipedrive", ["Person", "Deal", "Stage", "Note", "Meeting activity"]],
-  ["Zoho CRM", ["Contact", "Deal", "Stage", "Note", "Meeting"]],
-  ["Salesforce", ["Contact", "Opportunity", "Stage", "Note", "Event"]],
-  ["Airtable", ["Contacts table", "Deals table", "Stage column", "Notes table", "Appointments table"]],
-  ["Google Sheets", ["Contacts tab", "Deals tab", "Stage column", "Notes tab", "Appointments tab"]],
+  ["HubSpot", ["Contact", "Deal", "Deal stage", "Note", "Meeting"], ["Contacto", "Negocio", "Etapa del negocio", "Nota", "Reunión"]],
+  ["GoHighLevel", ["Contact", "Opportunity", "Pipeline stage", "Contact note", "Appointment"], ["Contacto", "Oportunidad", "Etapa", "Nota del contacto", "Cita"]],
+  ["Pipedrive", ["Person", "Deal", "Stage", "Note", "Meeting activity"], ["Persona", "Trato", "Etapa", "Nota", "Reunión"]],
+  ["Zoho CRM", ["Contact", "Deal", "Stage", "Note", "Meeting"], ["Contacto", "Trato", "Etapa", "Nota", "Reunión"]],
+  ["Salesforce", ["Contact", "Opportunity", "Stage", "Note", "Event"], ["Contacto", "Oportunidad", "Etapa", "Nota", "Evento"]],
+  ["Airtable", ["Contacts table", "Deals table", "Stage column", "Notes table", "Appointments table"], ["Tabla de contactos", "Tabla de ventas", "Columna de etapa", "Tabla de notas", "Tabla de citas"]],
+  ["Google Sheets", ["Contacts tab", "Deals tab", "Stage column", "Notes tab", "Appointments tab"], ["Hoja de contactos", "Hoja de ventas", "Columna de etapa", "Hoja de notas", "Hoja de citas"]],
 ];

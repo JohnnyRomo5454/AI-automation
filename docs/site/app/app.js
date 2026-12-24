@@ -106,7 +106,7 @@ for (const k in BIZ) {
           ][stage],
       nx = tm ? day : ["Fri", "Vie"];
     l.hist = [
-      { t: day, l: [`Wrote from ${[SRC[src]].flat()[0]}`, `Escribió desde ${[SRC[src]].flat().at(-1)}`] },
+      { t: day, l: [`Wrote from ${[SRC[src]].flat()[0]}`, `Llegó por: ${[SRC[src]].flat().at(-1)}`] },
       {
         t: day,
         l: ["First answer sent", "Primera respuesta enviada"],
@@ -144,7 +144,7 @@ for (const k in BIZ) {
         },
       ],
       hist: [
-        { t: ["Dec", "Dic"], l: [`Wrote from ${[SRC[src]].flat()[0]}`, `Escribió desde ${[SRC[src]].flat().at(-1)}`] },
+        { t: ["Dec", "Dic"], l: [`Wrote from ${[SRC[src]].flat()[0]}`, `Llegó por: ${[SRC[src]].flat().at(-1)}`] },
         { t: ["Dec", "Dic"], l: ["Lost", "Perdido"], s: WHYLOST[why] },
       ],
       auto: false,
@@ -240,7 +240,7 @@ function bookSlot(b, l, sl) {
     `${fn(l)} eligió el horario`,
   ]);
   if (b.rules.can.remind)
-    l.hist.push({ t: clockT(sl[1] - 60), l: ["Reminder", "Recordatorio"], s: ["Not sent yet", "Aún no se envía"], fu: true });
+    l.hist.push({ t: clockT(sl[1] - 60), l: ["Reminder", "Recordatorio"], s: ["Not sent yet", "Todavía no se envía"], fu: true });
 }
 /* Applies a plan to a lead. This is the only place where the assistant changes data. */
 function apply(b, l, p) {
@@ -453,7 +453,7 @@ function vBoard() {
   const b = B();
   if (!by(S.sel)) S.sel = (waiting()[0] || b.leads[0]).id;
   S.role = by(S.sel).wait ? "o" : "c";
-  return `<div class="blue v">${nav()}<div id="bg"></div><main class="bd"><div class="left"><h1></h1><p class="in">${L("An AI assistant answers every message in 5 seconds. You only answer the orange ones.", "Un asistente de IA contesta cada mensaje en 5 segundos. Tú solo contestas los naranjas.")}</p><div class="act"><button class="pill pw hint" data-a="test">${L("Send a test message", "Enviar un mensaje de prueba")}</button><button class="lnk" data-a="tour">${L("Take the 30-second tour", "Ver el recorrido de 30 segundos")}</button><input class="fi" type="search" id="q" autocomplete="off" aria-label="${L("Search", "Buscar")}" placeholder="${L("Search by name", "Buscar por nombre")}" value="${esc(S.q || "")}"></div><div class="cols"><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="tb"></div>
+  return `<div class="blue v">${nav()}<div id="bg"></div><main class="bd"><div class="left"><h1></h1><p class="in">${L("An AI assistant answers every message in 5 seconds. You only answer the orange ones.", "Un asistente de IA contesta cada mensaje en 5 segundos. Tú solo atiendes los que están en naranja.")}</p><div class="act"><button class="pill pw hint" data-a="test">${L("Send a test message", "Enviar un mensaje de prueba")}</button><button class="lnk" data-a="tour">${L("Take the 30-second tour", "Ver el recorrido de 30 segundos")}</button><input class="fi" type="search" id="q" autocomplete="off" aria-label="${L("Search", "Buscar")}" placeholder="${L("Search by name", "Buscar por nombre")}" value="${esc(S.q || "")}"></div><div class="cols"><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="tb"></div>
  <div class="tabs" style="grid-column:1/-1"></div>${b.stages.map((s, i) => `<section class="co4" data-st="${i}" aria-label="${t(s)}"></section>`).join("")}</div>
  <section class="lo co5" data-st="4"></section></div>
  <div class="phw"><div class="ph">${chatHTML(false)}</div></div></main></div>`;
@@ -617,7 +617,7 @@ function fillChat() {
     const a = $(".au", c);
     a.setAttribute("aria-checked", l.auto);
     a.setAttribute("aria-disabled", !!l.stop);
-    a.lastChild.textContent = l.stop || l.lost ? "" : l.auto ? L("Take over", "Contestar yo") : L("Hand back", "Devolver");
+    a.lastChild.textContent = l.stop || l.lost ? "" : l.auto ? L("Take over", "Contestar yo") : L("Hand back", "Que siga el asistente");
     a.children[1].textContent = l.lost
       ? L("Closed as lost", "Cerrado como perdido")
       : l.stop
@@ -712,16 +712,16 @@ function updFile() {
   $(".why").innerHTML = l.lost
     ? `<h2>${L("Why it was lost", "Por qué se perdió")}</h2><div class="q"><p>${t(l.lost)}</p></div><div class="bt"><button data-a="back">${L("Bring it back", "Recuperarlo")}</button></div>`
     : (l.wait
-        ? `<h2>${L("Why it is waiting for you", "Por qué te espera a ti")}</h2><div class="fy"><span class="d">${t(REASON[l.wait])}</span>${whyT(l)}</div>`
+        ? `<h2>${L("Why it is waiting for you", "Por qué te toca a ti")}</h2><div class="fy"><span class="d">${t(REASON[l.wait])}</span>${whyT(l)}</div>`
         : "") +
       (l.urgent.length
         ? `<h2 ${l.wait ? 'style="margin-top:28px;font-size:29px"' : ""}>${L("Why it is urgent", "Por qué es urgente")}</h2>${l.urgent.map((u) => `<div class="q">${u.q ? `<mark>"${esc(u.q)}"</mark>` : ""}<p>${u.q ? `${esc(t(u.l))}: ${L("it is on your urgent list", "está en tu lista de urgentes")}` : t(u.l)}</p></div>`).join("")}`
         : l.wait
           ? ""
-          : `<h2>${L("Not urgent", "No es urgente")}</h2><div class="q"><p>${L("Nothing in the messages matches your urgent list.", "Nada en los mensajes coincide con tu lista de urgentes.")}</p></div>`) +
+          : `<h2>${L("Not urgent", "No es urgente")}</h2><div class="q"><p>${L("Nothing in the messages matches your urgent list.", "En los mensajes no hay nada de tu lista de urgentes.")}</p></div>`) +
       `<div class="bt"><button data-a="urg">${l.urgent.length ? L("It is not urgent", "No es urgente") : L("Mark as urgent", "Marcar como urgente")}</button><button data-a="go" data-k="rules">${L("Change the rules", "Cambiar las reglas")}</button>${l.stage < 3 ? `<button data-a="lose" aria-expanded="${!!S.lose}">${L("Mark as lost", "Marcar como perdido")}</button>` : ""}${S.lose && l.stage < 3 ? `<div class="wl"><p>${L("Why?", "¿Por qué?")}</p>${WHYLOST.map((w, i) => `<button data-a="lwhy" data-k="${i}">${t(w)}</button>`).join("")}</div>` : ""}</div>`;
   $(".hs").innerHTML =
-    `<h2>${L("What has happened", "Qué ha pasado")}</h2><ol>${l.hist.map((h, i) => `<li class="${h.fu ? "fu" : ""} ${l.hist[i + 1]?.fu ? "bf" : ""}"><span>${i && Array.isArray(h.t) && t(l.hist[i - 1].t) === t(h.t) ? "" : t(h.t)}</span><i></i><div>${esc(t(h.l))}${h.s ? `<small>${esc(t(h.s))}</small>` : ""}</div></li>`).join("")}</ol>`;
+    `<h2>${L("What has happened", "Qué pasó")}</h2><ol>${l.hist.map((h, i) => `<li class="${h.fu ? "fu" : ""} ${l.hist[i + 1]?.fu ? "bf" : ""}"><span>${i && Array.isArray(h.t) && t(l.hist[i - 1].t) === t(h.t) ? "" : t(h.t)}</span><i></i><div>${esc(t(h.l))}${h.s ? `<small>${esc(t(h.s))}</small>` : ""}</div></li>`).join("")}</ol>`;
   fillChat();
   $("#bg").style.height = $(".sts").getBoundingClientRect().bottom + scrollY + 18 + "px";
 }
@@ -729,12 +729,12 @@ const whyT = (l) =>
   ({
     price: L("Your rules say that only you give prices.", "Tus reglas dicen que solo tú das precios."),
     medical: L("The assistant never gives medical advice.", "El asistente nunca da consejos médicos."),
-    person: L("Any customer can ask for a person at any time.", "Cualquier cliente puede pedir una persona en cualquier momento."),
-    nofirst: L("The first answer is off in your rules.", "La primera respuesta está apagada en tus reglas."),
-    nobook: L("Booking is off in your rules.", "Agendar está apagado en tus reglas."),
-    yes: L("Write the next step and move the lead to Won.", "Escríbele el siguiente paso y muévelo a Ganado."),
+    person: L("Any customer can ask for a person at any time.", "Cualquier cliente puede pedir hablar con una persona."),
+    nofirst: L("The first answer is off in your rules.", "En tus reglas apagaste la primera respuesta."),
+    nobook: L("Booking is off in your rules.", "En tus reglas apagaste las citas."),
+    yes: L("Write the next step and move the lead to Won.", "Dile cuál es el siguiente paso y muévelo a Ganado."),
     wrote: L("You are answering this chat, not the assistant.", "Este chat lo contestas tú, no el asistente."),
-  })[l.wait] || L("The assistant did not guess. It asked for you.", "El asistente no adivinó. Te lo pasó a ti.");
+  })[l.wait] || L("The assistant did not guess. It asked for you.", "El asistente no quiso adivinar y te lo pasó a ti.");
 
 /* ---------- calendar ---------- */
 function vCal() {
@@ -804,11 +804,11 @@ function vRep() {
   });
   const h3 = Math.max((N[3] * k) / 2, 5),
     wt = waiting();
-  return `<div class="v">${nav()}<main class="pg"><h1 class="won">${esc(t(b.won(w.length, usd(sum))))}</h1><p class="ld">${N[0] >= b.prev ? L(`New leads went from ${b.prev} to ${N[0]}. ${t(src[0][0])} brought the most.`, `Los clientes nuevos pasaron de ${b.prev} a ${N[0]}. ${t(src[0][0])} trajo más que nadie.`) : ""}</p>
+  return `<div class="v">${nav()}<main class="pg"><h1 class="won">${esc(t(b.won(w.length, usd(sum))))}</h1><p class="ld">${N[0] >= b.prev ? L(`New leads went from ${b.prev} to ${N[0]}. ${t(src[0][0])} brought the most.`, `Los clientes nuevos pasaron de ${b.prev} a ${N[0]}. La mayoría llegó por ${t(src[0][0])}.`) : ""}</p>
  <div class="fun"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${b.stages.map((s, i) => t(s) + " " + N[i]).join(", ")}"><path class="rv" d="${T}V${cy + h3}${Bt}Z" style="fill:var(--b)"/>${tx}</svg></div>
  <div class="fl4">${b.stages.map((s, i) => `<div>${t(s)}<small>${i ? `${Math.round((N[i] / Math.max(N[i - 1], 1)) * 100)}% ${L("moved on", "avanzó")}` : L("Last 30 days", "Últimos 30 días")}</small></div>`).join("")}</div>
- <div class="rp"><section><h2>${L("Where they came from", "De dónde vinieron")}</h2>${bars(src)}${lo.length ? `<h2 style="margin-top:38px">${L(`Why you lost ${lo.length}`, `Por qué perdiste ${lo.length}`)}</h2>${bars(ws)}` : ""}</section>
- <section class="do"><h2>${wt.length ? L("Do this first", "Haz esto primero") : L("Nothing to do", "Nada pendiente")}</h2>${wt.map((l) => `<div><span>${esc(l.name)}<small>${t(REASON[l.wait])}, ${t(l.when).toLowerCase()}</small></span><button data-a="answer" data-id="${l.id}">${L("Answer", "Contestar")}</button></div>`).join("") || `<p style="font-weight:500">${L("Every customer has an answer.", "Todos los clientes tienen respuesta.")}</p>`}</section></div>${ask()}</main></div>`;
+ <div class="rp"><section><h2>${L("Where they came from", "De dónde llegaron")}</h2>${bars(src)}${lo.length ? `<h2 style="margin-top:38px">${L(`Why you lost ${lo.length}`, `Por qué perdiste ${lo.length}`)}</h2>${bars(ws)}` : ""}</section>
+ <section class="do"><h2>${wt.length ? L("Do this first", "Empieza por esto") : L("Nothing to do", "Nada pendiente")}</h2>${wt.map((l) => `<div><span>${esc(l.name)}<small>${t(REASON[l.wait])}, ${t(l.when).toLowerCase()}</small></span><button data-a="answer" data-id="${l.id}">${L("Answer", "Contestar")}</button></div>`).join("") || `<p style="font-weight:500">${L("Every customer has an answer.", "Todos los clientes tienen respuesta.")}</p>`}</section></div>${ask()}</main></div>`;
 }
 function count() {
   if (still) return;
@@ -833,7 +833,7 @@ function count() {
 const ask = () =>
   NO_CONTACT
     ? ""
-    : `<section class="ask"><div><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}</p></div>${contact("pb")}</section>`;
+    : `<section class="ask"><div><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}</p></div>${contact("pb")}</section>`;
 function vConn() {
   const b = B(),
     l = live(b).find((x) => x.v && x.slot && x.stage === 2) || live(b).find((x) => x.slot),
@@ -842,13 +842,13 @@ function vConn() {
   const rows = [
     [L("Who", "Quién"), esc(l.name), 0],
     [L("What they want", "Qué quiere"), esc(t(l.need)) + (l.v ? ", " + usd(l.v) : ""), 1],
-    [L("Where it is", "En qué va"), t(b.stages[l.stage]), 2],
+    [L("Where it is", "En qué etapa va"), t(b.stages[l.stage]), 2],
     [L("The chat", "La conversación"), `"${esc(t(ls.x))}"`, 3],
     [cap(t(b.visit)), cap(t(slotL(l.slot))), 4],
   ];
-  return `<div class="v">${nav()}<main class="pg"><h1>${L("It works with the CRM you already use", "Funciona con el CRM que ya usas")}</h1><p class="ld">${L("Your team stays in the same place. The assistant saves everything there. Pick yours.", "Tu equipo sigue en el mismo lugar. El asistente guarda todo ahí. Elige el tuyo.")}</p>
+  return `<div class="v">${nav()}<main class="pg"><h1>${L("It works with the CRM you already use", "Funciona con el CRM que ya usas")}</h1><p class="ld">${L("Your team stays in the same place. The assistant saves everything there. Pick yours.", "Tu equipo sigue usando el mismo CRM y el asistente guarda todo ahí. Elige el tuyo.")}</p>
  <div class="crs" role="group" aria-label="CRM">${CRMS.map((x, i) => `<button data-a="crm" data-k="${i}" aria-pressed="${(S.crm || 0) === i}">${x[0]}</button>`).join("")}</div>
- <div class="mp"><div class="mh d">${L("In this app", "En esta app")}</div><span></span><div class="mh d">${L("In", "En")} ${c[0]}</div>${rows.map((x, i) => `<div class="ml"><small>${x[0]}</small>${x[1]}</div><i class="mt" style="--d:${i * 0.09}s"></i><div class="mr2" style="--d:${0.15 + i * 0.09}s">${c[1][x[2]]}</div>`).join("")}</div>
+ <div class="mp"><div class="mh d">${L("In this app", "En esta app")}</div><span></span><div class="mh d">${L("In", "En")} ${c[0]}</div>${rows.map((x, i) => `<div class="ml"><small>${x[0]}</small>${x[1]}</div><i class="mt" style="--d:${i * 0.09}s"></i><div class="mr2" style="--d:${0.15 + i * 0.09}s">${c[1 + S.lang][x[2]]}</div>`).join("")}</div>
  <p class="ld hon">${L("Nothing is connected in this demo. These 7 connections are built and tested with simulated responses, and each one is checked with your real account before it goes live.", "En esta demo no hay nada conectado. Estas 7 conexiones están hechas y probadas con respuestas simuladas, y cada una se revisa con tu cuenta real antes de activarla.")}</p>${ask()}</main></div>`;
 }
 
@@ -856,7 +856,7 @@ function vConn() {
 const PASS = [
   ["price", ["Asks for a price", "Pide un precio"]],
   ["upset", ["Is upset", "Está molesto"]],
-  ["unsure", ["Asks something it does not know", "Pregunta algo que no sabe"]],
+  ["unsure", ["Asks something it does not know", "Pregunta algo que el asistente no sabe"]],
 ];
 function rulesHTML() {
   const b = B(),
@@ -891,7 +891,7 @@ function rulesHTML() {
    .map((p) => x("pax", p[0], p[1]))
    .join(
      "",
-   )}<span class="chip lk">${L("Asks for a person, always on", "Pide una persona, siempre activo")}</span>${b.med ? `<span class="chip lk">${L("Asks for medical advice, always on", "Pide un consejo médico, siempre activo")}</span>` : ""}${miss.map((p) => `<button class="add" data-a="paa" data-k="${p[0]}">${L("Add", "Añadir")}: ${t(p[1]).toLowerCase()}</button>`).join("")}</div>`;
+   )}<span class="chip lk">${L("Asks for a person, always on", "Pide hablar con una persona (siempre activo)")}</span>${b.med ? `<span class="chip lk">${L("Asks for medical advice, always on", "Pide un consejo médico (siempre activo)")}</span>` : ""}${miss.map((p) => `<button class="add" data-a="paa" data-k="${p[0]}">${L("Add", "Añadir")}: ${t(p[1]).toLowerCase()}</button>`).join("")}</div>`;
 }
 function vRules() {
   const b = B();
@@ -917,7 +917,7 @@ function tryRules(force) {
       o.push(
         p.urgent.length
           ? [0, L("Marked as urgent", "Marcado como urgente"), p.urgent.map((u) => mk(u.q)).join(" ")]
-          : [0, L("Not urgent", "No es urgente"), L("Nothing on your urgent list", "Nada de tu lista de urgentes")],
+          : [0, L("Not urgent", "No es urgente"), L("Nothing on your urgent list", "No menciona nada de tu lista de urgentes")],
       );
       if (p.offer)
         o.push([
@@ -931,7 +931,7 @@ function tryRules(force) {
       else if (p.reply && !p.pass) o.push([0, L("Answers", "Contesta"), esc(t(p.reply))]);
       if (p.price && b.rules.can.price && p.offer)
         o.push([0, L("Gives the price", "Da el precio"), L("From your price list", "De tu lista de precios")]);
-      if (p.pass) o.push([1, L("Passed to you", "Te lo pasa a ti"), t(REASON[p.pass])]);
+      if (p.pass) o.push([1, L("Passed to you", "Te toca a ti"), t(REASON[p.pass])]);
     }
   }
   const h = o.map(([w, a, c]) => `<li class="${w ? "o" : ""}"><div><span class="d">${a}</span>${c}</div></li>`).join("");
@@ -960,7 +960,7 @@ function runSim(o) {
     const txt = t(o.m),
       p = plan(b, l, txt, b.clock);
     l.msgs.push({ f: "c", x: Array.isArray(o.m) ? o.m : txt });
-    log(b, l, [`Wrote from ${[SRC[l.src]].flat()[0]}`, `Escribió desde ${[SRC[l.src]].flat().at(-1)}`]);
+    log(b, l, [`Wrote from ${[SRC[l.src]].flat()[0]}`, `Llegó por: ${[SRC[l.src]].flat().at(-1)}`]);
     S.sim = { l, p, b, o, mode: "run" };
     apply(b, l, p);
     l.msgs.forEach((x) => (x.n = 0));
@@ -984,10 +984,10 @@ function simLeft() {
   $(".sl_").innerHTML =
     m.mode === "own"
       ? `<h1>${L(`Write like a ${unit(1)}`, `Escribe como un ${unit(1)}`)}</h1><form class="own" data-a="own"><label>${L("Name", "Nombre")}<input name="n" maxlength="28" required autocomplete="off" value="${L("Sam Taylor", "Sam Torres")}"></label><label>${L("Message", "Mensaje")}<textarea name="m" maxlength="300" required placeholder="${esc(t(B().tryT))}"></textarea></label><div class="ac"><button class="pill pw">${L("Send", "Enviar")}</button></div></form>`
-      : `<h1>${m.dup ? L("Same message, saved once", "El mismo mensaje, guardado una vez") : L(`A ${unit(1)} writes to you`, `Un ${unit(1)} te escribe`)}</h1><div class="mc"><small>${esc(L(`${l.name}, from ${t(SRC[l.src])}`, `${l.name}, desde ${t(SRC[l.src])}`))}</small>${markQ(
+      : `<h1>${m.dup ? L("Same message, saved once", "Llegó dos veces, se guardó una") : L(`A ${unit(1)} writes to you`, `Un ${unit(1)} te escribe`)}</h1><div class="mc"><small>${esc(L(`${l.name}, from ${t(SRC[l.src])}`, `${l.name} (${t(SRC[l.src])})`))}</small>${markQ(
           t(m.o.m),
           (m.p?.urgent || []).map((u) => u.q),
-        )}</div><p class="ex"></p><div class="ac"><button class="pill pw" data-a="test">${L("Send another message", "Enviar otro mensaje")}</button><button class="lnk" data-a="own">${L("Write my own message", "Escribir mi propio mensaje")}</button>${m.dup ? "" : `<button class="lnk" data-a="again">${L("Send this one twice", "Enviar este dos veces")}</button>`}</div>`;
+        )}</div><p class="ex"></p><div class="ac"><button class="pill pw" data-a="test">${L("Send another message", "Enviar otro mensaje")}</button><button class="lnk" data-a="own">${L("Write my own message", "Escribir mi propio mensaje")}</button>${m.dup ? "" : `<button class="lnk" data-a="again">${L("Send this one twice", "Enviarlo otra vez")}</button>`}</div>`;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 60) : ms));
 function addStep(o) {
@@ -1039,7 +1039,7 @@ const fin = async (step) => {
       nodot: 1,
       ns: 1,
       c: "cl",
-      p: `<span class="d">${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</span>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}<br>${contact("pw")}`,
+      p: `<span class="d">${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</span>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}<br>${contact("pw")}`,
     },
     10,
   );
@@ -1132,7 +1132,7 @@ async function simStart() {
       h: p.urgent.length ? L("Marked as urgent", "Marcado como urgente") : L("Not urgent", "No es urgente"),
       p: p.urgent.length
         ? esc(p.urgent.map((u, i) => (i ? t(u.l).toLowerCase() : t(u.l))).join(", "))
-        : L("Nothing on your urgent list", "Nada de tu lista de urgentes"),
+        : L("Nothing on your urgent list", "No menciona nada de tu lista de urgentes"),
     });
   }
   if (!ok()) return;
@@ -1161,7 +1161,7 @@ async function simEnd(m, p, step, ok) {
     m.end = 1;
     await step({
       c: "or",
-      h: L("Passed to you", "Te lo pasa a ti"),
+      h: L("Passed to you", "Te toca a ti"),
       p: `${t(REASON[r])}<br><button class="ans" data-a="answer" data-id="${l.id}">${esc(L(`Answer ${fn(l)}`, `Contestar a ${fn(l)}`))}</button>`,
     });
   };
@@ -1249,7 +1249,7 @@ async function simEnd(m, p, step, ok) {
   if (!p.pass)
     await step({
       nodot: 1,
-      p: `<button class="pill pw" data-a="open" data-id="${l.id}">${L("Continue the chat", "Seguir el chat")}</button>`,
+      p: `<button class="pill pw" data-a="open" data-id="${l.id}">${L("Continue the chat", "Seguir en el chat")}</button>`,
     });
 }
 
@@ -1261,7 +1261,7 @@ const TOUR = [
     ["Orange is for you", "Lo naranja es para ti"],
     [
       "The assistant answers everybody. When it should not decide, the lead turns orange.",
-      "El asistente contesta a todos. Cuando no le toca decidir, el cliente se pone naranja.",
+      "El asistente contesta a todos. Cuando algo te toca a ti, el cliente se pone naranja.",
     ],
   ],
   [
