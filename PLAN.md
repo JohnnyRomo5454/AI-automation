@@ -44,5 +44,6 @@
   - [x] 5 piezas de portafolio
 - [x] 3 propuestas modelo y guiones de video
 - [x] FINAL.md (Cola 15)
+- [x] Errores de la revisión y demo en vivo del CRM (Cola 16)
 
 **Plan completo.** Lo que sigue depende de Johnny: ver [FINAL.md](FINAL.md), sección 1.

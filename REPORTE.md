@@ -1,35 +1,27 @@
-# Reporte: Cola 15 (auditoría final y FINAL.md)
+# Reporte: Cola 16 (errores de la revisión y demo en vivo)
 
-Estado: **terminada**. Es la última cola. Revisión de la Cola 14: **CORREGIR**, ya corregida (`REVISIONES/cola-14.md`). Lo más grave: poner tu enlace de Upwork o un video ponía el CI en rojo, y varios pasos de IA de n8n, Make y GoHighLevel dejaban salir texto sin revisar.
+Estado: **terminada**. Revisión de la Cola 15: **CORREGIR**, ya corregida (`REVISIONES/cola-15.md`).
 
 ## Qué se hizo
-- **Auditoría como cliente exigente:**
-  - Copia limpia del repo: `npm ci`, `npm run check` y las 16 demos.
-  - Ninguna llave real, ni en los archivos ni en el historial.
-  - Los enlaces internos abren, y los 15 README tienen todas sus secciones.
-- **`FINAL.md`:** qué hay, cómo correr cada demo, qué hacer con un cliente, los `[VERIFICAR]` y tu lista de pasos.
-- **Corregido además de la Cola 14:**
-  - El asunto de los correos de cobranza y factura no se revisaba en el código TypeScript.
-  - `.env.example` decía que cinco CRM no estaban hechos.
-  - La página decía que todos los adaptadores salían de la documentación oficial. La de Salesforce no se pudo leer.
-  - La demo de limpieza mostraba un correo `@gmail.com`. Ahora todo es `.test`.
-  - La demo del reporte semanal mostraba la carpeta personal: en un video se habría visto.
-- **Tests nuevos** que vigilan los controles de la IA en n8n, las guías, los asuntos y los enlaces.
+- **Pedidos de no escribir más:** se respetan «please don't text me again», «stop sending me messages», «ya no me manden mensajes» y otras formas. También en el flujo de n8n del bot de WhatsApp. La regla vive ahora en `src/core/messaging/opt-out.ts`.
+- **Ofertas inventadas por la IA:** «USD 50», «Half price» e «It's free» ya no salen. Solo se aplica a lo que escribe la IA: un servicio tuyo puede llamarse «Free roof inspection».
+- **Horas del personal:** se leen «12/31», «31/12/25» y «8 1/2 hours». Si «3/2» puede ser dos días, se le pregunta al trabajador.
+- **Demo en vivo:** la portada de la página es una app que se puede usar, en inglés y español. Los 15 módulos pasaron a `modules/`. La dirección antigua en español lleva a la demo en español.
+- **Coherencia:** `npm run site` convierte `opt-out.ts` para el navegador, así la demo y los módulos usan la misma regla.
 
 ## Pruebas
-- 1260 tests en verde y los 15 flujos de n8n válidos.
-- Los 15 flujos corrieron en un **n8n 2.50.18 real**, con la IA apagada y encendida contra un servidor falso. En seguimiento se quitó el límite de horario en la copia de prueba. A captura y respuesta inmediata se les cambió el webhook por un botón.
+- 1385 tests en verde y los 15 flujos de n8n válidos. Las 8 demos de los módulos tocados corren.
+- La demo se recorrió en un navegador, en 8 tamaños y dos idiomas: 644 comprobaciones.
 
 ## Qué falló o quedó sin verificar
-- **Nada se ha conectado a una cuenta real**: ni CRM, ni IA, ni correo, ni WhatsApp. La lista está en `FINAL.md`, sección 5.
-- Las guías de Make y GoHighLevel no se han montado en esos productos.
-- La página no está publicada: GitHub Pages está apagado.
-- El envío real de correo y WhatsApp no viene hecho. Hay que escribirlo con el primer cliente y cobrarlo.
+- El control de ofertas es una lista de frases: «we can do it for 50» puede pasar en respuesta inmediata y seguimiento.
+- El asistente de la demo es simulado y está escrito aparte. No usa los módulos, salvo la regla de no escribir más. El README lo dice.
+- No se ha probado en un celular real.
+- Nada se ha conectado a una cuenta real.
+
+## Avisos
+- EL CONTROL DE BORRADORES (`draftProblem`) ES MÁS ESTRICTO: más textos de la IA pasarán a la plantilla fija en respuesta inmediata, seguimiento, reactivación, reseñas, cobranza y facturas.
+- Sin dependencias nuevas. Las dos letras de la demo traen su licencia (OFL) en `docs/site/app/fonts/LICENSE.txt`.
 
 ## Qué queda para Johnny
-Los 7 pasos de `FINAL.md`, sección 1. Los principales: poner `[UPWORK_LINK]`, grabar los videos y activar la página, en ese orden.
-
-## AVISOS PARA OTROS MÓDULOS
-- **CAMBIARON 10 FLUJOS DE N8N.** SI YA IMPORTASTE ALGUNO, IMPÓRTALO DE NUEVO.
-- **HORAS Y FACTURAS EN N8N USAN `TIME_ZONE`** (POR DEFECTO, TEXAS). CÁMBIALO PARA CADA CLIENTE.
-- **`crm-cleanup` TIENE UNA OPCIÓN NUEVA**, `suggestions.emailTypos`. LAS CONFIGURACIONES VIEJAS SIGUEN SIRVIENDO.
+Su enlace de Upwork: ahora los botones abren la página principal de Upwork. Está en `FINAL.md`, sección 1.

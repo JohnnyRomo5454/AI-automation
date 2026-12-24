@@ -1,7 +1,7 @@
 ---
-estado: en_progreso
-cola: COLA-16
-ultima_cola: COLA-15
+estado: libre
+cola: ninguna
+ultima_cola: COLA-16
 siguiente: ninguna (plan completo)
-actualizado: 2026-12-24T04:11Z
+actualizado: 2026-12-24T04:17Z
 ---

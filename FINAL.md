@@ -7,8 +7,9 @@ Todo funciona con datos inventados, un CRM falso y una IA falsa. **Nada se ha co
 En este orden. No hace falta programar.
 
 1. **Crea tu perfil de Upwork** con los textos de [venta/upwork-perfil.md](venta/upwork-perfil.md).
-2. **Pon tu enlace de Upwork** en lugar de `[UPWORK_LINK]`, en dos archivos:
+2. **Pon tu enlace de Upwork** en lugar de `https://www.upwork.com/`, que abre la página principal de Upwork. Son tres archivos:
    - `scripts/lib/site.ts`, al principio (`UPWORK_LINK`). Tiene que empezar por `https://www.upwork.com/`.
+   - `docs/site/app/app.js`, en `HIRE`. Tiene que ser la misma dirección: un test lo comprueba.
    - `README.md`, en la última línea.
 3. **Graba los videos** de 1 minuto. Los guiones están en [venta/guiones-video.md](venta/guiones-video.md). Empieza por estos cinco, que son los que más venden: respuesta inmediata, bot de WhatsApp, seguimiento, trato a factura y captura de leads.
 4. **Pon cada video** en `scripts/lib/site.ts`, en `VIDEOS`, con el nombre de la carpeta del módulo. Eso reemplaza el `[VIDEO_LINK]` de su tarjeta:
@@ -26,7 +27,7 @@ En este orden. No hace falta programar.
    npm run site
    ```
 
-6. **Activa la página:** en GitHub, *Settings → Pages → Source: GitHub Actions*. Luego *Actions → Pages → Run workflow*. Quedará en `https://johnnyromo5454.github.io/AI-automation/`. Hazlo después del paso 2: sin tu enlace, el botón «Hire me» no lleva a ninguna parte.
+6. **La página ya está activa** en `https://johnnyromo5454.github.io/AI-automation/`: la portada es la demo en vivo y los 15 módulos están en `modules/`. Se actualiza sola con cada cambio en `main`.
 7. **Compara los precios** de [venta/servicios.md](venta/servicios.md) con ofertas reales. Son una sugerencia, no datos de mercado.
 
 También puedes pedírselo a Claude: «pon mi enlace de Upwork: …».
@@ -40,7 +41,7 @@ También puedes pedírselo a Claude: «pon mi enlace de Upwork: …».
 | Guías para armar cada módulo en Make y en GoHighLevel | `modulos/<nombre>/make/` y `gohighlevel/` |
 | 7 CRM: HubSpot, GoHighLevel, Pipedrive, Zoho, Salesforce, Airtable y Google Sheets | [docs/adapters/](docs/adapters) |
 | 3 IA: Claude, OpenAI y Gemini, con límite de gasto | [docs/adapters/ai.md](docs/adapters/ai.md) |
-| Página del portafolio, en inglés y español | [docs/site/](docs/site) |
+| Demo en vivo del CRM y página de los 15 módulos, en inglés y español | [docs/site/](docs/site) |
 | Perfil, servicios, portafolio, propuestas, guiones y filtro de ofertas | [venta/](venta) |
 | Revisión crítica de cada cola | [REVISIONES/](REVISIONES) |
 
