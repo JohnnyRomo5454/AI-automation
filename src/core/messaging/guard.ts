@@ -15,6 +15,21 @@ const PROMISES: readonly [RegExp, string][] = [
   [/\{\{|\}\}|\[[^\]]*(?:name|nombre|company|empresa)[^\]]*\]/iu, "has an unfilled placeholder"],
 ];
 
+/** Only for what AI writes. A service of yours can be called "Free roof inspection". */
+const INVENTED: readonly [RegExp, string][] = [
+  // "USD 50", and amounts in words: "fifty dollars", "veinte por ciento".
+  [/(?<![\p{L}\d])(?:(?:usd|mxn|eur|cad|gbp|cop)\s?\d|\p{L}+\s(?:dollars|bucks|euros|d[oó]lares|percent|por ciento)(?![\p{L}])|\d+\s(?:percent|por ciento|off)(?![\p{L}]))/iu, "mentions an amount"],
+  [
+    /(?<![\p{L}\d])(?:half (?:the )?(?:price|off)|mitad de(?:l)? precio|sin (?:cargo|cobro|ning[uú]n costo)|gratuit[oa]s?|(?:no|without) (?:charge|cost)|won't charge|no te cobra(?:mos|remos)|costs? nothing|cuesta nada|te (?:lo |la )?regal(?:amos|o)|(?:special|better) price|(?:precio|descuento) especial|won't pay|no pagas|waive|on us(?=[.!]|$)|complimentary|on the house|cortes[ií]a de la casa|special offer|oferta especial|coupon|cup[oó]n|buy (?:one|1),? get|(?:two|2) for (?:one|1)|dos por uno|2\s?x\s?1)(?![\p{L}\d])/iu,
+    "offers money or a discount",
+  ],
+  // "It's free" is an offer. "Ana is free on Tuesday" and "feel free" are not.
+  [
+    /(?<![\p{L}])(?:(?:it['’]s|is|are|be|totally|completely|100%|for) free(?=\s*(?:$|[.!,;)]|for you))|free (?:estimate|quote|inspection|consultation|visit|delivery|shipping|repair|trial|month|gift|service|installation|roof|call)s?(?![\p{L}]))/iu,
+    "offers money or a discount",
+  ],
+];
+
 /** A typed value that is safe to repeat in a message, or undefined. */
 export function safeValue(value: string | undefined, maxLength = 60): string | undefined {
   const text = value?.replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
@@ -45,7 +60,7 @@ export function draftProblem(body: string, allowed: readonly string[] = []): str
   if (body.length > MAX_MESSAGE_LENGTH) return "is too long";
   // Text you configured yourself, such as your website, does not count.
   const text = allowed.filter(Boolean).reduce((rest, value) => rest.replaceAll(value, " "), body);
-  return PROMISES.find(([pattern]) => pattern.test(text))?.[1];
+  return [...PROMISES, ...INVENTED].find(([pattern]) => pattern.test(text))?.[1];
 }
 
 const OPT_OUT_WORDS = new Set(["stop", "stopplease", "pleasestop", "unsubscribe", "baja", "alto"]);
@@ -88,14 +103,46 @@ export function newText(text: string): string {
     .trim();
 }
 
+const CONTACT_EN = "text|messag|email|e-mail|mail|contact|writ|call|phon|bother|spam";
+const THINGS = String.raw`(?:(?:any|more|any ?more|your|these|those|mas|sus|tus|estos)\s)*(?:messages?|texts?|emails?|calls?|sms|spam|whatsapps?|mensajes?|correos?|llamadas?|textos?|publicidad|promociones)`;
+/** What a request ends with. "Don't call me, text me" says how to write, not to stop. */
+const POLITE_END = String.raw`(?:$|[.!;)]|,?\s*(?:please|por favor|thanks|thank you|gracias|again|any ?more|ever|nunca|jamas|from (?:you|us)|de (?:ustedes|su empresa)))`;
+const END = String.raw`(?=\s*(?:${POLITE_END}|mas\s*${POLITE_END}))`;
+
+/** Requests to be left alone, on folded text: lowercase and without accents. */
+const OPT_OUT_REQUESTS: readonly RegExp[] = [
+  new RegExp(String.raw`(?<!n't |not |no )\b(?:stop|quit) (?:${CONTACT_EN})ing me${END}`, "u"),
+  new RegExp(String.raw`(?<!n't |not |no )\b(?:stop|quit) (?:sending|sending me|giving me)(?: me)? ${THINGS}\b`, "u"),
+  // "If you don't text me back" and "why don't you text me" are not requests to stop.
+  new RegExp(String.raw`(?<!\b(?:you|they|we|he|she|it|who) )\b(?:don't|dont|do not|never) (?:ever )?(?:text|message|email|contact|write(?: to)?|call|bother|spam) me${END}`, "u"),
+  new RegExp(String.raw`(?<!\b(?:you|they|we|he|she|it|who) )\b(?:don't|dont|do not|never) (?:ever )?send me ${THINGS}\b`, "u"),
+  new RegExp(String.raw`\b(?:don't|dont|do not|no longer) (?:want|wish)(?: to (?:receive|get))? ${THINGS}${END}`, "u"),
+  new RegExp(String.raw`\bno more (?:messages|texts|emails|calls)${END}`, "u"),
+  /\bleave (?:me|us) alone\b/u,
+  /\b(?:take|remove) (?:me|my number|my email) (?:off|from)\b/u,
+  new RegExp(String.raw`\bno me (?:escriban?|escribas|contacten?|contactes|molesten?|molestes|llamen?|llames)${END}`, "u"),
+  new RegExp(String.raw`\bno me (?:manden?|mandes|envien?|envies) (?:nada|${THINGS})\b`, "u"),
+  /\bya no me (?:manden?|mandes|envien?|envies)(?: (?:nada|mas))*(?=\s*(?:$|[.!]))/u,
+  /\bdej(?:en|a|e|ame|enme|eme) de (?:escribir|mandar|enviar|llamar|contactar|molestar)(?:me|nos)?\b/u,
+  /\bdej(?:a|e|en)me en paz\b/u,
+  new RegExp(String.raw`\bno quiero (?:recibir )?${THINGS}${END}`, "u"),
+  new RegExp(String.raw`\bno quiero que me (?:escriban?|contacten?|llamen?|manden ${THINGS}|envien ${THINGS})${END}`, "u"),
+  /\b(?:borr|quit|saqu|elimin)(?:enme|eme|ame) de (?:su|la|tu|esta) lista\b/u,
+];
+
+/** "Not at night", "not before 9", "write to me here instead": a limit, not a goodbye. */
+const LIMITS = /\b(?:before|after|until|at night|tonight|in the (?:morning|evening|afternoon)|instead|por la (?:noche|manana|tarde)|en la (?:noche|manana|tarde)|antes de|despues de|hasta|a esta hora|mejor por|prefiero|i prefer)\b/u;
+
 /** A fixed rule, not an AI guess: did the person ask not to be contacted? */
 export function isOptOut(text: string): boolean {
-  const clean = fold(newText(text));
+  // "Don't stop messaging me" asks for the opposite.
+  const clean = fold(newText(text)).replace(/\b(?:don't|dont|do not|never) stop\b/gu, "keep");
   const letters = (value: string): string => value.replace(/[^\p{L}]/gu, "");
   // The first line alone counts too: phones add "Sent from my iPhone" under a bare "STOP".
   const [first = ""] = newText(text).split("\n");
   if (OPT_OUT_WORDS.has(letters(clean)) || OPT_OUT_WORDS.has(letters(fold(first)))) return true;
-  return OPT_OUT_PHRASES.some((phrase) => phrasePattern(phrase).test(clean));
+  if (OPT_OUT_PHRASES.some((phrase) => phrasePattern(phrase).test(clean))) return true;
+  return !LIMITS.test(clean) && OPT_OUT_REQUESTS.some((pattern) => pattern.test(clean));
 }
 
 /** Emails and phones people type inside a text. The model does not need them to do its job. */

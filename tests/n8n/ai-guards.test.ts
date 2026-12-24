@@ -159,6 +159,17 @@ describe("WhatsApp bot", () => {
     expect(say("STOP", ["service:Roof repair"])).toBeUndefined();
     expect(say("hello again", ["service:Roof repair"])).toBeUndefined();
   });
+
+  it.each(["please don't text me again", "stop sending me messages", "Stop texting me", "ya no me manden mensajes", "no me escriban más"])("goes silent after %j", (text) => {
+    const { say } = chat();
+    say("hi", []);
+    expect(say(text, [])).toBeUndefined();
+    expect(say("hello again", [])).toBeUndefined();
+  });
+
+  it.each(["my roof won't stop leaking", "no me mandaron la cotización", "don't call me, text me"])("keeps talking after %j", (text) => {
+    expect(chat().say(text, [])).toBeDefined();
+  });
 });
 
 describe("messages to leads", () => {
