@@ -3,7 +3,7 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["node_modules/", "coverage/", "**/output/"] },
+  { ignores: ["node_modules/", "coverage/", "**/output/", "docs/site/app/devices.js"] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
@@ -20,7 +20,7 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: Object.fromEntries(
-        ["document", "window", "location", "localStorage", "sessionStorage", "URLSearchParams", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
+        ["document", "window", "location", "localStorage", "sessionStorage", "URLSearchParams", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "navigator", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
       ),
     },
   },

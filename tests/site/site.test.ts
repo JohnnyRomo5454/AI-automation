@@ -59,9 +59,10 @@ describe("live demo", () => {
   it("says that the data and the AI are not real, and can hide the contact details", () => {
     expect(app).toContain("Demo with sample data and a simulated AI");
     expect(app).toContain("Demo con datos inventados y una IA simulada");
-    // One place builds the contact link, and both places that show it check NO_CONTACT first.
+    // One place builds the contact link, and the block that shows it checks NO_CONTACT first.
     expect(app.match(/wa\.me/g)).toHaveLength(1);
-    expect(app.match(/NO_CONTACT(?: \?|\n\s+\?|\) return)/g)).toHaveLength(2);
+    expect(app.match(/contact\("/g)).toHaveLength(1);
+    expect(app).toMatch(/const ask = \(\) => \(NO_CONTACT \? "" :/);
   });
 
   it("keeps the old Spanish address working", () => {

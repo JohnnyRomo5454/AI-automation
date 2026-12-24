@@ -8,7 +8,7 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 **[Try the live demo](https://johnnyromo5454.github.io/AI-automation/)** ([en español](https://johnnyromo5454.github.io/AI-automation/#es)) · [All 15 modules](https://johnnyromo5454.github.io/AI-automation/modules/)
 
-[![The live demo: the customers who wait for a person, in orange, next to their chat](docs/site/app/preview.jpg)](https://johnnyromo5454.github.io/AI-automation/)
+[![The live demo: every message of the day in one line, and the two customers who wait for a person in orange](docs/site/app/preview.jpg)](https://johnnyromo5454.github.io/AI-automation/)
 
 Write like a customer and watch every step: the first answer, the visit in the calendar, and what is passed to a person. The data is invented and the AI is simulated: a small set of rules written for the browser. It does not run the modules below, except for the rule that respects "don't text me again", which is the same file.
 
