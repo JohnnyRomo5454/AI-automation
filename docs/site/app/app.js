@@ -414,8 +414,11 @@ const segB = () =>
     .join("")}</div>`;
 const segL = () =>
   `<div class="seg lg" role="group" aria-label="${L("Language", "Idioma")}"><button data-a="lang" data-k="0" aria-pressed="${!S.lang}">EN</button><button data-a="lang" data-k="1" aria-pressed="${!!S.lang}">ES</button></div>`;
+/* What belongs to the demo and not to the product: which business to show, and the language. */
+const strip = () =>
+  `<div class="demo"><span class="note">${L("Demo with sample data and a simulated AI", "Demo con datos inventados y una IA simulada")}</span>${segB()}${segL()}</div>`;
 const nav = () =>
-  `<header class="nav"><span class="d co">${B().co}</span><nav aria-label="${L("Main", "Principal")}">${NAV.map(([k, n]) => `<button data-a="go" data-k="${k}" ${k === S.view || (k === "board" && S.view === "file") ? 'aria-current="page"' : ""}>${k === "board" ? t(B().w[2]) : t(n)}</button>`).join("")}</nav><span class="sp"></span><span class="note">${L("Demo with sample data<br>and a simulated AI", "Demo con datos inventados<br>y una IA simulada")}</span>${segB()}${segL()}</header>`;
+  `${strip()}<header class="nav"><span class="d co">${B().co}</span><nav aria-label="${L("Main", "Principal")}">${NAV.map(([k, n]) => `<button data-a="go" data-k="${k}" ${k === S.view || (k === "board" && S.view === "file") ? 'aria-current="page"' : ""}>${k === "board" ? t(B().w[2]) : t(n)}</button>`).join("")}</nav></header>`;
 function go(v, o = {}) {
   if (S.view === "sim" && v !== "sim") S.sim = null;
   S.view = v;
@@ -453,19 +456,27 @@ function vBoard() {
   const b = B();
   if (!by(S.sel)) S.sel = (waiting()[0] || b.leads[0]).id;
   S.role = by(S.sel).wait ? "o" : "c";
-  return `<div class="blue v">${nav()}<div id="bg"></div><main class="bd"><div class="left"><h1></h1><p class="in">${L("An AI assistant answers every message in 5 seconds. You only answer the orange ones.", "Un asistente de IA contesta cada mensaje en 5 segundos. Tú solo atiendes los que están en naranja.")}</p><div class="act"><button class="pill pw hint" data-a="test">${L("Send a test message", "Enviar un mensaje de prueba")}</button><button class="lnk" data-a="tour">${L("Take the 30-second tour", "Ver el recorrido de 30 segundos")}</button><input class="fi" type="search" id="q" autocomplete="off" aria-label="${L("Search", "Buscar")}" placeholder="${L("Search by name", "Buscar por nombre")}" value="${esc(S.q || "")}"></div><div class="cols"><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="tb"></div>
+  return `<div class="blue v">${nav()}<div id="bg"></div><main><section class="now"><div class="left"><h1></h1><p class="in"></p><div class="wq"></div><div class="act"><button class="pill po" data-a="test">${L("Send a test message", "Enviar un mensaje de prueba")}</button><button class="lnk" data-a="tour">${L("Take the 30-second tour", "Ver el recorrido de 30 segundos")}</button></div></div>
+ <div class="phw"><div class="ph">${chatHTML(false)}</div></div></section>
+ <section class="rest"><div class="rh"><div><h2 class="d">${L("Everyone else", "Los demás")}</h2><p>${L("Nothing for you to do here. Open one to read the chat.", "Aquí no tienes nada que hacer. Abre uno para leer el chat.")}</p></div><input class="fi" type="search" id="q" autocomplete="off" aria-label="${L("Search", "Buscar")}" placeholder="${L("Search by name", "Buscar por nombre")}" value="${esc(S.q || "")}"></div><div class="cols"><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="ch"></div><div class="tb"><i class="ball" style="left:${posOf(S.tab)}"></i></div>
  <div class="tabs" style="grid-column:1/-1"></div>${b.stages.map((s, i) => `<section class="co4" data-st="${i}" aria-label="${t(s)}"></section>`).join("")}</div>
- <section class="lo co5" data-st="4"></section></div>
- <div class="phw"><div class="ph">${chatHTML(false)}</div></div></main></div>`;
+ <div class="lo co5" data-st="4"></div></section></main></div>`;
 }
 const hit = (l) => !S.q || norm([l.name, l.need].flat().join(" ")).includes(norm(S.q));
+/* The ones that need a person: a short list above, never mixed with the rest. */
+const waitHTML = (l) =>
+  `<div class="card w ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}" data-a="card" role="button" tabindex="0"><b>${esc(l.name)}</b><p>${esc(t(REASON[l.wait]))}</p><time>${t(l.when)}</time><button class="ans" data-a="answer" data-id="${l.id}">${L("Answer", "Contestar")}</button></div>`;
 const cardHTML = (l) =>
-  `<div class="card ${l.lost ? "x" : l.wait ? "w" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}" data-a="card" role="button" tabindex="0" draggable="true"><b>${esc(l.name)}</b><p>${esc((l.wait && l.wait !== "person") || (l.wait && !l.need) ? t(REASON[l.wait]) : t(l.need))}</p><div class="r">${l.wait ? `<button class="ans" data-a="answer" data-id="${l.id}">${L("Answer", "Contestar")}</button>` : `<span class="tag ${l.stage === 3 && !l.lost ? "ok" : ""} ${l.urgent.length && l.stage < 2 && !l.stop && !l.lost ? "u" : ""}">${t(tagOf(l))}</span>`}<span style="font-weight:700">${l.wait ? t(l.when) : l.lost ? "" : t(valOf(l))}</span></div></div>`;
+  `<div class="card ${l.lost ? "x" : ""}" data-id="${l.id}" data-a="card" role="button" tabindex="0" draggable="true"><b>${esc(l.name)}</b><p>${esc(t(l.need))}</p><div class="r"><span class="tag ${l.stage === 3 && !l.lost ? "ok" : ""} ${l.urgent.length && l.stage < 2 && !l.stop && !l.lost ? "u" : ""}">${t(tagOf(l))}</span><span style="font-weight:700">${l.lost ? "" : t(valOf(l))}</span></div></div>`;
 function updBoard(first) {
   const b = B(),
     old = {};
   $$(".card").forEach((c) => (old[c.dataset.id] = c.getBoundingClientRect()));
   const w = waiting().length;
+  $(".wq").innerHTML = waiting().map(waitHTML).join("");
+  $(".in").textContent = w
+    ? L("The AI assistant answers everyone else.", "A los demás los atiende el asistente de IA.")
+    : L("The AI assistant is taking care of everyone.", "El asistente de IA está atendiendo a todos.");
   $(".left h1").textContent = w
     ? w === 1
       ? L(`1 ${unit(1)} is waiting for you`, `1 ${unit(1)} te está esperando`)
@@ -473,24 +484,21 @@ function updBoard(first) {
     : L("Nobody is waiting for you", "Nadie te está esperando");
   const chs = $$(".ch"),
     cos = $$(".co4"),
-    dots = [];
+    rest = live(b).filter((l) => !l.wait && hit(l));
   b.stages.forEach((s, i) => {
-    const ls = live(b)
-        .filter((l) => l.stage === i && hit(l))
-        .sort((x, y) => !!y.wait - !!x.wait),
+    const ls = rest.filter((l) => l.stage === i),
       sum = ls.reduce((a, l) => a + l.v, 0),
       n = ls.length;
     chs[i].innerHTML =
       `<h3>${t(s)}</h3><small>${n} ${i === 3 ? L("this month", "este mes") : unit(n)}${sum ? ", " + usd(sum) : ""}</small>`;
-    const max = S.more[S.biz + i] || S.q ? 99 : Math.max(2, ls.filter((l) => l.wait).length + 1),
+    const max = S.more[S.biz + i] || S.q ? 99 : 3,
       show = ls.slice(0, max);
-    if (ls.length - show.length === 1 && !show.some((l) => l.wait)) show.push(ls.at(-1));
+    if (ls.length - show.length === 1) show.push(ls.at(-1));
     cos[i].innerHTML =
       show.map(cardHTML).join("") +
       (n > show.length ? `<button class="mr" data-a="more" data-k="${i}">${n - show.length} ${L("more", "más")}</button>` : "") +
       (n ? "" : `<p class="nil">${S.q ? L("No matches", "Sin resultados") : L("Drop a card here", "Suelta una tarjeta aquí")}</p>`);
     cos[i].classList.toggle("cur", S.tab === i);
-    for (let k = 0; k < Math.min(n, 9); k++) dots.push(`<i style="left:calc(${i} * (100% + 20px) / 4 + ${4 + k * 21}px)"></i>`);
   });
   const lo = b.leads.filter((l) => l.lost && hit(l)),
     op = S.lostOpen || (S.q && lo.length);
@@ -500,15 +508,11 @@ function updBoard(first) {
   $(".tabs").innerHTML = b.stages
     .map(
       (s, i) =>
-        `<button data-a="tab" data-k="${i}" aria-pressed="${S.tab === i}">${t(s)} ${live(b).filter((l) => l.stage === i && hit(l)).length}</button>`,
+        `<button data-a="tab" data-k="${i}" aria-pressed="${S.tab === i}">${t(s)} ${rest.filter((l) => l.stage === i).length}</button>`,
     )
     .join("");
-  const bl = $(".tb .ball")?.style.left;
-  $(".tb").innerHTML = dots.join("") + `<i class="ball" style="left:${bl || posOf(S.tab)}"></i>`;
-  requestAnimationFrame(() => {
-    const x = $(".tb .ball");
-    if (x && !x.dataset.mv) x.style.left = posOf(S.tab);
-  });
+  const bl = $(".tb .ball");
+  if (!bl.dataset.mv) bl.style.left = posOf(S.tab);
   if (!first && !still)
     $$(".card").forEach((c) => {
       const o = old[c.dataset.id],
@@ -540,6 +544,7 @@ function updBoard(first) {
         );
     });
   fillChat();
+  sizeBg();
 }
 const posOf = (i) => (innerWidth <= 860 ? `${8 + i * 28}%` : `calc(${i} * (100% + 20px) / 4 + 90px)`);
 function ball(a, z) {
@@ -558,12 +563,8 @@ function ball(a, z) {
       }, 350);
 }
 function sizeBg() {
-  const g = $("#bg"),
-    c = $(".co4.cur") || $(".co4");
-  if (!g) return;
-  const tb = $(".tb").getBoundingClientRect(),
-    mob = innerWidth <= 860;
-  g.style.height = (mob ? tb.bottom + scrollY - 0 : c.getBoundingClientRect().top + scrollY + 84) + "px";
+  const g = $("#bg");
+  if (g) g.style.height = $(".now").getBoundingClientRect().bottom + scrollY + "px";
 }
 
 /* ---------- chat ---------- */
@@ -613,6 +614,8 @@ function fillChat() {
     c = $(".chat");
   if (!l || !c) return;
   const f = !!$(".file .chat");
+  // Next to the list there is no choice of who writes: you, or the customer while the assistant answers.
+  if (!f) S.role = l.auto ? "c" : "o";
   if (f) {
     const a = $(".au", c);
     a.setAttribute("aria-checked", l.auto);
@@ -1290,7 +1293,7 @@ const TOUR = [
   ],
   [
     "board",
-    ".act .pw",
+    ".act .pill",
     ["Now you try", "Ahora prueba tú"],
     ["Send a test message and watch every step.", "Envía un mensaje de prueba y mira cada paso."],
   ],
@@ -1344,13 +1347,23 @@ const A = {
   card: (e) => {
     S.sel = e.dataset.id;
     S.role = by(S.sel).wait ? "o" : "c";
-    if (innerWidth <= 1180) go("file");
-    else updBoard();
+    if (innerWidth > 1180 && by(S.sel).wait) {
+      $(".cm input").value = "";
+      updBoard();
+    } else go("file");
   },
   open: (e) => go("file", { sel: e.dataset.id }),
   answer: (e) => {
-    go("file", { sel: e.dataset.id });
-    if (innerWidth > 860) $(".cm input").focus({ preventScroll: true });
+    S.role = "o";
+    if (innerWidth > 1180 && S.view === "board") {
+      S.sel = e.dataset.id;
+      updBoard();
+    } else go("file", { sel: e.dataset.id });
+    if (innerWidth <= 860) return;
+    const i = $(".cm input"),
+      first = sugs(by(S.sel))[0];
+    i.value = first ? t(first) : "";
+    i.focus({ preventScroll: true });
   },
   more: (e) => {
     S.more[S.biz + e.dataset.k] = 1;
@@ -1516,7 +1529,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "q") {
     S.q = e.target.value.trim();
     if (S.q) {
-      const i = B().stages.findIndex((_, i) => live(B()).some((l) => l.stage === i && hit(l)));
+      const i = B().stages.findIndex((_, i) => live(B()).some((l) => l.stage === i && !l.wait && hit(l)));
       if (i >= 0) S.tab = i;
     }
     updBoard(true);
