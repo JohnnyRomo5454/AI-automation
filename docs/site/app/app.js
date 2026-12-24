@@ -31,6 +31,17 @@ const NO_CONTACT = (() => {
 })();
 const contact = (style) =>
   `<a class="btn ${style}" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(L("Hi Johnny, I saw your CRM demo.", "Hola Johnny, vi tu demo del CRM."))}" target="_blank" rel="noopener">${L("Message me on WhatsApp", "Escríbeme por WhatsApp")}</a>`;
+/* The other demos live beside this one, on the same site */
+const more = (path) => `${path}${NO_CONTACT ? "?work" : ""}`;
+const maker = () => `<a href="${more("/")}">${L("Demo by Johnny Romo", "Demo de Johnny Romo")}</a>`;
+const others = () =>
+  `<nav class="oth" aria-label="${L("Other demos", "Otras demos")}"><b>${L("Try another demo", "Prueba otra demo")}</b>${[
+    ["/agents/", ["AI agents", "Agentes de IA"]],
+    ["/cotizador/", ["AI quotes", "Cotizaciones con IA"]],
+    ["/crew/", ["Crew app", "App para tu equipo"]],
+  ]
+    .map(([path, name]) => `<a href="${more(path)}${L("#en", "#es")}">${t(name)}</a>`)
+    .join("")}</nav>`;
 const CODE = "https://github.com/JohnnyRomo5454/AI-automation";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -67,7 +78,7 @@ function toast(x) {
 }
 const frame = (main) => {
   const cur = S.view === "file" ? S.from || "today" : S.view;
-  return `<aside><span class="d co">${B().co}</span><nav aria-label="${L("Main", "Principal")}">${NAV.map(([k, n]) => `<button data-a="go" data-k="${k}" ${k === cur ? 'aria-current="page"' : ""}>${I[k]}<span>${n ? t(n) : t(B().w[2])}</span>${k === "today" ? '<b class="bdg"></b>' : ""}</button>`).join("")}</nav>
+  return `<aside><span class="co"><b class="d">${B().co}</b>${maker()}</span><nav aria-label="${L("Main", "Principal")}">${NAV.map(([k, n]) => `<button data-a="go" data-k="${k}" ${k === cur ? 'aria-current="page"' : ""}>${I[k]}<span>${n ? t(n) : t(B().w[2])}</span>${k === "today" ? '<b class="bdg"></b>' : ""}</button>`).join("")}</nav>
 <div class="demo"><p>${L("Demo with sample data and a simulated AI", "Demo con datos inventados y una IA simulada")}</p><label>${L("See it for", "Verla para")}<select data-a="biz">${Object.entries(BIZ)
     .map(([k, b]) => `<option value="${k}" ${k === S.biz ? "selected" : ""}>${t(b.tab)}</option>`)
     .join("")}</select></label><div class="seg" role="group" aria-label="${L("Language", "Idioma")}"><button data-a="lang" data-k="0" aria-pressed="${!S.lang}">EN</button><button data-a="lang" data-k="1" aria-pressed="${!!S.lang}">ES</button></div></div></aside>
@@ -441,7 +452,7 @@ VIEWS.rep = {
     ls.forEach((l, i) => l.lost && pts[i].classList.add("gone"));
   },
 };
-const ask = () => (NO_CONTACT ? "" : `<section class="ask"><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}</p><div>${contact("pri")}<a href="${L("modules/", "modules/es/")}">${L("See the 15 automations", "Ver las 15 automatizaciones")}</a><a href="${CODE}">${L("Source code", "Código")}</a></div></section>`);
+const ask = () => (NO_CONTACT ? "" : `<section class="ask"><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo armo con tu CRM, tus reglas y tus precios.")}</p><div>${contact("pri")}<a href="${L("modules/", "modules/es/")}">${L("See the 15 automations", "Ver las 15 automatizaciones")}</a><a href="${CODE}">${L("Source code", "Código")}</a></div></section>`) + others();
 
 /* ---------- rules ---------- */
 const PASS = [
