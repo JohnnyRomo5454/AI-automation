@@ -10,7 +10,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const small = () => innerWidth <= 900;
 const pause = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 40) : ms));
 try {
-  S.lang = localStorage.getItem("crm-lang") === "es" ? 1 : 0;
+  S.lang = (localStorage.getItem("crm-lang") ?? (navigator.language.startsWith("es") ? "es" : "en")) === "es" ? 1 : 0;
 } catch {
   // Private windows can block storage: the page starts in English.
 }
