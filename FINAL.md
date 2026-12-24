@@ -7,10 +7,7 @@ Todo funciona con datos inventados, un CRM falso y una IA falsa. **Nada se ha co
 En este orden. No hace falta programar.
 
 1. **Crea tu perfil de Upwork** con los textos de [venta/upwork-perfil.md](venta/upwork-perfil.md).
-2. **Pon tu enlace de Upwork** en lugar de `https://www.upwork.com/`, que abre la página principal de Upwork. Son tres archivos:
-   - `scripts/lib/site.ts`, al principio (`UPWORK_LINK`). Tiene que empezar por `https://www.upwork.com/`.
-   - `docs/site/app/app.js`, en `HIRE`. Tiene que ser la misma dirección: un test lo comprueba.
-   - `README.md`, en la última línea.
+2. **En Upwork usa el enlace sin contacto:** `https://johnnyromo5454.github.io/AI-automation/?work`. Es la misma demo sin tu WhatsApp, porque Upwork no permite mostrar datos de contacto antes de un contrato. En los demás sitios usa el enlace normal.
 3. **Graba los videos** de 1 minuto. Los guiones están en [venta/guiones-video.md](venta/guiones-video.md). Empieza por estos cinco, que son los que más venden: respuesta inmediata, bot de WhatsApp, seguimiento, trato a factura y captura de leads.
 4. **Pon cada video** en `scripts/lib/site.ts`, en `VIDEOS`, con el nombre de la carpeta del módulo. Eso reemplaza el `[VIDEO_LINK]` de su tarjeta:
 

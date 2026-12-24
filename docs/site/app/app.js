@@ -153,8 +153,20 @@ for (const k in BIZ) {
       lost: WHYLOST[why],
     });
 }
-/* The same address as UPWORK_LINK in scripts/lib/site.ts. */
-const HIRE = "https://www.upwork.com/";
+const WHATSAPP = "593983322890";
+/* Freelance sites do not allow contact details before a contract. A link that ends in "?work" shows the
+   demo without them, and the tab remembers it when it moves to other pages of the portfolio. */
+const NO_CONTACT = (() => {
+  const asked = new URLSearchParams(location.search).has("work");
+  try {
+    if (asked) sessionStorage.setItem("no-contact", "1");
+    return asked || sessionStorage.getItem("no-contact") === "1";
+  } catch {
+    return asked;
+  }
+})();
+const contact = (style) =>
+  `<a class="pill ${style}" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(L("Hi Johnny, I saw your CRM demo.", "Hola Johnny, vi tu demo del CRM."))}" target="_blank" rel="noopener">${L("Message me on WhatsApp", "Escríbeme por WhatsApp")}</a>`;
 const CODE = "https://github.com/JohnnyRomo5454/AI-automation";
 const live = (b) => b.leads.filter((l) => !l.lost),
   unit = (n) => t(B().w[n === 1 ? 0 : 1]);
@@ -819,7 +831,9 @@ function count() {
 
 /* ---------- your CRM ---------- */
 const ask = () =>
-  `<section class="ask"><div><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}</p></div><a class="pill pb" href="${HIRE}" target="_blank" rel="noopener">${L("Talk to me on Upwork", "Escríbeme en Upwork")}</a></section>`;
+  NO_CONTACT
+    ? ""
+    : `<section class="ask"><div><h2>${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</h2><p>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}</p></div>${contact("pb")}</section>`;
 function vConn() {
   const b = B(),
     l = live(b).find((x) => x.v && x.slot && x.stage === 2) || live(b).find((x) => x.slot),
@@ -1019,12 +1033,13 @@ function simPath() {
   simPath.T = T;
 }
 const fin = async (step) => {
+  if (NO_CONTACT) return;
   await step(
     {
       nodot: 1,
       ns: 1,
       c: "cl",
-      p: `<span class="d">${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</span>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}<br><a class="pill pw" href="${HIRE}" target="_blank" rel="noopener">${L("Talk to me on Upwork", "Escríbeme en Upwork")}</a>`,
+      p: `<span class="d">${L("Want this for your business?", "¿Quieres esto en tu negocio?")}</span>${L("I set it up with your CRM, your rules and your prices.", "Lo preparo con tu CRM, tus reglas y tus precios.")}<br>${contact("pw")}`,
     },
     10,
   );

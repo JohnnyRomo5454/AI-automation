@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
-/** Your profile. HIRE in docs/site/app/app.js has to be the same address: a test checks it. */
-export const UPWORK_LINK = "https://www.upwork.com/" as string;
+/** Where people write to you: the contact section of the portfolio. */
+export const CONTACT_LINK = "https://johnnyromo5454.github.io/#hire";
 /**
  * One video per module, by folder name: { "lead-capture": "https://…" }.
  * Until it has a real address the card says it is coming.
@@ -87,7 +87,7 @@ const UI = {
   title: t("AI Automation for CRM & Business Processes", "Automatización con IA para CRM y procesos de empresa"),
   description: t("Johnny Romo builds AI automations that answer leads, follow up, collect payments and keep the CRM clean.", "Johnny Romo crea automatizaciones con IA que responden leads, dan seguimiento, cobran y mantienen limpio el CRM."),
   lead: t("Answer every lead, follow up on time, get paid and keep your CRM clean — with automations you can see working before you buy.", "Responde cada lead, da seguimiento a tiempo, cobra y mantén limpio tu CRM, con automatizaciones que ves funcionando antes de contratar."),
-  hire: t("Hire me on Upwork", "Contrátame en Upwork"),
+  hire: t("Contact me", "Contáctame"),
   live: t("Try the live demo", "Probar la demo en vivo"),
   skip: t("Skip to content", "Saltar al contenido"),
   navProblems: t("Problems", "Problemas"),
@@ -146,7 +146,7 @@ export function renderPage(language: Language): string {
   const say = (text: Text): string => escape(text[language]);
   const page = PAGES[language];
   const next: Language = language === "en" ? "es" : "en";
-  const hire = (extra = ""): string => `<a class="button${extra}" href="${escape(UPWORK_LINK)}">${say(UI.hire)}</a>`;
+  const hire = (extra = ""): string => `<a class="button${extra}" href="${escape(CONTACT_LINK)}">${say(UI.hire)}</a>`;
 
   const card = (module: Module): string => {
     const video = VIDEOS[module.slug];

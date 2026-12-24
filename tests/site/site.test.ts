@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GROUPS, PAGES, SHARED, UPWORK_LINK, VIDEOS, browserCode, renderPage, type Language } from "../../scripts/lib/site.ts";
+import { CONTACT_LINK, GROUPS, PAGES, SHARED, VIDEOS, browserCode, renderPage, type Language } from "../../scripts/lib/site.ts";
 
 const file = (path: string): URL => new URL(`../../${path}`, import.meta.url);
 
@@ -26,8 +26,7 @@ describe("portfolio site", () => {
   it.each(["en", "es"] as Language[])("the %s page is complete and needs nothing from outside", (language) => {
     const html = renderPage(language);
     expect(html).toContain(`<html lang="${language}">`);
-    expect(UPWORK_LINK).toMatch(/^https:\/\/www\.upwork\.com\/\S*$/);
-    expect(html.split(`href="${UPWORK_LINK}"`)).toHaveLength(3);
+    expect(html.split(`href="${CONTACT_LINK}"`)).toHaveLength(3);
     expect(html.match(/<li class="card">/g)).toHaveLength(15);
     // One place for each module's video: "coming soon", or the link once it is in VIDEOS.
     expect(html.split('data-video="[VIDEO_LINK]"')).toHaveLength(16 - Object.keys(VIDEOS).length);
@@ -57,10 +56,12 @@ describe("live demo", () => {
     expect(app).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
   });
 
-  it("says that the data and the AI are not real, and links to the right profile", () => {
+  it("says that the data and the AI are not real, and can hide the contact details", () => {
     expect(app).toContain("Demo with sample data and a simulated AI");
     expect(app).toContain("Demo con datos inventados y una IA simulada");
-    expect(app).toContain(`const HIRE = "${UPWORK_LINK}";`);
+    // One place builds the contact link, and both places that show it check NO_CONTACT first.
+    expect(app.match(/wa\.me/g)).toHaveLength(1);
+    expect(app.match(/NO_CONTACT(?: \?|\n\s+\?|\) return)/g)).toHaveLength(2);
   });
 
   it("keeps the old Spanish address working", () => {

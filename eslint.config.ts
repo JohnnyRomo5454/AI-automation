@@ -20,7 +20,7 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: Object.fromEntries(
-        ["document", "window", "location", "localStorage", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
+        ["document", "window", "location", "localStorage", "sessionStorage", "URLSearchParams", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
       ),
     },
   },

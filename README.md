@@ -126,4 +126,4 @@ It runs the type check, the linter and all the tests. For a real client, copy `.
 
 I adapt these modules to your CRM and your process, and build new ones.
 
-**[Contact me on Upwork](https://www.upwork.com/)**
+**[Contact me](https://johnnyromo5454.github.io/#hire)**

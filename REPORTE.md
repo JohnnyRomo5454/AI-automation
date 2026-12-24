@@ -24,4 +24,4 @@ Estado: **terminada**. Revisión de la Cola 15: **CORREGIR**, ya corregida (`REV
 - Sin dependencias nuevas. Las dos letras de la demo traen su licencia (OFL) en `docs/site/app/fonts/LICENSE.txt`.
 
 ## Qué queda para Johnny
-Su enlace de Upwork: ahora los botones abren la página principal de Upwork. Está en `FINAL.md`, sección 1.
+Nada en la demo. El contacto es su WhatsApp, y para Upwork hay un enlace sin contacto (`?work`, ver `FINAL.md`, sección 1).
