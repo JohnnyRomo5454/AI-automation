@@ -115,7 +115,6 @@ const UI = {
   honest: t("Adapters are tested with simulated responses. Connecting and checking your own account is part of the setup.", "Las conexiones están probadas con respuestas simuladas. Conectar y revisar la tuya es parte del trabajo."),
   ctaTitle: t("Have a process that eats your team's time?", "¿Hay algo que le quita tiempo a tu equipo?"),
   ctaText: t("Tell me how it works today and I will show you what can run on its own.", "Cuéntame cómo lo hacen hoy y te muestro qué se puede hacer solo."),
-  code: t("Source code on GitHub", "Código en GitHub"),
   demoNote: t("All names and data shown are invented.", "Todos los nombres y datos son inventados."),
 } as const;
 
@@ -250,7 +249,7 @@ ${STEPS.map(([title, text]) => `        <li><h3>${say(title)}</h3><p>${say(text)
     </section>
   </main>
   <footer class="wrap">
-    <p><a href="${REPO}">${say(UI.code)}</a> · ${say(UI.demoNote)}</p>
+    <p>${say(UI.demoNote)}</p>
   </footer>
 </body>
 </html>
