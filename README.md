@@ -148,3 +148,7 @@ It runs the type check, the linter and all the tests. For a real client, follow 
 I adapt these modules to your CRM and your process, and build new ones.
 
 **[Contact me](https://johnnyromo5454.github.io/#hire)**
+
+---
+
+© 2026 Johnny Romo. All rights reserved. You can read and run this repository to evaluate my work; any other use needs permission.
