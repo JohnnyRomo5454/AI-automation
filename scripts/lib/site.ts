@@ -41,6 +41,7 @@ const UI = {
 
 /** The other demos of the portfolio, on the same site. */
 const DEMOS: readonly (readonly [string, Text])[] = [
+  ["/operations/", t("AI operations center", "Centro de operaciones con IA")],
   ["/agents/", t("AI agents", "Agentes de IA")],
   ["/cotizador/", t("AI quotes", "Cotizaciones con IA")],
   ["/ask/", t("Ask your business", "Pregúntale a tu negocio")],

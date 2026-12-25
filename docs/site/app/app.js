@@ -38,6 +38,7 @@ const more = (path) => `${path}${NO_CONTACT ? "?work" : ""}`;
 const maker = () => `<a href="${more("/")}">${L("Demo by Johnny Romo", "Demo de Johnny Romo")}</a>`;
 const others = () =>
   `<nav class="oth" aria-label="${L("Other demos", "Otras demos")}"><b>${L("Try another demo", "Prueba otra demo")}</b>${[
+    ["/operations/", ["AI operations center", "Centro de operaciones con IA"]],
     ["/agents/", ["AI agents", "Agentes de IA"]],
     ["/cotizador/", ["AI quotes", "Cotizaciones con IA"]],
     ["/ask/", ["Ask your business", "Pregúntale a tu negocio"]],
