@@ -125,6 +125,25 @@ describe("the simulated assistant", () => {
     expect(ask("¿Me atienden en español?")).toMatchObject({ pass: null, offer: null });
   });
 
+  it("knows a question without its mark, and passes what it does not know", () => {
+    for (const text of ["are you licensed and insured", "do you have parking", "where are you located", "is it ok if I'm not home", "dan garantia", "donde quedan"]) {
+      expect(ask(text), text).toMatchObject({ pass: "unsure", offer: null });
+    }
+    expect(ask("I have a house by the lake")).toMatchObject({ pass: null, reply: [expect.stringContaining("tell me more") as string, expect.anything() as string] });
+  });
+
+  it("passes a complaint, and lets go of who is not ready", () => {
+    for (const text of ["I was charged twice", "your guy was rude to me", "me cobraron de más"]) expect(ask(text), text).toMatchObject({ pass: "upset", offer: null });
+    for (const text of ["I'm not ready yet, maybe next year", "lo voy a pensar, gracias"]) expect(ask(text), text).toMatchObject({ pass: null, offer: null });
+  });
+
+  it("answers a greeting, a goodbye and an emoji like a person would", () => {
+    for (const text of ["hola como estas", "Hi, how are you?", "👍"]) expect(ask(text).reply?.[0], text).toContain("How can I help you?");
+    expect(ask("gracias, eso era todo").reply?.[1]).toContain("De nada");
+    // But not when they thank and ask.
+    expect(ask("thanks, can you come tomorrow?").offer).toHaveLength(2);
+  });
+
   it("lets go of who is not interested, and not of who changes the day", () => {
     for (const text of ["Not interested, thanks", "No me interesa, gracias", "ya contraté a otra persona", "we already hired someone"]) {
       expect(ask(text, answered()), text).toMatchObject({ no: true, offer: null, pass: null });
@@ -167,6 +186,11 @@ describe("the simulated assistant", () => {
     expect(ask("¿Pueden limpiar mis canaletas el jueves por la mañana?")).toMatchObject({ urgent: [], offer: [[3, 540], expect.anything() as number[]] });
     expect(ask("¿Pueden venir mañana?").urgent.map(({ q }) => q)).toEqual(["mañana"]);
     for (const text of ["Water comes in every time it rains", "Se me mete el agua cada vez que llueve", "me gotea el techo"]) expect(ask(text).urgent, text).toHaveLength(1);
+  });
+
+  it("knows what cannot wait in each business", () => {
+    for (const text of ["my site got hacked", "mi página está caída"]) expect(ask(text, lead(), business("agency")).urgent, text).toHaveLength(1);
+    for (const text of ["I chipped my front tooth", "mi hijo se rompió un diente"]) expect(ask(text, lead(), business("clinic")).urgent, text).toHaveLength(1);
   });
 
   it("stops writing when asked, with the same rule as the modules", () => {

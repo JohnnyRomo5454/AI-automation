@@ -171,8 +171,8 @@ export const BIZ = {
     service: /tooth|teeth|clean|check|filling|brace|crown|whiten|diente|muela|limpieza|revision|corona|relleno|empaste|frenos|blanquea/,
     urgent: [
       {
-        l: ["Pain", "Dolor"],
-        rx: /((strong|bad|severe) )?(tooth |teeth )?(\bpain\b|\bhurts?\b( a lot)?)|toothache|dolor( fuerte)?|me duele( mucho)?/,
+        l: ["Pain or a broken tooth", "Dolor o un diente roto"],
+        rx: /((strong|bad|severe) )?(tooth |teeth )?(\bpain\b|\bhurts?\b( a lot)?)|toothache|\b(chipped|broke|broken|cracked|lost|knocked out)( (a|my|his|her|the))?( (front|back))? (tooth|filling|crown)|dolor( fuerte)?|me duele( mucho)?|se (me |le )?(rompio|quebro|partio|cayo) (un |una |el |la )?(diente|muela|corona|empaste)/,
       },
       { l: ["Bleeding", "Sangrado"], rx: /bleed\w*|sangr\w*/ },
       { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON, not: RX_NOT_SOON },
@@ -295,8 +295,12 @@ export const BIZ = {
       "Yes, we do websites, online stores, ads, logos, brands and SEO.",
       "Sí, hacemos páginas web, tiendas en línea, anuncios, logos, marcas y SEO.",
     ],
-    service: /website|web|\bads?\b|seo|logo|brand|shop|store|campaign|pagina|tienda|anuncio|marca|campana|redes/,
+    service: /website|web|\bads?\b|seo|logo|brand|shop|store|campaign|online (orders?|sales)|sell(ing)? online|pagina|tienda|anuncio|marca|campana|redes|(pedidos|vender|ventas) (en linea|por internet)/,
     urgent: [
+      {
+        l: ["The site is down", "La página no funciona"],
+        rx: /\b(site|website|web|page|store|shop)('s| is| was| got| has been)? (down|hacked|broken|offline|not (working|loading|opening))|\b(pagina|web|sitio|tienda)( en linea| web)? (esta |fue |se )?(caid[oa]|cayo|hackead[oa]|hackearon|no (funciona|carga|abre|sirve))|hackearon/,
+      },
       { l: ["Launch or deadline", "Lanzamiento o fecha límite"], rx: /launch\w*|deadline|lanzamiento|lanzamos|fecha limite/ },
       { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON, not: RX_NOT_SOON },
       { l: ["More than $10,000", "Más de $10,000"], min: 10000 },

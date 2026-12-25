@@ -33,6 +33,10 @@ const X = {
     /\b(a human|real person|human being|live agent)\b|(talk|speak|chat) (to|with) (a |an |some|the |your )?(real |live )?(person|one|human|agent|body|owner|manager|boss|someone)|(hablar|comunicar\w*|pasame|paseme) con (una |un |el |la |su |tu )?(persona|alguien|humano|duen[oa]|encargad[oa]|gerente|jefe|jefa)|persona real/,
   cancel: /\bcancel(ar|arla|arlo|ing|ed|o|en|e)?\b|\banular(la|lo)?\b/,
   no: /\b(not|no longer) interested\b|\bno,? thank(s| you)\b|\b(do not|don't|dont) (need|want) (it|this|one|you|your help)\b|\bno longer (need|want)\b|\bchanged my mind\b|\b(found|hired|went with|going with) (someone|somebody|another|a different)\b|\balready (fixed|solved|hired|found) (it|someone|somebody|one|another)\b|\bno (me|nos) interesa\b|\bno,? gracias\b|\bya no (lo |la |me |nos )?(necesit\w+|interesa|quier\w+)\b|\bcambi(e|amos) de (opinion|idea)\b|\b(encontr|contrat)\w+ a (otr[ao]|alguien|una persona)\b|\bya (lo |la )?(resolv|arregl|solucion|repar|contrat|consegu)\w+\b/,
+  later:
+    /\b(not (ready|yet)|(isn't|not) (a|the) (good|right) time|maybe (later|next)|just (looking|browsing|curious)|(need|have) to think|think(ing)? about it|get back to you|todavia no|aun no|mas adelante|por ahora no|solo (estoy|estaba) (viendo|mirando|preguntando)|(lo|la) (voy a|tengo que) pensar|pensarlo)\b/,
+  /* On a phone, few people write the question mark. */
+  asks: /^\W*(?:(?:hey|hi|hello|so|and|ok|also|hola|oye|disculpa|perdon|una pregunta|quick question|y|e)[ ,]+)*(?:do|does|did|are|is|am|was|were|can|could|would|will|should|have|has|where|when|who|whose|what|what's|whats|which|how|why|send me|show me|tienen|tienes|tiene|dan|hacen|donde|cuando|quien|quienes|cual|cuales|que|como|por que|puedo|pueden|podria|podrian|se puede|aceptan|hay|estan|son|cubren|incluye|mandame|mandeme|enviame|envieme|muestrame)\b/,
   hours:
     /\b(what|which) (are )?(your )?(hours|opening times|days)\b|\bwhen (do|are) you (open|close|work)\b|\bare you open\b|\bwhat time do you (open|close)\b|\b(business|opening|working) hours\b|\b(que|cual|cuales)( es| son)? (tu |su |el |los |sus )?(horarios?|dias)\b|\ba que hora (abren|cierran|atienden|trabajan)\b|\bcuando (abren|atienden|trabajan)\b|\bestan abiertos\b/,
   long: /\bhow (long|many (days|weeks|hours))\b|\bcuanto (tiempo|tarda\w*|dura\w*|demora\w*|se (tarda|demora)\w*)\b|\bcuantos dias\b/,
@@ -40,17 +44,18 @@ const X = {
   tongue: /\b(in|speak|hablan?|atienden) (en )?(spanish|english|espanol|ingles)\b/,
   paper: /\b(invoice|receipt|payment|pay by|credit card|factura|recibo|comprobante|tarjeta|transferencia)\b/,
   upset:
-    /\b(angry|furious|unacceptable|ridiculous|disappointed|complain\w*|scam|refund|lawyer|worst|awful)\b|terrible (service|company|experience)|(nobody|no one) (answers?|answered|called|came)|\b(enojad\w|molest\w|furios\w|inaceptable|pesimo|estafa|reembolso|abogado|queja\w*|reclamo)\b|mal servicio|nadie (me )?(contesta|contesto|llamo|vino)/,
+    /\b(angry|furious|unacceptable|ridiculous|disappointed|complain\w*|scam|refund|lawyer|worst|awful|rude|overcharged)\b|terrible (service|company|experience)|(nobody|no one) (answers?|answered|called|came)|\b(charged|billed) (me |us )?(twice|again|wrong|extra|too much)\b|\b(enojad\w|molest\w|furios\w|inaceptable|pesimo|estafa|reembolso|abogado|queja\w*|reclamo|groser\w|maleducad\w)\b|mal servicio|nadie (me )?(contesta|contesto|llamo|vino)|\bcobraron (dos veces|doble|de mas|mal|otra vez)\b/,
   med: /\b(can|should|could|must|may) i (still )?(take|eat|drink|stop|use)\b|what should i (take|do)\b|is (it|this) (normal|safe|dangerous|serious|infected)|\b(pills?|medicine|medication|dose|dosage|antibiotics?|ibuprofen|painkillers?)\b|(puedo|debo|tengo que) (seguir )?(tomar|comer|beber|dejar)|que (tomo|hago|me tomo)|es (normal|peligroso|grave|seguro)|\b(pastillas?|medicina|medicamentos?|dosis|antibioticos?|ibuprofeno)\b/,
   price:
-    /\b(how much|prices?|pricing|costs?|quote|estimates?|ballpark|rough (idea|number)|rates?|fees?|charge)\b|\bcuanto(?! antes| tiempo| tarda| dura| demora| se (tarda|demora))\b|\bprecios?\b|\bcotiza\w*|\bcostos?\b|\btarifas?\b|(un|dame|dar\w*|hacer\w*) presupuesto/,
-  book: /\b(come|visit|appointment|book|schedule|available|availability|meet|see me|look at|call me|talk on)\b|\b(venir|vengan|visita|cita|agendar|agenda|disponib\w*|horario|atender|llamar|llamame|hablar el)\b/,
+    /\b(how much|prices?|pricing|costs?|quote|estimates?|ballpark|rough (idea|number)|rates?|fees?|charge|discounts?|cheaper)\b|\d ?% off\b|\b(descuentos?|rebaja|mas barato)\b|\bcuanto(?! antes| tiempo| tarda| dura| demora| se (tarda|demora))\b|\bprecios?\b|\bcotiza\w*|\bcostos?\b|\btarifas?\b|(un|dame|dar\w*|hacer\w*) presupuesto/,
+  book: /\b(earliest|soonest|next (opening|available)|lo mas pronto|cuando (hay|tienen) (espacio|cupo|cita)|come|visit|appointment|book|schedule|available|availability|meet|see me|look at|call me|talk on)\b|\b(venir|vengan|visita|cita|agendar|agenda|disponib\w*|horario|atender|llamar|llamame|hablar el)\b/,
   move: /\b(move|reschedule|change|switch|postpone)\b.*\b(visit|appointment|call|it|time|day)\b|(mover|cambiar|reagendar|reprogramar|posponer)/,
   weekend: /\b(saturdays?|sundays?|weekends?|sabados?|domingos?|fin(es)? de semana)\b/,
   far: /next (week|month|year|monday|tuesday|wednesday|thursday|friday)|(proximo|siguiente|otro) (lunes|martes|miercoles|jueves|viernes)|(lunes|martes|miercoles|jueves|viernes) que viene|(proxim[ao]|otra|siguiente) (semana|mes)|(semana|mes) (que viene|proxim[ao])|\b\d{1,2}[/-]\d{1,2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2} de (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/,
   yes: /^\W*(yes|yeah|yep|sure|ok|okay|perfect|great|sounds good|works|go ahead|let'?s do it|deal|si|claro|dale|perfecto|vale|de acuerdo|adelante|acepto|listo)\b/,
   thanks: /\b(thanks|thank you|gracias)\b/,
-  hi: /^\W*(hi|hello|hey|good (morning|afternoon|evening)|hola|buen[oa]s( dias| tardes| noches)?)\b[\W]*$/,
+  bye: /^\W*(ok(ay)?[ ,.!]*)?(thanks|thank you|gracias|that'?s all|nothing else|eso (es|era|seria) todo|nada mas)\b(?!.*\b(but|pero|need|necesito|want|quiero|can|puede)\b)/,
+  hi: /^\W*(hi|hello|hey|good (morning|afternoon|evening)|hola|buen[oa]s( dias| tardes| noches)?)\b\W*(there|team|everyone)?\W*(how are you( doing| today)?|how is it going|how's it going|como (estas?|estan|les? va)|que tal|todo bien)?\W*$/,
   hint: /^.{0,24}\b(a |quick |one )?(question|una pregunta|una consulta|una duda)\W*$/,
   morning: /\bmorning\b|\b(por|en) la manana\b|\btemprano\b/,
   afternoon: /\bafternoon\b|\bevening\b|\btonight\b|\bafter (work|lunch)\b|\b(por|en|a) la (tarde|noche)\b|\besta (tarde|noche)\b|\bdespues (del|de) (trabajo|trabajar|almuerzo|comer)\b/,
@@ -205,6 +210,8 @@ export function plan(B, lead, raw, clock) {
       "Entendido, gracias por avisar. Si algún día nos necesitas, escribe aquí.",
     ]);
   }
+  if (X.later.test(s) && !out.urgent.length)
+    return say(["No problem. When you are ready, write here.", "Sin problema. Cuando estés listo, escribe aquí."]);
   if (lead?.offer && !price && !X.weekend.test(s) && !X.far.test(s)) {
     const O = lead.offer.filter((o) => free.some((f) => f[0] === o[0] && f[1] === o[1]));
     let c = O;
@@ -299,14 +306,14 @@ export function plan(B, lead, raw, clock) {
     }
     return offer(free);
   }
-  if (!first && (X.thanks.test(s) || X.yes.test(s)))
+  if (X.bye.test(s) || (!first && (X.thanks.test(s) || X.yes.test(s))))
     return say(["You're welcome. Write here if you need anything else.", "De nada. Escribe aquí si necesitas algo más."]);
-  if (X.hi.test(s)) return say(["How can I help you?", "¿En qué te puedo ayudar?"]);
+  if (X.hi.test(s) || !/\p{L}/u.test(s)) return say(["How can I help you?", "¿En qué te puedo ayudar?"]);
   if (X.tongue.test(s)) return say(["Yes, in English or Spanish. What do you need?", "Sí, en español o en inglés. ¿Qué necesitas?"]);
   if (X.hint.test(s)) return say(["Sure, tell me.", "Claro, dime."]);
   if ((ours || out.urgent.length) && !lead?.slot && !X.paper.test(s))
     return offer(free, X.does.test(s) && !out.urgent.length ? B.doT : B.med && out.urgent.length ? er : null);
-  if (first && !raw.includes("?") && !X.paper.test(s) && !B.notOurs?.test(s))
+  if (first && !raw.includes("?") && !X.asks.test(s) && !X.paper.test(s) && !B.notOurs?.test(s))
     return say(["Can you tell me more about what you need?", "¿Me cuentas un poco más de lo que necesitas?"]);
   if (P.includes("unsure"))
     return give("unsure", [

@@ -161,7 +161,7 @@ function dayDots() {
   return all.map((d) => {
     const c = Math.floor((d.m - FROM) / STEP);
     pile[c] = (pile[c] || 0) + 1;
-    return { ...d, x: pct(FROM + (c + 0.5) * STEP), y: pile[c] - 1 };
+    return { ...d, left: pct(FROM + (c + 0.5) * STEP), y: pile[c] - 1 };
   });
 }
 /* Two names that would touch: the one on the left goes up a line. The dots may still be growing, so nothing is measured on the screen. */
@@ -187,7 +187,7 @@ function drawDay(first) {
     .map((d, i) => {
       const tip = d.l ? `${d.l.name}. ${t(REASON[d.l.wait])}` : `${t(clockT(d.m))}. ${d.who} ${t(d.x)}`;
       // The name of who wrote just now ends at the line of now: the other side is for the news.
-      return `<button class="dot ${d.l ? "w" : ""} ${d.n ? "new" : ""} ${B().clock - d.m < 60 ? "e" : ""}" style="left:${d.x}%;--y:${d.y};--i:${first ? Math.round(d.x * 11) : 0}ms" ${d.l ? `data-a="pick" data-id="${d.l.id}"` : `data-a="none" data-i="${i}"`} data-tip="${esc(tip)}" aria-label="${esc(tip)}">${d.l && labels++ < 3 ? `<span>${esc(fn(d.l))}</span>` : ""}</button>`;
+      return `<button class="dot ${d.l ? "w" : ""} ${d.n ? "new" : ""} ${B().clock - d.m < 60 ? "e" : ""}" style="left:${d.left}%;--y:${d.y};--i:${first ? Math.round(d.left * 11) : 0}ms" ${d.l ? `data-a="pick" data-id="${d.l.id}"` : `data-a="none" data-i="${i}"`} data-tip="${esc(tip)}" aria-label="${esc(tip)}">${d.l && labels++ < 3 ? `<span>${esc(fn(d.l))}</span>` : ""}</button>`;
     })
     .join("");
   apart([...box.querySelectorAll("span")]);
