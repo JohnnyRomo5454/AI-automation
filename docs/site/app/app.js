@@ -90,8 +90,7 @@ const VIEWS = {};
 function go(v, o = {}) {
   if (S.view === "test" && v !== "test") S.sim = null;
   if (v === "file" && S.view !== "file") S.from = S.view === "test" ? "today" : S.view;
-  S.view = v;
-  Object.assign(S, o);
+  Object.assign(S, { view: v, add: null, lose: null }, o);
   render();
   scrollTo(0, 0);
 }
