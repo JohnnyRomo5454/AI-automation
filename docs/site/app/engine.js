@@ -1,7 +1,7 @@
 /* The engine of the demo: the customers, what the assistant does with a message, and what you do. No screens here. */
 import { BIZ, REASON, SRC, canDefault, passDefault } from "./businesses.js";
 import { CHAT, GONE, WHYLOST } from "./conversations.js";
-import { amount, both, cap, clockT, join, plan, slotL } from "./assistant.js";
+import { amount, both, cap, clockT, join, plan, slotL, tongue } from "./assistant.js";
 
 export const S = { biz: "roofing", lang: 0, view: "today", sel: null, role: "c", tab: 0, sim: null, add: null, tryT: null, nid: 0, fresh: null, q: "" };
 export const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -203,6 +203,13 @@ export function bookSlot(b, l, sl) {
   if (b.rules.can.remind)
     l.hist.push({ t: clockT(sl[1] - 60), l: ["Reminder", "Recordatorio"], s: ["Not sent yet", "Todavía no se envía"], fu: true });
 }
+/* Reads a message and decides, in the language of who wrote it: a ready sentence comes in both, and typed text in one. */
+export function decide(b, l, text) {
+  const p = plan(b, l, t(text), b.clock);
+  if (typeof text === "string") l.tongue = tongue(text) ?? l.tongue;
+  if (p.reply && l.tongue !== undefined) p.reply = p.reply[l.tongue];
+  return p;
+}
 /* Applies a plan to a lead. This is the only place where the assistant changes data. */
 export function apply(b, l, p) {
   const first = !l.msgs.some((m) => m.f !== "c");
@@ -217,6 +224,10 @@ export function apply(b, l, p) {
       log(b, l, ["First answer sent", "Primera respuesta enviada"], ["AI assistant, in 5 seconds", "Asistente de IA, en 5 segundos"]);
   }
   l.offer = p.offer;
+  if (p.no) {
+    l.tag = ["Not interested", "No le interesa"];
+    log(b, l, l.tag, ["No more follow-ups", "Sin más seguimientos"]);
+  }
   if (p.stop) {
     l.stop = true;
     l.auto = false;
@@ -307,7 +318,7 @@ export function customerSays(b, l, text, done) {
   setTimeout(
     () => {
       l.typing = false;
-      if (l.auto) apply(b, l, plan(b, l, text, b.clock));
+      if (l.auto) apply(b, l, decide(b, l, text));
       upd();
       done?.();
     },
@@ -361,6 +372,13 @@ export function sugs(l) {
     if (l.wait === "price" || (l.wait === "unsure" && b.quoteStage)) return [b.ownerPrice.map((x) => x.replace("{n}", n))];
     if (l.wait === "medical")
       return [[`Hi ${n}, the doctor will call you in 10 minutes.`, `Hola ${n}, la doctora te llamará en 10 minutos.`]];
+    if (l.wait === "cancel")
+      return [
+        [
+          `Hi ${n}, your ${b.visit[0]} is cancelled. Do you want another day?`,
+          `Hola ${n}, ya cancelé tu ${b.visit[1]}. ¿Quieres otro día?`,
+        ],
+      ];
     if (l.wait === "yes") return [[`Great ${n}! I will send you the invoice today.`, `¡Genial, ${n}! Hoy te envío la factura.`]];
     if (l.wait === "closed")
       return [[`Hi ${n}, we can open Saturday at 10:00 for you.`, `Hola ${n}, podemos abrir el sábado a las 10:00 para ti.`]];
@@ -400,6 +418,7 @@ export const whyT = (l) =>
     person: L("Any customer can ask for a person at any time.", "Cualquier cliente puede pedir hablar con una persona."),
     nofirst: L("The first answer is off in your rules.", "En tus reglas apagaste la primera respuesta."),
     nobook: L("Booking is off in your rules.", "En tus reglas apagaste las citas."),
+    cancel: L("The assistant can book, and only you cancel.", "El asistente agenda, pero solo tú cancelas."),
     yes: L("Write the next step and move the lead to Won.", "Dile cuál es el siguiente paso y muévelo a Ganado."),
     wrote: L("You are answering this chat, not the assistant.", "Este chat lo contestas tú, no el asistente."),
   })[l.wait] || L("The assistant did not guess. It asked for you.", "El asistente no quiso adivinar y te lo pasó a ti.");

@@ -1,5 +1,6 @@
 /* The simulated assistant. It only follows the rules on the Rules page. It never makes up a price. */
 import { TODAY } from "./businesses.js";
+import { detectLanguage } from "./core/ai/text.js";
 import { isOptOut } from "./core/messaging/opt-out.js";
 
 export const norm = (s) =>
@@ -26,24 +27,37 @@ export const join = (...p) =>
   );
 /** What customers say, on text without capitals or accents. */
 const X = {
+  robot:
+    /\b(are you|is this|am i (talking|speaking|writing) (to|with)) (a |an )?(real |actual )?(person|human|robot|bot|machine|ai|computer)\b|\b(eres|es usted|hablo con|esto es|estoy hablando con|me contesta) (un |una )?(persona|humano|robot|bot|maquina|ia|computadora)\b/,
   person:
-    /\b(a human|real person|human being|live agent)\b|(talk|speak|chat) (to|with) (a |an |some)?(person|one|human|agent|body|owner|manager|someone)|hablar con (una |un |el |la )?(persona|alguien|humano|dueno|encargado|gerente)|persona real|eres un (robot|bot)|are you a (robot|bot)/,
+    /\b(a human|real person|human being|live agent)\b|(talk|speak|chat) (to|with) (a |an |some|the |your )?(real |live )?(person|one|human|agent|body|owner|manager|boss|someone)|(hablar|comunicar\w*|pasame|paseme) con (una |un |el |la |su |tu )?(persona|alguien|humano|duen[oa]|encargad[oa]|gerente|jefe|jefa)|persona real/,
+  cancel: /\bcancel(ar|arla|arlo|ing|ed|o|en|e)?\b|\banular(la|lo)?\b/,
+  no: /\b(not|no longer) interested\b|\bno,? thank(s| you)\b|\b(do not|don't|dont) (need|want) (it|this|one|you|your help)\b|\bno longer (need|want)\b|\bchanged my mind\b|\b(found|hired|went with|going with) (someone|somebody|another|a different)\b|\balready (fixed|solved|hired|found) (it|someone|somebody|one|another)\b|\bno (me|nos) interesa\b|\bno,? gracias\b|\bya no (lo |la |me |nos )?(necesit\w+|interesa|quier\w+)\b|\bcambi(e|amos) de (opinion|idea)\b|\b(encontr|contrat)\w+ a (otr[ao]|alguien|una persona)\b|\bya (lo |la )?(resolv|arregl|solucion|repar|contrat|consegu)\w+\b/,
+  hours:
+    /\b(what|which) (are )?(your )?(hours|opening times|days)\b|\bwhen (do|are) you (open|close|work)\b|\bare you open\b|\bwhat time do you (open|close)\b|\b(business|opening|working) hours\b|\b(que|cual|cuales)( es| son)? (tu |su |el |los |sus )?(horarios?|dias)\b|\ba que hora (abren|cierran|atienden|trabajan)\b|\bcuando (abren|atienden|trabajan)\b|\bestan abiertos\b/,
+  long: /\bhow (long|many (days|weeks|hours))\b|\bcuanto (tiempo|tarda\w*|dura\w*|demora\w*|se (tarda|demora)\w*)\b|\bcuantos dias\b/,
+  does: /\bdo you (guys |also )*(do|make|install|fix|repair|clean|replace|work|offer|handle|build|design|treat)\b|\b(hacen|instalan|ponen|colocan|arreglan|reparan|trabajan|limpian|cambian|ofrecen|disenan|manejan)\b/,
+  tongue: /\b(in|speak|hablan?|atienden) (en )?(spanish|english|espanol|ingles)\b/,
+  paper: /\b(invoice|receipt|payment|pay by|credit card|factura|recibo|comprobante|tarjeta|transferencia)\b/,
   upset:
     /\b(angry|furious|unacceptable|ridiculous|disappointed|complain\w*|scam|refund|lawyer|worst|awful)\b|terrible (service|company|experience)|(nobody|no one) (answers?|answered|called|came)|\b(enojad\w|molest\w|furios\w|inaceptable|pesimo|estafa|reembolso|abogado|queja\w*|reclamo)\b|mal servicio|nadie (me )?(contesta|contesto|llamo|vino)/,
   med: /\b(can|should|could|must|may) i (still )?(take|eat|drink|stop|use)\b|what should i (take|do)\b|is (it|this) (normal|safe|dangerous|serious|infected)|\b(pills?|medicine|medication|dose|dosage|antibiotics?|ibuprofen|painkillers?)\b|(puedo|debo|tengo que) (seguir )?(tomar|comer|beber|dejar)|que (tomo|hago|me tomo)|es (normal|peligroso|grave|seguro)|\b(pastillas?|medicina|medicamentos?|dosis|antibioticos?|ibuprofeno)\b/,
   price:
-    /\b(how much|prices?|pricing|costs?|quote|estimate|rates?|fees?|charge)\b|\bcuanto(?! antes| tiempo| tarda| dura)\b|\bprecios?\b|\bcotiza\w*|\bcostos?\b|\btarifas?\b|(un|dame|dar\w*|hacer\w*) presupuesto/,
+    /\b(how much|prices?|pricing|costs?|quote|estimates?|ballpark|rough (idea|number)|rates?|fees?|charge)\b|\bcuanto(?! antes| tiempo| tarda| dura| demora| se (tarda|demora))\b|\bprecios?\b|\bcotiza\w*|\bcostos?\b|\btarifas?\b|(un|dame|dar\w*|hacer\w*) presupuesto/,
   book: /\b(come|visit|appointment|book|schedule|available|availability|meet|see me|look at|call me|talk on)\b|\b(venir|vengan|visita|cita|agendar|agenda|disponib\w*|horario|atender|llamar|llamame|hablar el)\b/,
   move: /\b(move|reschedule|change|switch|postpone)\b.*\b(visit|appointment|call|it|time|day)\b|(mover|cambiar|reagendar|reprogramar|posponer)/,
-  weekend: /\b(saturday|sunday|weekend|sabado|domingo|fin de semana)\b/,
-  far: /next (week|month|year)|(proxim[ao]|otra|siguiente) (semana|mes)|(semana|mes) (que viene|proxim[ao])|\b\d{1,2}[/-]\d{1,2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2} de (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/,
+  weekend: /\b(saturdays?|sundays?|weekends?|sabados?|domingos?|fin(es)? de semana)\b/,
+  far: /next (week|month|year|monday|tuesday|wednesday|thursday|friday)|(proximo|siguiente|otro) (lunes|martes|miercoles|jueves|viernes)|(lunes|martes|miercoles|jueves|viernes) que viene|(proxim[ao]|otra|siguiente) (semana|mes)|(semana|mes) (que viene|proxim[ao])|\b\d{1,2}[/-]\d{1,2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2} de (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/,
   yes: /^\W*(yes|yeah|yep|sure|ok|okay|perfect|great|sounds good|works|go ahead|let'?s do it|deal|si|claro|dale|perfecto|vale|de acuerdo|adelante|acepto|listo)\b/,
   thanks: /\b(thanks|thank you|gracias)\b/,
   hi: /^\W*(hi|hello|hey|good (morning|afternoon|evening)|hola|buen[oa]s( dias| tardes| noches)?)\b[\W]*$/,
+  hint: /^.{0,24}\b(a |quick |one )?(question|una pregunta|una consulta|una duda)\W*$/,
+  morning: /\bmorning\b|\b(por|en) la manana\b|\btemprano\b/,
+  afternoon: /\bafternoon\b|\bevening\b|\btonight\b|\bafter (work|lunch)\b|\b(por|en|a) la (tarde|noche)\b|\besta (tarde|noche)\b|\bdespues (del|de) (trabajo|trabajar|almuerzo|comer)\b/,
   none: /\b(neither|none|another (time|day)|other (time|day)s?|can'?t (make|do)|ninguna?|otr[ao] (hora|dia|horario)|no puedo)\b/,
 };
 const DAYS = [
-  /\b(today|hoy|monday|lunes)\b/,
+  /\b(today|tonight|hoy|esta (tarde|noche)|monday|lunes)\b/,
   /\b(tomorrow|tuesday|martes)\b|(?<!(por|en|de) la )\bmanana\b/,
   /\b(wednesday|miercoles)\b/,
   /\b(thursday|jueves)\b/,
@@ -72,6 +86,11 @@ export function amount(raw) {
   }
   return best;
 }
+/** The language of a message: 0 is English and 1 Spanish. Undefined when it is too short to tell. */
+export const tongue = (raw) => {
+  const seen = detectLanguage(raw, "en");
+  return seen === detectLanguage(raw, "es") ? (seen === "es" ? 1 : 0) : undefined;
+};
 export const freeSlots = (B, clock) => {
   const o = [];
   for (let d = 0; d < 5; d++) for (const m of B.times) if (!(d === 0 && m <= clock + 30) && !B.book[d + "-" + m]) o.push([d, m]);
@@ -112,6 +131,9 @@ export function plan(B, lead, raw, clock) {
     out.pass = id;
     return say(...p);
   };
+  /* "Good morning" and "buenas tardes" say hello, not when. */
+  const when = s.replace(/good (morning|afternoon|evening)|buen[oa]s (dias|tardes|noches)/g, ""),
+    inPart = X.morning.test(when) ? ([, m]) => m < 720 : X.afternoon.test(when) ? ([, m]) => m >= 720 : null;
   const er = B.med
     ? ["If it is an emergency, call your local emergency number.", "Si es una emergencia, llama al número de emergencias de tu zona."]
     : null;
@@ -125,6 +147,11 @@ export function plan(B, lead, raw, clock) {
     out.pass = "nofirst";
     return out;
   }
+  if (X.robot.test(s))
+    return give("person", [
+      "I'm an AI assistant, not a person. Somebody from the team will answer you here.",
+      "Soy un asistente de IA, no una persona. Alguien del equipo te contestará aquí.",
+    ]);
   if (X.person.test(s)) return give("person", ["Of course. A person will answer you here.", "Claro. Una persona te contestará aquí."]);
   if (B.med && X.med.test(s))
     return give(
@@ -137,7 +164,9 @@ export function plan(B, lead, raw, clock) {
     );
   if (P.includes("upset") && X.upset.test(s))
     return give("upset", ["I'm sorry about this. A person will answer you here.", "Lamento lo que pasó. Una persona te va a escribir aquí."]);
-  const free = freeSlots(B, clock),
+  const open = freeSlots(B, clock),
+    /* The part of the day they asked for goes first. */
+    free = inPart ? [...open.filter(inPart), ...open.filter((f) => !inPart(f))] : open,
     price = X.price.test(s),
     bookIt = (sl) => {
       out.book = sl;
@@ -160,6 +189,18 @@ export function plan(B, lead, raw, clock) {
   };
   const day = dayOf(s),
     time = timeOf(s, !!lead?.offer);
+  if (X.cancel.test(s))
+    return give("cancel", [
+      `I'll tell the team, and a person will confirm it here.`,
+      "Le aviso al equipo y una persona te lo confirma aquí.",
+    ]);
+  if (X.no.test(s) && day === null && !time && !out.urgent.length) {
+    out.no = true;
+    return say([
+      "Understood, thank you for telling us. If you need us one day, write here.",
+      "Entendido, gracias por avisar. Si algún día nos necesitas, escribe aquí.",
+    ]);
+  }
   if (lead?.offer && !price && !X.weekend.test(s) && !X.far.test(s)) {
     const O = lead.offer.filter((o) => free.some((f) => f[0] === o[0] && f[1] === o[1]));
     let c = O;
@@ -205,7 +246,9 @@ export function plan(B, lead, raw, clock) {
     }
     return offer(free, [`We give the price after a ${B.visit[0]}.`, `Damos el precio después de una ${B.visit[1]}.`]);
   }
-  const wants = day !== null || time || X.book.test(s) || X.move.test(s);
+  const wants = day !== null || time || X.book.test(s) || X.move.test(s),
+    ours = B.service.test(s) || (!!B.verbs?.test(s) && !B.notOurs.test(s)),
+    unsure = (...x) => (P.includes("unsure") ? give("unsure", ...x) : null);
   if (X.weekend.test(s))
     return give("closed", [
       "We don't open on weekends. I'll ask the team and a person will answer you.",
@@ -216,6 +259,18 @@ export function plan(B, lead, raw, clock) {
       "I can only see the calendar for this week. A person will answer you with a time.",
       "Solo veo la agenda de esta semana. Una persona te escribirá para darte una hora.",
     ]);
+  if (X.hours.test(s))
+    return offer(
+      free.filter((f) => day === null || f[0] === day),
+      ["We open Monday to Friday.", "Abrimos de lunes a viernes."],
+    );
+  if (X.long.test(s) && !X.book.test(s)) {
+    const x = unsure([
+      "It depends on the job, and I don't want to guess. A person will answer you here.",
+      "Depende del trabajo y no quiero adivinar. Una persona te contestará aquí.",
+    ]);
+    if (x) return x;
+  }
   if (lead && lead.stage === B.quoteStage && X.yes.test(s))
     return give("yes", [
       "Great. A person will write to you with the next step.",
@@ -243,8 +298,11 @@ export function plan(B, lead, raw, clock) {
   if (!first && (X.thanks.test(s) || X.yes.test(s)))
     return say(["You're welcome. Write here if you need anything else.", "De nada. Escribe aquí si necesitas algo más."]);
   if (X.hi.test(s)) return say(["How can I help you?", "¿En qué te puedo ayudar?"]);
-  if ((B.service.test(s) || out.urgent.length) && !lead?.slot) return offer(free, B.med && out.urgent.length ? er : null);
-  if (first && !raw.includes("?"))
+  if (X.tongue.test(s)) return say(["Yes, in English or Spanish. What do you need?", "Sí, en español o en inglés. ¿Qué necesitas?"]);
+  if (X.hint.test(s)) return say(["Sure, tell me.", "Claro, dime."]);
+  if ((ours || out.urgent.length) && !lead?.slot && !X.paper.test(s))
+    return offer(free, X.does.test(s) && !out.urgent.length ? B.doT : B.med && out.urgent.length ? er : null);
+  if (first && !raw.includes("?") && !X.paper.test(s) && !B.notOurs?.test(s))
     return say(["Can you tell me more about what you need?", "¿Me cuentas un poco más de lo que necesitas?"]);
   if (P.includes("unsure"))
     return give("unsure", [

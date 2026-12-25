@@ -2,7 +2,7 @@
 import { REASON, SRC, TODAY, BIZ } from "./businesses.js";
 import { CRMS, WHYLOST } from "./conversations.js";
 import { both, cap, clockT, norm, plan, slotL } from "./assistant.js";
-import { B, L, S, apply, by, customerSays, fn, live, log, lose, move, newLead, on, ownerSays, still, sugs, t, tagOf, usd, valOf, waiting, whyT } from "./engine.js";
+import { B, L, S, apply, by, customerSays, decide, fn, live, log, lose, move, newLead, on, ownerSays, still, sugs, t, tagOf, usd, valOf, waiting, whyT } from "./engine.js";
 
 const $ = (s, e = document) => e.querySelector(s),
   $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -30,7 +30,9 @@ const NO_CONTACT = (() => {
   }
 })();
 const contact = (style) =>
-  `<a class="btn ${style}" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(L("Hi Johnny, I saw your CRM demo.", "Hola Johnny, vi tu demo del CRM."))}" target="_blank" rel="noopener">${L("Message me on WhatsApp", "Escríbeme por WhatsApp")}</a>`;
+  NO_CONTACT
+    ? ""
+    : `<a class="btn ${style}" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(L("Hi Johnny, I saw your CRM demo.", "Hola Johnny, vi tu demo del CRM."))}" target="_blank" rel="noopener">${L("Message me on WhatsApp", "Escríbeme por WhatsApp")}</a>`;
 /* The other demos live beside this one, on the same site */
 const more = (path) => `${path}${NO_CONTACT ? "?work" : ""}`;
 const maker = () => `<a href="${more("/")}">${L("Demo by Johnny Romo", "Demo de Johnny Romo")}</a>`;
@@ -38,6 +40,7 @@ const others = () =>
   `<nav class="oth" aria-label="${L("Other demos", "Otras demos")}"><b>${L("Try another demo", "Prueba otra demo")}</b>${[
     ["/agents/", ["AI agents", "Agentes de IA"]],
     ["/cotizador/", ["AI quotes", "Cotizaciones con IA"]],
+    ["/ask/", ["Ask your business", "Pregúntale a tu negocio"]],
     ["/crew/", ["Crew app", "App para tu equipo"]],
   ]
     .map(([path, name]) => `<a href="${more(path)}${L("#en", "#es")}">${t(name)}</a>`)
@@ -221,7 +224,7 @@ const inbox = () => {
       .slice(0, 6),
     row = (l) =>
       `<button class="row ${l.id === S.sel ? "sel" : ""}" data-a="pick" data-id="${l.id}"><i class="${l.wait ? "w" : ""}"></i><span><b>${esc(l.name)}</b><small>${esc(l.wait ? t(REASON[l.wait]) : t(l.need))}</small></span><time>${l.wait || l.at ? t(l.when || "") : ""}</time></button>`;
-  return `${w.length ? `<h3>${L("For you", "Para ti")}</h3>${w.map(row).join("")}` : ""}<h3>${L("The assistant has these", "Los lleva el asistente")}</h3>${rest.map(row).join("")}<button class="all" data-a="go" data-k="board">${L("See all of them", "Ver todos")}</button>`;
+  return `${w.length ? `<h2 class="sm">${L("For you", "Para ti")}</h2>${w.map(row).join("")}` : ""}<h2 class="sm">${L("The assistant has these", "Los lleva el asistente")}</h2>${rest.map(row).join("")}<button class="all" data-a="go" data-k="board">${L("See all of them", "Ver todos")}</button>`;
 };
 VIEWS.today = {
   html() {
@@ -337,7 +340,7 @@ VIEWS.file = {
       : `<button class="btn" data-a="urg">${l.urgent.length ? L("It is not urgent", "No es urgente") : L("Mark as urgent", "Marcar como urgente")}</button>${l.stage < 3 ? `<button class="btn" data-a="lose" aria-expanded="${!!S.lose}">${L("Mark as lost", "Marcar como perdido")}</button>` : ""}${S.lose && l.stage < 3 ? `<div class="pop"><b>${L("Why?", "¿Por qué?")}</b>${WHYLOST.map((w, i) => `<button data-a="lwhy" data-k="${i}">${t(w)}</button>`).join("")}</div>` : ""}`;
     $(".fc").innerHTML = facts(l);
     $(".hs").innerHTML =
-      `<h3>${L("What has happened", "Qué ha pasado")}</h3><ol>${l.hist.map((h, i) => `<li class="${h.fu ? "fu" : ""}"><time>${i && t(l.hist[i - 1].t) === t(h.t) ? "" : t(h.t)}</time><div>${esc(t(h.l))}${h.s ? `<small>${esc(t(h.s))}</small>` : ""}</div></li>`).join("")}</ol>`;
+      `<h2 class="sm">${L("What has happened", "Qué ha pasado")}</h2><ol>${l.hist.map((h, i) => `<li class="${h.fu ? "fu" : ""}"><time>${i && t(l.hist[i - 1].t) === t(h.t) ? "" : t(h.t)}</time><div>${esc(t(h.l))}${h.s ? `<small>${esc(t(h.s))}</small>` : ""}</div></li>`).join("")}</ol>`;
     fillChat();
   },
 };
@@ -608,8 +611,8 @@ function startTest(o) {
     b.clock++;
     const l = newLead(b, o);
     l.raw = o.m;
-    const p = plan(b, l, t(o.m), b.clock);
-    l.msgs.push({ f: "c", x: Array.isArray(o.m) ? o.m : t(o.m) });
+    const p = decide(b, l, o.m);
+    l.msgs.push({ f: "c", x: o.m });
     log(b, l, [`Wrote from ${[SRC[l.src]].flat()[0]}`, `Llegó por: ${[SRC[l.src]].flat().at(-1)}`]);
     apply(b, l, p);
     l.msgs.forEach((x) => (x.n = 0));
@@ -679,9 +682,10 @@ function ending(m, p) {
   }
   after();
 }
+const want = () => (NO_CONTACT ? "" : `<p class="want">${L("Want this for your business?", "¿Quieres esto en tu negocio?")} ${contact("txt")}</p>`);
 function after() {
   const m = S.sim;
-  $(".aft").innerHTML = `<button class="btn" data-a="open" data-id="${m.l.id}">${L("Open the file", "Abrir la ficha")}</button>${m.l.slot ? `<button class="btn" data-a="go" data-k="cal">${L("See the calendar", "Ver la agenda")}</button>` : ""}${m.dup ? "" : `<button class="btn" data-a="twice">${L("Send it twice", "Enviarlo dos veces")}</button>`}<button class="btn" data-a="another">${L("Another message", "Otro mensaje")}</button>`;
+  $(".aft").innerHTML = `<button class="btn" data-a="open" data-id="${m.l.id}">${L("Open the file", "Abrir la ficha")}</button>${m.l.slot ? `<button class="btn" data-a="go" data-k="cal">${L("See the calendar", "Ver la agenda")}</button>` : ""}${m.dup ? "" : `<button class="btn" data-a="twice">${L("Send it twice", "Enviarlo dos veces")}</button>`}<button class="btn" data-a="another">${L("Another message", "Otro mensaje")}</button>${want()}`;
 }
 async function testSay(txt) {
   const m = S.sim,
@@ -694,7 +698,7 @@ async function testSay(txt) {
   b.clock += 2;
   l.msgs.push({ f: "c", x: txt });
   if (l.stage === 0) l.stage = 1;
-  const q = plan(b, l, t(txt), b.clock),
+  const q = decide(b, l, txt),
     was = l.wait;
   const shown = l.msgs.slice();
   apply(b, l, q);

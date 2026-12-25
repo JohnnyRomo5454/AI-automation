@@ -16,11 +16,11 @@ export default defineConfig(
   },
   {
     // The live demo: plain JavaScript for the browser.
-    files: ["docs/site/app/**/*.js"],
+    files: ["docs/site/app/**/*.js", "docs/site/modules/*.js"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: Object.fromEntries(
-        ["document", "window", "location", "localStorage", "sessionStorage", "URLSearchParams", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "navigator", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
+        ["document", "window", "location", "history", "localStorage", "sessionStorage", "IntersectionObserver", "URLSearchParams", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "navigator", "innerWidth", "innerHeight", "scrollTo", "scrollY", "addEventListener", "getComputedStyle"].map((name) => [name, "readonly"]),
       ),
     },
   },

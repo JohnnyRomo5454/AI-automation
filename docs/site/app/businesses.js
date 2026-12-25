@@ -37,12 +37,16 @@ export const BIZ = {
       "From our price list: a repair starts at $450 and a new roof at $6,800. The final price comes after a visit.",
       "Según nuestra lista de precios: una reparación empieza en $450 y un techo nuevo en $6,800. El precio final te lo damos después de una visita.",
     ],
-    service:
-      /roof|gutter|shingle|leak|chimney|skylight|flashing|porch|repair|\bfix|techo|canaleta|teja|goter|chimenea|claraboya|repar|arregl/,
+    doT: ["Yes, roofs, gutters and skylights are what we do.", "Sí, hacemos techos, canaletas y claraboyas."],
+    service: /roof|gutter|shingle|leak|chimney|skylight|flashing|porch|siding|storm|techo|canaleta|teja|goter|chimenea|claraboya|tormenta|granizo/,
+    /* "Do you fix cars?" is not for a roofer. */
+    verbs: /repair|\bfix|repar|arregl/,
+    notOurs:
+      /\b(cars?|trucks?|phones?|laptops?|computers?|tvs?|plumb\w*|toilets?|sinks?|pipes?|ac|hvac|air condition\w*|fridges?|electric\w*|carros?|autos?|coches?|celular\w*|computadoras?|plomer\w*|inodoros?|fregaderos?|tuberias?|aire acondicionado|refrigerador\w*|neveras?)\b/,
     urgent: [
       {
         l: ["Water damage", "Filtración de agua"],
-        rx: /((my |the )?(roof|ceiling) is )?leak\w*|water (is )?(coming in|dripping|damage)|flood\w*|goter\w*|filtra\w*|entra(ndo)? agua|inunda\w*/,
+        rx: /((my |the )?(roof|ceiling) is )?leak\w*|water (is )?(coming|comes|gets?|getting|dripping|drips|damage)( in)?|flood\w*|gote[aor]\w*|filtra\w*|(entra(ndo)?|met(e|iendo)|cae|cayendo) (el |mucha )?agua|inunda\w*/,
       },
       { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON },
       { l: ["More than $10,000", "Más de $10,000"], min: 10000 },
@@ -160,7 +164,11 @@ export const BIZ = {
       "From our price list: a cleaning is $95 and a first check-up is $60.",
       "Según nuestra lista de precios: una limpieza cuesta $95 y una primera consulta $60.",
     ],
-    service: /tooth|teeth|clean|check|filling|brace|crown|diente|muela|limpieza|revision|corona|relleno|frenos/,
+    doT: [
+      "Yes, we do check-ups, cleanings, whitening, fillings, crowns and braces.",
+      "Sí, hacemos revisiones, limpiezas, blanqueamientos, empastes, coronas y frenos.",
+    ],
+    service: /tooth|teeth|clean|check|filling|brace|crown|whiten|diente|muela|limpieza|revision|corona|relleno|empaste|frenos|blanquea/,
     urgent: [
       {
         l: ["Pain", "Dolor"],
@@ -283,6 +291,10 @@ export const BIZ = {
       "From our price list: a website starts at $3,500 and monthly ads at $900.",
       "Según nuestra lista de precios: una página web empieza en $3,500 y los anuncios en $900 al mes.",
     ],
+    doT: [
+      "Yes, we do websites, online stores, ads, logos, brands and SEO.",
+      "Sí, hacemos páginas web, tiendas en línea, anuncios, logos, marcas y SEO.",
+    ],
     service: /website|web|\bads?\b|seo|logo|brand|shop|store|campaign|pagina|tienda|anuncio|marca|campana|redes/,
     urgent: [
       { l: ["Launch or deadline", "Lanzamiento o fecha límite"], rx: /launch\w*|deadline|lanzamiento|lanzamos|fecha limite/ },
@@ -365,6 +377,7 @@ export const REASON = {
   upset: ["Is upset", "Está molesto"],
   medical: ["Asks for medical advice", "Pide un consejo médico"],
   closed: ["Wants a day you are closed", "Pide un día que no trabajas"],
+  cancel: ["Wants to cancel", "Quiere cancelar"],
   date: ["Asks for a day outside this week", "Pide un día fuera de esta semana"],
   unsure: ["The assistant is not sure", "El asistente no está seguro"],
   nofirst: ["Nobody has answered yet", "Nadie le ha contestado"],
