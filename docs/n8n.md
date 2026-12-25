@@ -1,6 +1,6 @@
 # n8n workflows
 
-Every module has one in `modulos/<name>/n8n/<name>.json`. All 15 were imported and executed on **n8n 2.50** with no accounts, and again with the real-AI nodes switched on against a stand-in of the Anthropic API. No real service has been called.
+Every module has one in `modulos/<name>/n8n/<name>.json`. All 15 were imported and executed on **n8n 2.50** (it needs Node.js 24) with no accounts, by hand and through their webhooks, and again with the real-AI nodes switched on against a stand-in of the Anthropic API. No real service has been called.
 
 Each one is a reduced version of the TypeScript module: its README says what is left out.
 
@@ -9,13 +9,18 @@ Each one is a reduced version of the TypeScript module: its README says what is 
 1. In n8n: **Workflows → Add workflow → ⋯ → Import from file**, and pick the JSON.
 2. **Execute workflow** runs the sample data. Two flows start only from their webhook (instant reply, lead capture): switch them on or use **Listen for test event**, then send a POST.
 3. To keep memory between runs (nothing sent twice), switch the workflow on.
+4. The follow-up writes only in business hours: Monday to Friday, 9 to 18 in Chicago. At another time the sample run says that it waits. `ONLY_IN_BUSINESS_HOURS`, in **What is due?**, changes it.
 
 ```bash
 curl -X POST "$N8N_URL/webhook/lead-capture/web-form" -H 'content-type: application/json' \
   -d '{"name":"Laura Smith","email":"laura@example.test","message":"How much is a repair?"}'
 ```
 
-**Before real use**, turn on authentication in every Webhook node.
+## Before real use
+
+- **Turn on authentication** in every Webhook node.
+- **Two messages at the same moment do not see each other.** The memory of these flows is for one execution at a time: in our test, the same lead sent five times at once was answered five times. After the webhook, add n8n's **Remove Duplicates** node ("Remove items processed in previous executions", with the id as its value) and start n8n with `N8N_CONCURRENCY_PRODUCTION_LIMIT=1`. Tested together, only the first one goes on; either of them alone is not enough. The TypeScript modules already take care of this.
+- **How much it takes.** With the demo steps, 100 different leads at once are answered in 3 to 4 seconds on two processors. With your CRM and your AI, their limits decide.
 
 ## Real AI
 
@@ -24,7 +29,7 @@ Each flow carries two switched-off nodes, `AI model: …` and `Claude: …`, in 
 1. Select both and switch them on (**D**).
 2. In the `Claude:` node, create an **Anthropic** credential with your API key.
 
-Nothing has to be rewired. If the model fails or answers badly, the step falls back to safe text or rules.
+Nothing has to be rewired. If the model answers badly, the step falls back to safe text or rules at once. If it is down, the same happens after about 100 seconds for each item: the `Claude:` node tries seven times first.
 
 - The model set is `claude-opus-5-6`; a cheaper one can be picked in the node. Check the current price before quoting.
 - Another provider: replace the `Claude:` node with its chat model node (OpenAI, Gemini).
