@@ -7,8 +7,8 @@ export const TODAY = [
   ["Thursday", "Jueves"],
   ["Friday", "Viernes"],
 ];
-const RX_SOON =
-  /\b(today|tomorrow|right now|asap|as soon as possible|(?<!not )(?<!no es )urgent\w*|hoy|(?<!(por|en|de) la )manana|ahora mismo|lo antes posible|cuanto antes)\b/;
+const RX_SOON = /\b(today|tomorrow|right now|asap|as soon as possible|urgent\w*|hoy|manana|ahora mismo|lo antes posible|cuanto antes)\b/;
+const RX_NOT_SOON = /\b(not|no es) urgent\w*|\b(por|en|de) la manana\b/g;
 export const canDefault = () => ({ first: true, book: true, remind: true, price: false });
 export const passDefault = () => ["price", "upset", "unsure"];
 export const BIZ = {
@@ -48,7 +48,7 @@ export const BIZ = {
         l: ["Water damage", "Filtración de agua"],
         rx: /((my |the )?(roof|ceiling) is )?leak\w*|water (is )?(coming|comes|gets?|getting|dripping|drips|damage)( in)?|flood\w*|gote[aor]\w*|filtra\w*|(entra(ndo)?|met(e|iendo)|cae|cayendo) (el |mucha )?agua|inunda\w*/,
       },
-      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON },
+      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON, not: RX_NOT_SOON },
       { l: ["More than $10,000", "Más de $10,000"], min: 10000 },
     ],
     won: (n, v) => [`${v} won this month`, `${v} ganados este mes`],
@@ -175,7 +175,7 @@ export const BIZ = {
         rx: /((strong|bad|severe) )?(tooth |teeth )?(\bpain\b|\bhurts?\b( a lot)?)|toothache|dolor( fuerte)?|me duele( mucho)?/,
       },
       { l: ["Bleeding", "Sangrado"], rx: /bleed\w*|sangr\w*/ },
-      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON },
+      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON, not: RX_NOT_SOON },
     ],
     won: (n) => [`${n} patients seen this month`, `${n} pacientes atendidos este mes`],
     prev: 14,
@@ -298,7 +298,7 @@ export const BIZ = {
     service: /website|web|\bads?\b|seo|logo|brand|shop|store|campaign|pagina|tienda|anuncio|marca|campana|redes/,
     urgent: [
       { l: ["Launch or deadline", "Lanzamiento o fecha límite"], rx: /launch\w*|deadline|lanzamiento|lanzamos|fecha limite/ },
-      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON },
+      { l: ["Today or tomorrow", "Hoy o mañana"], rx: RX_SOON, not: RX_NOT_SOON },
       { l: ["More than $10,000", "Más de $10,000"], min: 10000 },
     ],
     won: (n, v) => [`${v} won this month`, `${v} ganados este mes`],

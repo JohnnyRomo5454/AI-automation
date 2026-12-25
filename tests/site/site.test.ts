@@ -35,6 +35,13 @@ describe("the page of the 15 automations", () => {
     for (const [phone] of html.matchAll(/\(?\d{3}\)?[ -]\d{3}[ -]\d{4}/g)) expect(phone).toContain("555");
   });
 
+  it("uses nothing that a phone from 2021 cannot read, and says so if it still cannot open", () => {
+    for (const path of ["modules/modules.js", ...readdirSync(file("docs/site/app")).filter((name) => name.endsWith(".js")).map((name) => `app/${name}`)]) {
+      expect(readFileSync(file(`docs/site/${path}`), "utf8"), path).not.toMatch(/\(\?<[=!]/);
+    }
+    expect(readFileSync(file("docs/site/index.html"), "utf8")).toMatch(/<script src="app\/start.js"><\/script>\s*<script type="module"/);
+  });
+
   it("says the same in both languages", () => {
     for (const { slug, scene } of automations) {
       const words = scene.flatMap((piece) => (piece.kind === "paper" ? [] : piece.kind === "step" ? [piece.what, piece.text] : [piece.text])).filter((text) => text !== undefined);

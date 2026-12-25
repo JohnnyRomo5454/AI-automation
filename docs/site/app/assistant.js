@@ -58,12 +58,14 @@ const X = {
 };
 const DAYS = [
   /\b(today|tonight|hoy|esta (tarde|noche)|monday|lunes)\b/,
-  /\b(tomorrow|tuesday|martes)\b|(?<!(por|en|de) la )\bmanana\b/,
+  /\b(tomorrow|tuesday|martes|manana)\b/,
   /\b(wednesday|miercoles)\b/,
   /\b(thursday|jueves)\b/,
   /\b(friday|viernes)\b/,
 ];
-const dayOf = (s) => {
+/* "Mañana" is tomorrow, and "por la mañana" is a part of any day. */
+const dayOf = (text) => {
+  const s = text.replace(/\b(por|en|de) la manana\b/g, " ");
   const i = DAYS.findIndex((r) => r.test(s));
   return i < 0 ? null : i;
 };
@@ -72,7 +74,7 @@ function timeOf(s, loose) {
     s.match(/\b(\d{1,2}):(\d\d)\b/) ||
     s.match(/\b(?:at|a las?) (\d{1,2})(?!\d)/) ||
     s.match(/\b(\d{1,2}) ?(?:am|pm|a\.m|p\.m)\b/) ||
-    (loose && s.match(/(?<![$\d,.])\b(\d{1,2})\b(?![\d,.]*\d)/));
+    (loose && s.match(/(?:^|[^$\w,.])(\d{1,2})\b(?![\d,.]*\d)/));
   return m ? { h: +m[1] % 12, m: m[2] === undefined ? null : +m[2] } : null;
 }
 const sameT = (sl, t) => Math.floor(sl[1] / 60) % 12 === t.h && (t.m === null ? true : sl[1] % 60 === t.m);
@@ -105,7 +107,9 @@ function urgentOf(B, raw) {
       if (a && a.n > r.min) o.push({ l: r.l, q: a.q });
       continue;
     }
-    const m = r.rx ? s.match(r.rx) : null,
+    /* What only looks urgent is covered with spaces, so the rest keeps its place. */
+    const text = r.not ? s.replace(r.not, (x) => " ".repeat(x.length)) : s;
+    const m = r.rx ? text.match(r.rx) : null,
       i = r.rx ? (m ? m.index : -1) : s.indexOf(norm(r.word)),
       n = r.rx ? (m ? m[0].length : 0) : r.word.length;
     if (i >= 0) o.push({ l: r.l, q: raw.normalize("NFC").substr(i, n).trim() });

@@ -164,6 +164,8 @@ describe("the simulated assistant", () => {
     expect(ask("I have $25,000 for a new roof").urgent).toHaveLength(1);
     expect(ask("I have $9,000 for a new roof").urgent).toHaveLength(0);
     expect(ask("it is not urgent, gutters need cleaning").urgent).toHaveLength(0);
+    expect(ask("¿Pueden limpiar mis canaletas el jueves por la mañana?")).toMatchObject({ urgent: [], offer: [[3, 540], expect.anything() as number[]] });
+    expect(ask("¿Pueden venir mañana?").urgent.map(({ q }) => q)).toEqual(["mañana"]);
     for (const text of ["Water comes in every time it rains", "Se me mete el agua cada vez que llueve", "me gotea el techo"]) expect(ask(text).urgent, text).toHaveLength(1);
   });
 

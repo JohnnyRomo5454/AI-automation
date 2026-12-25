@@ -164,6 +164,20 @@ function dayDots() {
     return { ...d, x: pct(FROM + (c + 0.5) * STEP), y: pile[c] - 1 };
   });
 }
+/* Two names that would touch: the one on the left goes up a line. The dots may still be growing, so nothing is measured on the screen. */
+function apart(names) {
+  const set = [];
+  for (const s of names.reverse()) {
+    const dot = s.parentNode,
+      end = innerWidth > 900 && dot.classList.contains("e"),
+      w = s.offsetWidth,
+      l = dot.offsetLeft + (dot.offsetWidth - w) / (end ? 1 : 2);
+    let y = dot.offsetTop;
+    while (set.some((o) => l < o.r + 4 && l + w > o.l - 4 && Math.abs(y - o.y) < 27)) y -= 9;
+    s.style.marginBottom = `${dot.offsetTop - y}px`;
+    set.push({ l, r: l + w, y });
+  }
+}
 function drawDay(first) {
   const box = $(".dots");
   if (!box) return;
@@ -172,11 +186,14 @@ function drawDay(first) {
   box.innerHTML = ds
     .map((d, i) => {
       const tip = d.l ? `${d.l.name}. ${t(REASON[d.l.wait])}` : `${t(clockT(d.m))}. ${d.who} ${t(d.x)}`;
-      return `<button class="dot ${d.l ? "w" : ""} ${d.n ? "new" : ""}" style="left:${d.x}%;--y:${d.y};--i:${first ? Math.round(d.x * 11) : 0}ms" ${d.l ? `data-a="pick" data-id="${d.l.id}"` : `data-a="none" data-i="${i}"`} data-tip="${esc(tip)}" aria-label="${esc(tip)}">${d.l && labels++ < 3 ? `<span>${esc(fn(d.l))}</span>` : ""}</button>`;
+      // The name of who wrote just now ends at the line of now: the other side is for the news.
+      return `<button class="dot ${d.l ? "w" : ""} ${d.n ? "new" : ""} ${B().clock - d.m < 60 ? "e" : ""}" style="left:${d.x}%;--y:${d.y};--i:${first ? Math.round(d.x * 11) : 0}ms" ${d.l ? `data-a="pick" data-id="${d.l.id}"` : `data-a="none" data-i="${i}"`} data-tip="${esc(tip)}" aria-label="${esc(tip)}">${d.l && labels++ < 3 ? `<span>${esc(fn(d.l))}</span>` : ""}</button>`;
     })
     .join("");
+  apart([...box.querySelectorAll("span")]);
   B().day.forEach((d) => (d.n = 0));
-  $(".nowl").style.left = pct(B().clock) + "%";
+  // The line of now, and next to it who writes at this moment.
+  $(".day").style.setProperty("--now", pct(B().clock) / 100);
 }
 let liveT = 0,
   liveN = 0;
@@ -195,12 +212,11 @@ function goLive() {
     drawDay();
     head();
     const e = $(".tick");
-    e.innerHTML = `<i></i>${esc(`${d.who} ${t(d.x)}`)}`;
-    e.className = "tick go";
+    e.innerHTML = esc(`${d.who} ${t(d.x)}`);
+    e.animate([{ opacity: 0, transform: "translateY(6px)" }, {}], { duration: 400, easing: "ease-out" });
     setTimeout(() => {
       if (!e.isConnected) return;
-      e.innerHTML += `. <b>${L("Answered in 5 seconds", "Contestado en 5 segundos")}</b>`;
-      e.classList.add("ok");
+      e.innerHTML += ` <b>${L("Answered in 5 seconds", "Contestado en 5 segundos")}</b>`;
     }, 1300);
   }, 6500);
 }
@@ -231,7 +247,7 @@ VIEWS.today = {
     if (!by(S.sel) || by(S.sel).lost) S.sel = (waiting()[0] || live(B())[0]).id;
     S.role = by(S.sel).auto ? "c" : "o";
     return `<header class="top"><div><h1></h1><p class="sub"></p></div><button class="btn pri" data-a="test">${L("Send a test message", "Enviar un mensaje de prueba")}</button></header>
-<section class="day" aria-label="${L("Messages of today", "Mensajes de hoy")}"><div class="plot"><div class="dots"></div><i class="nowl"><span>${L("Now", "Ahora")}</span></i></div><div class="ax">${[8, 10, 12, 14, 16, 18].map((h) => `<span style="left:${pct(h * 60)}%">${t(clockT(h * 60))}</span>`).join("")}</div><p class="tick" aria-live="off"></p></section>
+<section class="day" aria-label="${L("Messages of today", "Mensajes de hoy")}"><div class="plot"><div class="dots"></div><i class="nowl"><span>${L("Now", "Ahora")}</span></i></div><div class="ax">${[8, 10, 12, 14, 16, 18].map((h) => `<span style="left:${pct(h * 60)}%">${t(clockT(h * 60))}</span>`).join("")}</div><p class="tick" aria-live="off">${L("Each dot is somebody who wrote today", "Cada punto es alguien que escribió hoy")}</p></section>
 <section class="in"><div class="ls"></div><div class="ch">${chatHTML()}</div><div class="fc"></div></section>`;
   },
   start() {
