@@ -751,6 +751,7 @@ async function phone3d() {
   const el = $(".d3"),
     st = $(".st");
   if (!D3 || !el || put3) return;
+  D3.view = parseFloat(getComputedStyle(st).perspective); // the page grows with a large monitor
   put3 = D3.add(el, st, { isPhone: true, tint: "#cdd6f5" });
   el.classList.add("gl");
   requestAnimationFrame(turn);
