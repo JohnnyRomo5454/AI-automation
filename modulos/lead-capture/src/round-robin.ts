@@ -1,5 +1,5 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
-import type { CrmAdapter, Logger, User } from "../../../src/core/index.ts";
+import { MemoryQueue, type CrmAdapter, type Logger, type User } from "../../../src/core/index.ts";
 import type { LeadCaptureConfig } from "./config.ts";
 
 export interface AssignmentState {
@@ -58,6 +58,8 @@ export class RoundRobin {
   readonly #store: AssignmentStore;
   readonly #config: LeadCaptureConfig["assignment"];
   readonly #logger: Logger;
+  /** The turn is read and moved one lead at a time: two at once go to two people. */
+  readonly #turns = new MemoryQueue({ concurrency: 1 });
 
   constructor(crm: CrmAdapter, store: AssignmentStore, config: LeadCaptureConfig["assignment"], logger: Logger) {
     this.#crm = crm;
@@ -75,10 +77,12 @@ export class RoundRobin {
       .sort((a, b) => (a.id < b.id ? -1 : 1));
 
     // Users are in a fixed order, so the turn survives people joining, leaving or going on vacation.
-    const lastUserId = await this.#lastUserId();
-    const user = users.find((candidate) => lastUserId !== null && candidate.id > lastUserId) ?? users[0];
-    if (user) await this.#remember(user.id);
-    return user;
+    return this.#turns.add(async () => {
+      const lastUserId = await this.#lastUserId();
+      const user = users.find((candidate) => lastUserId !== null && candidate.id > lastUserId) ?? users[0];
+      if (user) await this.#remember(user.id);
+      return user;
+    });
   }
 
   // A broken store makes the turns less fair. It must never cost a lead.

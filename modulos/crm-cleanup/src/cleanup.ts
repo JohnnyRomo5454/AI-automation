@@ -1,7 +1,10 @@
 import {
   createLogger,
+  mergedInto,
+  MERGED_INTO_FIELD,
   normalizeEmail,
   normalizePhone,
+  properName,
   type AiAdapter,
   type Contact,
   type CrmAdapter,
@@ -10,11 +13,7 @@ import {
 } from "../../../src/core/index.ts";
 import { parseConfig, type CleanupConfig } from "./config.ts";
 import { findDuplicates, stillAlike, type DuplicateGroup } from "./duplicates.ts";
-import { properName } from "./names.ts";
-import { suggestFor, type SuggestionSource } from "./suggest.ts";
-
-/** Custom field of a contact that was merged into another one. */
-export const MERGED_INTO_FIELD = "merged_into";
+import { Suggester, type SuggestionSource } from "./suggest.ts";
 
 export type CleanField = "firstName" | "lastName" | "email" | "phone" | "company" | "language";
 
@@ -48,6 +47,8 @@ export interface Plan {
   issues: Issue[];
   /** Name of every contact that appears above. */
   names: Record<string, string>;
+  /** Contacts with an empty company or language whose messages were left for another run: see `suggestions.maxContacts`. */
+  unread: number;
 }
 
 export interface ApplyOptions {
@@ -86,8 +87,6 @@ export const contactName = ({ firstName, lastName }: Pick<Contact, "firstName" |
 const stored = (contact: Contact, field: CleanField): string | undefined =>
   field === "email" || field === "phone" ? (contact.asStored?.[field] ?? contact[field]) : contact[field];
 
-const isMerged = (contact: Contact): boolean => typeof contact.customFields[MERGED_INTO_FIELD] === "string";
-
 export class CrmCleanup {
   readonly #crm: CrmAdapter;
   readonly #ai: AiAdapter;
@@ -105,30 +104,33 @@ export class CrmCleanup {
 
   /** The dry run: reads the CRM and says what would change. Writes nothing. */
   async plan(): Promise<Plan> {
-    const contacts = (await this.#crm.listContacts()).filter((contact) => !isMerged(contact));
+    const contacts = (await this.#crm.listContacts()).filter((contact) => mergedInto(contact) === undefined);
     const [leads, deals, stages] = await Promise.all([this.#crm.listLeads(), this.#crm.listDeals(), this.#crm.listStages()]);
     const changes: Change[] = [];
     const issues: Issue[] = [];
-    const context = { crm: this.#crm, ai: this.#ai, config: this.#config, logger: this.#logger, contacts, leads };
+    const suggester = new Suggester({ crm: this.#crm, ai: this.#ai, config: this.#config, logger: this.#logger, contacts, leads });
 
     for (const contact of contacts) {
       const name = contactName({ firstName: properName(contact.firstName), ...(contact.lastName !== undefined && { lastName: properName(contact.lastName, { isLastName: true }) }) });
-      const add = (change: Omit<Change, "id" | "contactId" | "name">): void => void changes.push({ id: `${contact.id}:${change.field}`, contactId: contact.id, name, ...change });
+      const own = new Map<CleanField, Change>();
+      const add = (change: Omit<Change, "id" | "contactId" | "name">): void => {
+        // A typo fix and a format fix of the same field: the suggestion says it all.
+        own.delete(change.field);
+        own.set(change.field, { id: `${contact.id}:${change.field}`, contactId: contact.id, name, ...change });
+      };
       this.#format(contact, add);
       this.#check(contact, name, issues);
-      for (const { field, to, source, reason } of await suggestFor(context, contact)) {
+      for (const { field, to, source, reason } of await suggester.suggest(contact)) {
         const from = stored(contact, field);
-        // A typo fix and a format fix of the same field: the suggestion says it all.
-        const earlier = changes.findIndex((change) => change.id === `${contact.id}:${field}`);
-        if (earlier >= 0) changes.splice(earlier, 1);
         add({ field, ...(from !== undefined && { from }), to, kind: "suggestion", source, reason });
       }
+      changes.push(...own.values());
     }
 
     const duplicates = findDuplicates(contacts, { leads, deals, stages }, this.#config);
     const mentioned = new Set([...changes.map((change) => change.contactId), ...duplicates.flatMap((group) => group.contactIds)]);
     const names = Object.fromEntries(contacts.filter((contact) => mentioned.has(contact.id)).map((contact) => [contact.id, contactName(contact)]));
-    return { generatedAt: this.#now().toISOString(), contacts: contacts.length, changes, duplicates, issues, names };
+    return { generatedAt: this.#now().toISOString(), contacts: contacts.length, changes, duplicates, issues, names, unread: suggester.unread };
   }
 
   /** Writes the plan. Values that changed since the plan was made are left alone. */
@@ -179,7 +181,7 @@ export class CrmCleanup {
 
   async #applyChanges(contactId: string, changes: readonly Change[], report: ApplyReport): Promise<void> {
     const contact = await this.#crm.getContact(contactId);
-    const current = changes.filter((change) => stored(contact, change.field) === change.from && !isMerged(contact));
+    const current = changes.filter((change) => stored(contact, change.field) === change.from && mergedInto(contact) === undefined);
     report.stale.push(...changes.filter((change) => !current.includes(change)).map((change) => change.id));
     if (current.length === 0) return;
     await this.#crm.updateContact(contactId, Object.fromEntries(current.map((change) => [change.field, change.to])));
@@ -195,11 +197,11 @@ export class CrmCleanup {
    */
   async #merge(group: DuplicateGroup, report: ApplyReport): Promise<void> {
     const [kept, ...others] = await Promise.all(group.contactIds.map((id) => this.#crm.getContact(id)));
-    if (!kept || isMerged(kept)) {
+    if (!kept || mergedInto(kept) !== undefined) {
       report.stale.push(group.id);
       return;
     }
-    const open = others.filter((other) => !isMerged(other));
+    const open = others.filter((other) => mergedInto(other) === undefined);
     const duplicates = open.filter((other) => [kept, ...open].some((one) => one.id !== other.id && stillAlike(one, other, this.#config)));
     if (duplicates.length === 0) {
       report.stale.push(group.id);

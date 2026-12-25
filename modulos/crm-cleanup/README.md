@@ -26,7 +26,7 @@ flowchart LR
 - A value somebody changed after the report is left alone.
 - Every change is written in a note on the contact, with the old value.
 
-**What "merge" means.** CRM APIs differ too much to delete or move records safely, so the module completes the contact that is kept (the one with sales, then with more history), tags the others `duplicate` with `merged_into`, and leaves one task to delete them in your CRM. If any copy asked not to be contacted, all of them are marked. Until you delete them, a new form with the old email of a duplicate can still land on it.
+**What "merge" means.** CRM APIs differ too much to delete or move records safely, so the module completes the contact that is kept (the one with sales, then with more history), tags the others `duplicate` with `merged_into`, and leaves one task to delete them in your CRM. If any copy asked not to be contacted, all of them are marked. Until you delete them, [lead capture](../lead-capture/README.md) sends a new form with the old email of a duplicate to the contact that was kept.
 
 ## AI features
 
@@ -36,7 +36,7 @@ flowchart LR
 
 The other suggestions are fixed rules: company from the email domain or from colleagues, last name from `first.last@`, language from their messages, and typos such as `gmial.com` (`emailTypos` in the config).
 
-**Limits.** AI does not decide who is a duplicate and never writes by itself. Its answer is used only if it appears word for word in the text. Suggestions are applied only with `suggestions: true`. Emails and phones are removed from the text before it goes to the model. Turn AI off with `ai.enabled: false`.
+**Limits.** AI does not decide who is a duplicate and never writes by itself. Its answer is used only if it appears word for word in the text. Suggestions are applied only with `suggestions: true`. Emails and phones are removed from the text before it goes to the model. Each run reads the messages of 500 contacts, starting with the ones that changed last, and the report says how many are left: a large CRM cannot spend your AI budget in one morning. Turn AI off with `ai.enabled: false`.
 
 ## How it adapts to your process
 
@@ -47,7 +47,7 @@ Start from [`config.example.json`](config.example.json).
 | `phone` | Country code and length of your local numbers |
 | `fixNameCase` | Fix all-lowercase and ALL-CAPS names |
 | `duplicates` | Similar names, shared mailboxes, the tag, which permissions belong to one number |
-| `suggestions` | On or off, and which email domains say nothing |
+| `suggestions` | On or off, which email domains say nothing, and how many contacts are read in depth in each run (`maxContacts`, 500) |
 
 ## Supported CRMs
 

@@ -1,6 +1,9 @@
 import {
+  compatibleNames,
   createLogger,
-  MemoryQueue,
+  KeyedQueue,
+  mergedInto,
+  nameParts,
   normalizeEmail,
   normalizePhone,
   REPLIED_AT_FIELD,
@@ -83,13 +86,14 @@ export class LeadCapture {
   readonly #fetchFacebookLead: LeadCaptureOptions["fetchFacebookLead"];
   readonly #logger: Logger;
   readonly #now: () => Date;
-  /** One at a time: two entries of the same person at once must not create two contacts. */
-  readonly #queue = new MemoryQueue({ concurrency: 1 });
+  /** Several people at once, and one entry of each person at a time: two together must not create two contacts. */
+  readonly #queue: KeyedQueue;
 
   constructor(options: LeadCaptureOptions) {
     this.#crm = options.crm;
     this.#ai = options.ai;
     this.#config = parseConfig(options.config);
+    this.#queue = new KeyedQueue({ concurrency: this.#config.concurrency });
     this.#logger = options.logger ?? createLogger({ scope: "lead-capture" });
     this.#fetchFacebookLead = options.fetchFacebookLead;
     this.#now = options.now ?? (() => new Date());
@@ -110,31 +114,35 @@ export class LeadCapture {
   async captureFacebook(payload: unknown): Promise<FacebookResult[]> {
     const fetchLead = this.#fetchFacebookLead;
     if (!fetchLead) throw new Error("Facebook leads need the fetchFacebookLead option");
-    const results: FacebookResult[] = [];
-    for (const leadgenId of readFacebookWebhook(payload)) {
-      try {
-        const lead = normalizeFacebookLead(await fetchLead(leadgenId), this.#config.form);
-        results.push({ leadgenId, result: await this.capture(lead) });
-      } catch (error) {
-        this.#logger.error("Facebook lead failed", { leadgenId, error });
-        results.push({ leadgenId, error });
-      }
-    }
-    return results;
+    return Promise.all(
+      readFacebookWebhook(payload).map(async (leadgenId): Promise<FacebookResult> => {
+        try {
+          const lead = normalizeFacebookLead(await fetchLead(leadgenId), this.#config.form);
+          return { leadgenId, result: await this.capture(lead) };
+        } catch (error) {
+          this.#logger.error("Facebook lead failed", { leadgenId, error });
+          return { leadgenId, error };
+        }
+      }),
+    );
   }
 
   /** Entry point for any other source, once converted to `IncomingLead`. */
-  capture(incoming: IncomingLead): Promise<CaptureResult> {
-    return this.#queue.add(() => this.#process(incoming));
-  }
-
-  async #process(incoming: IncomingLead): Promise<CaptureResult> {
+  async capture(incoming: IncomingLead): Promise<CaptureResult> {
     if (incoming.spam) return this.#reject(incoming, "spam");
     const entry = this.#clean(incoming);
-    if (entry.email === undefined && entry.phone === undefined) return this.#reject(incoming, "no_contact_data");
+    const person = [entry.email, entry.phone].filter((key) => key !== undefined);
+    if (person.length === 0) return this.#reject(incoming, "no_contact_data");
+    return this.#queue.add(person, () => this.#process(entry));
+  }
 
-    const { contact: known, other } = await this.#findContact(entry);
-    const leads = known ? await this.#crm.listLeads({ contactId: known.id }) : [];
+  async #process(entry: CleanLead): Promise<CaptureResult> {
+
+    const { contact: found, other } = await this.#findContact(entry);
+    const known = found && (await this.#keptOne(found));
+    // The leads of a merged duplicate stay with it until a person moves them.
+    const ids = [...new Set([found?.id, known?.id])].filter((id) => id !== undefined);
+    const leads = (await Promise.all(ids.map((contactId) => this.#crm.listLeads({ contactId })))).flat();
 
     const entryKey = entry.externalId === undefined ? undefined : `${entry.source}:${entry.externalId}`;
     const processed = entryKey === undefined ? undefined : leads.find((lead) => this.#entries(lead).includes(entryKey));
@@ -222,11 +230,27 @@ export class LeadCapture {
   }
 
   /** Email first, because families and offices share phones. `other` is a second contact with the same phone. */
-  async #findContact({ email, phone }: CleanLead): Promise<{ contact?: Contact; other?: Contact }> {
+  async #findContact(entry: CleanLead): Promise<{ contact?: Contact; other?: Contact }> {
+    const { email, phone } = entry;
     const [byEmail] = email === undefined ? [] : await this.#crm.listContacts({ email });
-    const [byPhone] = phone === undefined ? [] : await this.#crm.listContacts({ phone });
-    if (!byEmail) return byPhone ? { contact: byPhone } : {};
-    return { contact: byEmail, ...(byPhone && byPhone.id !== byEmail.id && { other: byPhone }) };
+    const samePhone = phone === undefined ? [] : await this.#crm.listContacts({ phone });
+    const contact = byEmail ?? samePhone.find((one) => this.#isSamePerson(one, entry));
+    const other = samePhone.find(({ id }) => id !== contact?.id);
+    return { ...(contact && { contact }), ...(other && { other }) };
+  }
+
+  /** Only the phone matches. With another email and another name it is another person, and the answer must reach them. */
+  #isSamePerson(contact: Contact, entry: CleanLead): boolean {
+    return entry.email === undefined || contact.email === undefined || compatibleNames(nameParts(contact), this.#nameOf(entry));
+  }
+
+  #nameOf = ({ firstName = "", lastName }: CleanLead) => nameParts({ firstName, ...(lastName !== undefined && { lastName }) });
+
+  /** A duplicate that was merged leads to the contact that was kept. */
+  async #keptOne(contact: Contact): Promise<Contact> {
+    const id = mergedInto(contact);
+    if (id === undefined) return contact;
+    return this.#crm.getContact(id).catch(() => contact);
   }
 
   async #isActiveUser(id: string | undefined): Promise<boolean> {
@@ -267,6 +291,9 @@ export class LeadCapture {
       }
     }
     if (contact.firstName === "Unknown" && entry.firstName) changes.firstName = entry.firstName;
+    else if (entry.firstName && !compatibleNames(nameParts(contact), this.#nameOf(entry))) {
+      entry.warnings.push(`They wrote as "${[entry.firstName, entry.lastName].filter(Boolean).join(" ")}" (the contact is "${[contact.firstName, contact.lastName].filter(Boolean).join(" ")}").`);
+    }
     // Someone may have reassigned the contact by hand: an active salesperson is never replaced.
     if (ownerId !== undefined && !(await this.#isActiveUser(contact.ownerId))) changes.ownerId = ownerId;
     return this.#crm.updateContact(contact.id, changes);

@@ -11,5 +11,6 @@
   "form": {
     "fieldNames": { "service": ["project type"], "message": ["how can we help"] },
     "honeypot": "website_url"
-  }
+  },
+  "concurrency": 5
 }

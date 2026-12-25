@@ -6,6 +6,7 @@ Un reporte de todo lo que está mal en los contactos y una sola confirmación pa
 - **Duplicados** por email, teléfono y nombre parecido. Los dudosos solo se unen si se piden. "Unir" completa el contacto principal, marca los otros y deja una tarea para borrarlos.
 - **Teléfonos en E.164**, emails en minúsculas y nombres bien escritos.
 - **Campos vacíos** como sugerencia: empresa (la IA la lee de mensajes y notas, o sale del dominio), apellido e idioma.
+- **Con tope:** cada vuelta lee a fondo 500 contactos, los que cambiaron último, y el reporte dice cuántos faltan. Un CRM grande no puede gastar tu presupuesto de IA en una mañana.
 
 ## Demo
 
@@ -21,4 +22,4 @@ Flujo de n8n para importar (versión reducida): [`n8n/crm-cleanup.json`](n8n/crm
 
 **Para un cliente**, se enciende en su `client.json`: canales, webhooks y horario ya están conectados ([guía](../../docs/client-guide.es.md)). Estos pasos son para usar el módulo suelto.
 
-En [`config.example.json`](config.example.json): código de país, mayúsculas, duplicados, sugerencias e IA (`ai.enabled: false` la apaga).
+En [`config.example.json`](config.example.json): código de país, mayúsculas, duplicados, sugerencias (`maxContacts` es el tope) e IA (`ai.enabled: false` la apaga).

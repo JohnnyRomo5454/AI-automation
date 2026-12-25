@@ -11,5 +11,6 @@
   },
   "whatsapp": { "optInSources": ["whatsapp"], "optInTag": "whatsapp_opt_in" },
   "ai": { "enabled": true, "tone": "friendly and short", "timeoutMs": 10000 },
-  "rules": { "sources": [], "maxLeadAgeMinutes": 60, "cooldownHours": 24, "targetSeconds": 60 }
+  "rules": { "sources": [], "maxLeadAgeMinutes": 60, "cooldownHours": 24, "targetSeconds": 60 },
+  "concurrency": 5
 }

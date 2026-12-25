@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLogger, MockAi, MockCrm, type AiAdapter, type CrmSnapshot } from "../../../src/core/index.ts";
+import { createLogger, MERGED_INTO_FIELD, MockAi, MockCrm, type AiAdapter, type CrmSnapshot } from "../../../src/core/index.ts";
 import facebookLead from "../fixtures/facebook-lead.json" with { type: "json" };
 import facebookWebhook from "../fixtures/facebook-webhook.json" with { type: "json" };
 import { LeadCapture, type CapturedLead, type CaptureResult, type LeadCaptureOptions } from "./index.ts";
@@ -133,6 +133,32 @@ describe("a known person", () => {
     expect(notes()[0]).toContain(`Possible duplicate: ${byPhone.id}`);
   });
 
+  it("does not take somebody else for the owner of a shared phone", async () => {
+    const { crm, capture, notes } = setup();
+    const known = await crm.createContact({ firstName: "Laura", lastName: "Smith", email: laura.email, phone: laura.phone });
+    // The office phone. The answer must reach Marco and not Laura.
+    const marco = captured(await capture.captureWebForm({ name: "Marco Ruiz", email: "marco@example.test", phone: laura.phone }));
+    expect(marco.status).toBe("created");
+    await expect(crm.getContact(marco.contactId)).resolves.toMatchObject({ firstName: "Marco", email: "marco@example.test" });
+    expect(notes()[0]).toContain(`Possible duplicate: ${known.id}`);
+    // The same person with a second address is still the same person.
+    await expect(capture.captureWebForm({ name: "Laura Smith", email: "laura.smith@example.test", phone: laura.phone })).resolves.toMatchObject({ contactId: known.id });
+    // With nothing but the phone there is one contact to answer to, and the note says who signed.
+    await expect(capture.captureWebForm({ name: "Pedro Gil", phone: laura.phone, message: "Hi" })).resolves.toMatchObject({ contactId: known.id });
+    expect(notes().at(-1)).toContain('They wrote as "Pedro Gil" (the contact is "Laura Smith")');
+  });
+
+  it("goes to the contact that was kept when it matches a merged duplicate", async () => {
+    const { crm, capture } = setup();
+    const kept = await crm.createContact({ firstName: "Laura", lastName: "Smith", email: "laura.smith@example.test" });
+    const duplicate = await crm.createContact({ firstName: "Laura", email: laura.email, customFields: { [MERGED_INTO_FIELD]: kept.id } });
+    const open = await crm.createLead({ contactId: duplicate.id, message: "Before" });
+    await expect(capture.captureWebForm({ ...laura, phone: undefined })).resolves.toMatchObject({ status: "updated", contactId: kept.id, leadId: open.id });
+    // Somebody deleted the one that was kept: the lead is not lost.
+    const orphan = await crm.createContact({ firstName: "Tom", email: "tom@example.test", customFields: { [MERGED_INTO_FIELD]: "gone" } });
+    await expect(capture.captureWebForm({ name: "Tom", email: "tom@example.test" })).resolves.toMatchObject({ contactId: orphan.id });
+  });
+
   it("warns the team when the person asked not to be contacted", async () => {
     const { crm, capture, notes } = setup();
     await crm.createContact({ firstName: "Laura", email: laura.email, doNotContact: true });
@@ -146,6 +172,30 @@ describe("a known person", () => {
     const results = await Promise.all([capture.captureWebForm(laura), capture.captureWebForm(laura)]);
     expect(results.map((result) => result.status)).toEqual(["created", "updated"]);
     expect(crm.snapshot().contacts).toHaveLength(1);
+  });
+
+  it("is saved together with many others after an advert, with fair turns", async () => {
+    const { crm, capture } = setup();
+    let running = 0;
+    let most = 0;
+    const createContact = crm.createContact.bind(crm);
+    crm.createContact = async (input) => {
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      running--;
+      return createContact(input);
+    };
+    // Two of the twelve fill in the form twice, once with the email and once with the same phone.
+    const people = Array.from({ length: 12 }, (_, i) => ({ name: `Person ${i}`, email: `person${i}@example.test`, phone: `512-555-01${10 + i}`, message: "How much is a repair?" }));
+    const again = people.slice(0, 2).map(({ name, phone, message }) => ({ name, phone, message }));
+    const results = await Promise.all([...people, ...again].map((form) => capture.captureWebForm(form)));
+    expect(crm.snapshot().contacts).toHaveLength(12);
+    expect(crm.snapshot().leads).toHaveLength(12);
+    expect(results.slice(12).map(({ status }) => status)).toEqual(["updated", "updated"]);
+    expect(most).toBe(5);
+    const turns = new Map<string | undefined, number>();
+    for (const { ownerId } of crm.snapshot().leads) turns.set(ownerId, (turns.get(ownerId) ?? 0) + 1);
+    expect(Math.max(...turns.values()) - Math.min(...turns.values())).toBeLessThanOrEqual(1);
   });
 });
 

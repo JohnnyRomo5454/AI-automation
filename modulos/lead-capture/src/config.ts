@@ -47,6 +47,8 @@ const configSchema = z.strictObject({
       honeypot: z.string().default(""),
     })
     .prefault({}),
+  /** People at the same time. The entries of one person always go one by one. */
+  concurrency: z.int().min(1).max(20).default(5),
 });
 
 export type LeadCaptureConfig = z.output<typeof configSchema>;

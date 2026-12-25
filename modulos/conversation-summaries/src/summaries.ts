@@ -3,7 +3,7 @@ import {
   findItems,
   fold,
   localDate,
-  MemoryQueue,
+  KeyedQueue,
   phrasePattern,
   withoutContactData,
   withTimeout,
@@ -82,8 +82,8 @@ export class ConversationSummaries {
   readonly #config: SummariesConfig;
   readonly #logger: Logger;
   readonly #now: () => Date;
-  /** One at a time: the same webhook delivered twice must not save twice. */
-  readonly #queue = new MemoryQueue({ concurrency: 1 });
+  /** Several at once, and one of each record at a time: the same webhook delivered twice must not save twice. */
+  readonly #queue = new KeyedQueue({ concurrency: 3 });
 
   constructor(options: ConversationSummariesOptions) {
     this.#crm = options.crm;
@@ -96,7 +96,8 @@ export class ConversationSummaries {
 
   /** Call it from the webhook of your phone or mail system. */
   process(conversation: Conversation): Promise<Summary> {
-    return this.#queue.add(() => this.#process(conversation));
+    const { type, id } = conversation.target;
+    return this.#queue.add([`${type}:${id}`], () => this.#process(conversation));
   }
 
   async #process(conversation: Conversation): Promise<Summary> {

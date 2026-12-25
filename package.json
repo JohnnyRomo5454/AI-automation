@@ -17,6 +17,7 @@
     "site": "tsx scripts/build-site.ts",
     "demo": "tsx scripts/demo-core.ts",
     "client": "tsx scripts/client.ts",
+    "load": "tsx scripts/load.ts",
     "demo:lead-capture": "tsx modulos/lead-capture/demo.ts",
     "demo:instant-reply": "tsx modulos/instant-reply/demo.ts",
     "demo:follow-up": "tsx modulos/follow-up/demo.ts",

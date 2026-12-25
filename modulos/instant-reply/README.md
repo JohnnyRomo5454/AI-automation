@@ -59,6 +59,7 @@ Start from [`config.example.json`](config.example.json). Every option has a defa
 | `rules.maxLeadAgeMinutes` | Imports and old leads get nothing |
 | `rules.cooldownHours` | One automatic reply per person in this time |
 | `rules.targetSeconds` | Slower replies are flagged in the note |
+| `concurrency` | People answered at the same time. After an advert, more is faster, up to the limit of your CRM |
 
 A person is never answered twice for the same lead, and `doNotContact` is always respected.
 
@@ -119,4 +120,4 @@ await replies.reply(leadId);
 
 A WhatsApp channel is the same with `name: "whatsapp"`: send `message.template` when present, `message.body` otherwise.
 
-**One process at a time.** Replies are queued in memory, which is what stops a repeated event from sending twice.
+**One process at a time.** The leads of one person wait for each other in memory, which is what stops a repeated event from sending twice. How long people wait when many write at once is measured in the [client guide](../../docs/client-guide.md#8-how-far-it-grows).

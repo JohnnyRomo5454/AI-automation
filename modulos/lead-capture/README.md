@@ -24,6 +24,7 @@ flowchart LR
 ```
 
 - **No duplicates.** Matches by email, then by phone, whatever the format: `(512) 555-0101` and `+1 512.555.0101` are the same person.
+- **A shared phone is not a person.** With another email and another name, somebody from the same family or office gets their own contact and their own answer, and the note names the other one.
 - **Nothing gets overwritten.** Empty fields are filled. If a value is different, the note shows both and a person decides.
 - **Fair turns.** Round-robin among active users, and the turn survives a restart. Returning customers keep their salesperson.
 - **Writing again counts.** A new request on an open lead is marked as a reply, so [follow-ups](../follow-up/README.md) stop and the team is told someone is waiting.
@@ -54,6 +55,7 @@ Everything is in [`config.example.json`](config.example.json). Every option has 
 | `hotLead.createTask`, `hotLead.dueInMinutes` | The urgent task and its deadline |
 | `form.fieldNames` | The names your forms use for each field |
 | `form.honeypot` | Hidden field that catches bots |
+| `concurrency` | People saved at the same time. The entries of one person always go one by one |
 
 Fields it does not recognize are kept in the note. Another source (chat, landing page, CSV) only needs to be converted to `IncomingLead` and passed to `capture()`.
 
@@ -105,7 +107,7 @@ await capture.captureWebForm(request.body);
 await capture.captureFacebook(request.body);
 ```
 
-**One process at a time.** Entries are queued in memory, which is what prevents duplicates when two arrive together. To run several copies, put a shared queue in front.
+**One process at a time.** The entries of one person wait for each other in memory, which is what prevents duplicates when two arrive together. To run several copies, put a shared queue in front.
 
 **Facebook Lead Ads**
 

@@ -4,6 +4,7 @@ import {
   daysBetween,
   detectLanguage,
   localDate,
+  KeyedQueue,
   MemoryQueue,
   normalizePhone,
   yesOrNo,
@@ -99,6 +100,8 @@ export class StaffHours {
   readonly #log: TimeLog;
   /** One change at a time: a "yes" sent twice must not count twice. */
   readonly #queue = new MemoryQueue({ concurrency: 1 });
+  /** A crew writes at the end of the day, all together. Reading a message takes seconds, so several are read at once. */
+  readonly #people = new KeyedQueue({ concurrency: 5 });
 
   constructor(options: StaffHoursOptions) {
     this.#crm = options.crm;
@@ -121,18 +124,31 @@ export class StaffHours {
   }
 
   /** Call it from the WhatsApp or SMS webhook, and send back the reply. */
-  handleMessage(message: { from: string; text: string }): Promise<MessageResult> {
-    return this.#queue.add(async () => {
-      const phone = normalizePhone(message.from);
-      const employee = this.#config.employees.find((item) => item.active && item.phone !== undefined && normalizePhone(item.phone) === phone);
-      if (!phone || !employee) {
-        this.#logger.warn("Message from a number that is not an employee");
-        return { status: "ignored", entries: [] };
-      }
-      const language: Language = employee.language ?? detectLanguage(message.text, this.#config.defaultLanguage);
+  async handleMessage(message: { from: string; text: string }): Promise<MessageResult> {
+    const phone = normalizePhone(message.from);
+    const employee = this.#config.employees.find((item) => item.active && item.phone !== undefined && normalizePhone(item.phone) === phone);
+    // Customers write to the same number: they do not wait for the crew.
+    if (!phone || !employee) {
+      this.#logger.warn("Message from a number that is not an employee");
+      return { status: "ignored", entries: [] };
+    }
+    const language: Language = employee.language ?? detectLanguage(message.text, this.#config.defaultLanguage);
+    return this.#people.add([employee.id], async () => {
       const answer = yesOrNo(message.text);
-      if (answer !== undefined) return this.#answer(employee, language, answer === "yes");
-      return this.#record(employee, language, message.text);
+      if (answer !== undefined) return this.#queue.add(() => this.#answer(employee, language, answer === "yes"));
+      const found = await this.#read(message.text);
+      return this.#queue.add(() => this.#record(employee, language, message.text, found));
+    });
+  }
+
+  #read(message: string): ReturnType<typeof understand> {
+    return understand({
+      ai: this.#ai,
+      message,
+      today: this.#today(),
+      useAi: this.#config.ai.enabled,
+      timeoutMs: this.#config.ai.timeoutMs,
+      maxBackdateDays: this.#config.maxBackdateDays,
     });
   }
 
@@ -169,17 +185,9 @@ export class StaffHours {
     return `• ${entry.hours} h · ${entry.date} · ${entry.project}`;
   }
 
-  async #record(employee: Employee, language: Language, message: string): Promise<MessageResult> {
+  async #record(employee: Employee, language: Language, message: string, found: Awaited<ReturnType<typeof understand>>): Promise<MessageResult> {
     const words = TEXT[language];
     const today = this.#today();
-    const found = await understand({
-      ai: this.#ai,
-      message,
-      today,
-      useAi: this.#config.ai.enabled,
-      timeoutMs: this.#config.ai.timeoutMs,
-      maxBackdateDays: this.#config.maxBackdateDays,
-    });
     const question = (reply: string): MessageResult => ({ status: "question", reply, employeeId: employee.id, entries: [] });
 
     if (found.some((item) => item.unclear)) return question(words.unclear);

@@ -37,6 +37,11 @@ const configSchema = z.strictObject({
       freeEmailDomains: z.array(z.string()).default(FREE_EMAIL),
       /** Mistyped domain and the right one. */
       emailTypos: z.record(z.string(), z.string()).default(EMAIL_TYPOS),
+      /**
+       * Contacts whose messages and notes are read in one run to find a company or a language, starting with what
+       * changed last. Each one costs some requests to the CRM and may cost one of AI.
+       */
+      maxContacts: z.int().min(0).default(500),
     })
     .prefault({}),
   ai: z

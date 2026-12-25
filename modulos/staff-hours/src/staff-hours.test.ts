@@ -213,6 +213,29 @@ describe("understanding a message", () => {
   });
 });
 
+describe("a crew that writes at the same time", () => {
+  it("is read together, each person in order, and a customer does not wait for them", async () => {
+    const ai: AiAdapter = new MockAi();
+    const extract = ai.extract.bind(ai);
+    let waiting = 0;
+    let most = 0;
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    ai.extract = async (request) => {
+      most = Math.max(most, ++waiting);
+      await held;
+      return extract(request);
+    };
+    const t = await setup({}, { ai });
+    const crew = Promise.all([t.say("8h Main St"), t.say("yes"), t.say("6h Oak Avenue", MIKE)]);
+    await expect(t.say("Hi, how much is a repair?", "+15125550199")).resolves.toMatchObject({ status: "ignored" });
+    expect(most).toBe(2);
+    release();
+    expect((await crew).map(({ status }) => status)).toEqual(["confirm", "saved", "confirm"]);
+    expect((await t.staff.entries()).map(({ hours, status }) => [hours, status])).toEqual([[8, "confirmed"], [6, "pending"]]);
+  });
+});
+
 describe("confirming", () => {
   it("pays only after yes", async () => {
     const t = await setup();

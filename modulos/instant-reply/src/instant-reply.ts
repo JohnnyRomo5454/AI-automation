@@ -7,7 +7,7 @@ import {
   formatOpening,
   hasWhatsAppOptIn,
   isWithinBusinessHours,
-  MemoryQueue,
+  KeyedQueue,
   nextOpening,
   safeName,
   safeValue,
@@ -104,13 +104,14 @@ export class InstantReply {
   readonly #now: () => Date;
   readonly #retry: RetryOptions;
   readonly #onResult: ((result: ReplyResult) => void) | undefined;
-  /** One at a time, so the same lead delivered twice is answered once. */
-  readonly #queue = new MemoryQueue({ concurrency: 1 });
+  /** Several people at once, and one lead of each person at a time: the same one delivered twice is answered once. */
+  readonly #queue: KeyedQueue;
 
   constructor(options: InstantReplyOptions) {
     this.#crm = options.crm;
     this.#ai = options.ai;
     this.#config = parseConfig(options.config);
+    this.#queue = new KeyedQueue({ concurrency: this.#config.concurrency });
     this.#alerts = options.alerts;
     this.#logger = options.logger ?? createLogger({ scope: "instant-reply" });
     this.#now = options.now ?? (() => new Date());
@@ -127,13 +128,19 @@ export class InstantReply {
   start(): () => void {
     return this.#crm.on("lead.created", (event) => {
       // `reply` does not throw; this covers an `onResult` of yours that does.
-      this.reply(event.record.id).catch((error: unknown) => this.#logger.error("Instant reply handler failed", { error }));
+      this.#replyTo(event.record.contactId, event.record.id).catch((error: unknown) => this.#logger.error("Instant reply handler failed", { error }));
     });
   }
 
   /** Replies to one lead. Safe to call twice. It never throws: failures come back as a result. */
   async reply(leadId: string): Promise<ReplyResult> {
-    return this.#queue.add(async () => {
+    // When the lead cannot be read, the reply itself says why.
+    const person = await this.#crm.getLead(leadId).then(({ contactId }) => contactId, () => leadId);
+    return this.#replyTo(person, leadId);
+  }
+
+  #replyTo(contactId: string, leadId: string): Promise<ReplyResult> {
+    return this.#queue.add([contactId], async () => {
       let result: ReplyResult;
       try {
         result = await this.#process(leadId);

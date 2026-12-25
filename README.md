@@ -8,7 +8,7 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 **[Try the live demo](https://johnnyromo5454.github.io/AI-automation/)** ([en español](https://johnnyromo5454.github.io/AI-automation/#es)) · [All 15 modules](https://johnnyromo5454.github.io/AI-automation/modules/)
 
-[![The live demo: every message of the day in one line, and the two customers who wait for a person in orange](docs/site/app/preview.jpg)](https://johnnyromo5454.github.io/AI-automation/)
+[![The live demo: every message of the day in one line, and the two customers who wait for a person in pink](docs/site/app/preview.jpg)](https://johnnyromo5454.github.io/AI-automation/)
 
 Write like a customer and watch every step: the first answer, the visit in the calendar, and what is passed to a person. The data is invented and the AI is simulated: a small set of rules written for the browser. It does not run the modules below, except for the rule that respects "don't text me again", which is the same file.
 
@@ -59,6 +59,7 @@ npm run client -- start blue-sky
 - **What is special goes apart.** A rule, a webhook or a provider of their own lives in `extensions.ts`, and the modules stay the same for everybody.
 - **A test mode** sends every message to you, until you decide to go live.
 - **One process per client**, with Docker or without it. They share no keys, data or problems.
+- **Its limits are measured.** `npm run load` plays an advert that brings 100 people in the same second ([how far it grows](docs/client-guide.md#8-how-far-it-grows)).
 
 See it with the invented client: `npm run client -- start example --demo`. The [client guide](docs/client-guide.md) ([español](docs/client-guide.es.md)) goes from the questions of the first call to going live, and says how far it grows.
 

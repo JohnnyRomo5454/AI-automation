@@ -1,5 +1,6 @@
 /** Name capitalization and comparison. Pure functions, no CRM. */
-import { fold, type Contact } from "../../../src/core/index.ts";
+import { fold } from "../ai/text.ts";
+import type { Contact } from "./types.ts";
 
 /** Lowercase inside a name: "Juan de la Cruz", "Anna van Dyke". */
 const PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "van", "von", "der", "den", "da", "das", "dos", "di"]);

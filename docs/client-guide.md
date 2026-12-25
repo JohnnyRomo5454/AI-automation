@@ -197,12 +197,24 @@ docker compose up -d --build
 | | |
 |---|---|
 | More clients | One process each. They share nothing: not keys, not data, not problems |
-| More leads | Each run reads the CRM in lists and not lead by lead. In the [tests](../tests/client.test.ts), a run of the follow-ups over 300 leads makes fewer than 15 calls |
+| More leads | Each run reads the CRM in lists and not lead by lead. In the [tests](../tests/client.test.ts), a run of the follow-ups over 300 leads makes fewer than 15 calls. Looking for duplicates among 50,000 contacts takes 3 seconds |
+| Many at once | Five people are attended at the same time, and the messages of one person go in order. `concurrency` changes it in lead capture and instant reply |
 | More messages | They wait in line inside the process. An error answers 500, and the sender tries again |
+
+**An advert that works**, measured with `npm run load`: everybody writes at the same second, a CRM takes 200 ms and no more than 100 calls in 10 seconds (the limit of HubSpot), the AI 2.5 seconds and the email half a second. Nobody was lost or answered twice.
+
+| People at once | Half are answered in | The last one in |
+|---|---|---|
+| 20 | 25 s | 30 s |
+| 100 | 1 min 40 s | 2 min 30 s |
+| 300 | 5 min | 7 min 30 s |
+
+From 100 on, what sets the pace is the limit of the CRM: each new customer takes 14 calls. Times change a little in each run.
 
 **The limits, today:**
 
 - **One process per client.** Two at once would send twice. That is thousands of leads, not millions.
+- **The weekly look at the CRM reads 500 contacts in depth**, the ones that changed last (`suggestions.maxContacts` in `crm-cleanup`). Each one costs requests, and sometimes AI.
 - A CRM that gives pages of 100 needs 100 requests to read 10,000 contacts, and each kind of record is read once per run. With more, run the jobs less often with `schedule`.
 - A lead with nothing done in hours needs its notes, one request for each place. They are read once, and not in every run.
 - What is waiting in memory is lost if the server is switched off. The sender's retry covers it: check that yours retries.

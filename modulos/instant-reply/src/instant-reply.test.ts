@@ -205,6 +205,24 @@ describe("safety rules", () => {
     expect(t.email.sent).toHaveLength(1);
   });
 
+  it("answers a person once when two of their leads arrive together, and nobody waits for them", async () => {
+    const t = setup();
+    t.replies.start();
+    const [laura, marco] = await Promise.all([t.crm.createContact({ firstName: "Laura", email: "laura@example.test" }), t.crm.createContact({ firstName: "Marco", email: "marco@example.test" })]);
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const getContact = t.crm.getContact.bind(t.crm);
+    t.crm.getContact = async (id) => {
+      if (id === laura.id) await held;
+      return getContact(id);
+    };
+    for (const { id } of [laura, laura, marco]) await t.crm.createLead({ contactId: id, source: "web_form", message: "How much is it?" });
+    await vi.waitFor(() => expect(t.email.sent.map(({ to }) => to)).toEqual(["marco@example.test"]));
+    release();
+    await t.replies.onIdle();
+    expect(t.email.sent.map(({ to }) => to)).toEqual(["marco@example.test", "laura@example.test"]);
+  });
+
   it("does not answer the same person twice in a day", async () => {
     const t = setup();
     const first = await t.lead();

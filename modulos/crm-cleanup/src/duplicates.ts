@@ -1,7 +1,17 @@
 /** Which contacts look like the same person. Fixed rules: no AI decides who is who. */
-import { normalizeEmail, normalizePhone, type Contact, type Deal, type Lead, type Stage } from "../../../src/core/index.ts";
+import {
+  compatibleNames,
+  nameParts,
+  normalizeEmail,
+  normalizePhone,
+  similarNames,
+  type Contact,
+  type Deal,
+  type Lead,
+  type NameParts,
+  type Stage,
+} from "../../../src/core/index.ts";
 import type { CleanupConfig } from "./config.ts";
-import { compatibleNames, nameParts, similarNames, type NameParts } from "./names.ts";
 
 export type MatchedOn = "email" | "phone" | "name";
 
@@ -68,18 +78,20 @@ export function stillAlike(a: Contact, b: Contact, config: CleanupConfig): boole
   return compare(person(a, config), person(b, config), config) !== undefined;
 }
 
+const countBy = (records: readonly { contactId: string }[]): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const { contactId } of records) counts.set(contactId, (counts.get(contactId) ?? 0) + 1);
+  return counts;
+};
+
 /** The one with sales, then with more history, then with more data, then the oldest. */
 function keeper(history: History): (a: Person, b: Person) => number {
   const won = new Set(history.stages.filter((stage) => stage.outcome === "won").map((stage) => stage.id));
-  const score = ({ contact }: Person): number[] => {
-    const deals = history.deals.filter((deal) => deal.contactId === contact.id);
-    return [
-      deals.filter((deal) => won.has(deal.stageId)).length,
-      deals.length,
-      history.leads.filter((lead) => lead.contactId === contact.id).length,
-      [contact.lastName, contact.email, contact.phone, contact.company, contact.ownerId].filter(Boolean).length,
-    ];
-  };
+  const counts = [countBy(history.deals.filter((deal) => won.has(deal.stageId))), countBy(history.deals), countBy(history.leads)];
+  const score = ({ contact }: Person): number[] => [
+    ...counts.map((count) => count.get(contact.id) ?? 0),
+    [contact.lastName, contact.email, contact.phone, contact.company, contact.ownerId].filter(Boolean).length,
+  ];
   return (a, b) => {
     const [first, second] = [score(a), score(b)];
     const index = first.findIndex((value, i) => value !== second[i]);
@@ -87,12 +99,33 @@ function keeper(history: History): (a: Person, b: Person) => number {
   };
 }
 
-/** Pairs worth comparing: they share an email, a phone or a word of the name. */
-function candidates(people: readonly Person[]): [number, number][] {
+/**
+ * What two nearly equal names have in common, so a thousand people called Maria are not compared with each other:
+ * the same words, the same last name and initial, or the same text without one letter.
+ */
+function nameKeys({ first, last }: NameParts): string[] {
+  if (first.length === 0 || last.length === 0) return [];
+  const words = [...first, ...last];
+  const full = [...words.join(" ")];
+  return [
+    `w:${[...words].sort().join(" ")}`,
+    `l:${last.join(" ")}:${first[0]?.[0] ?? ""}`,
+    `t:${full.join("")}`,
+    ...full.map((_, index) => `t:${full.toSpliced(index, 1).join("")}`),
+  ];
+}
+
+/** Pairs worth comparing: they share an email, a phone or nearly all of the name. */
+function candidates(people: readonly Person[], byName: boolean): [number, number][] {
   const blocks = new Map<string, number[]>();
   people.forEach(({ email, phone, name }, index) => {
-    const keys = [email && `e:${email}`, phone && `p:${phone}`, ...[...name.first, ...name.last].filter((word) => word.length > 1).map((word) => `n:${word}`)];
-    for (const key of new Set(keys)) if (key) blocks.set(key, [...(blocks.get(key) ?? []), index]);
+    const keys = [email && `e:${email}`, phone && `p:${phone}`, ...(byName ? nameKeys(name) : [])];
+    for (const key of new Set(keys)) {
+      if (!key) continue;
+      const block = blocks.get(key);
+      if (block) block.push(index);
+      else blocks.set(key, [index]);
+    }
   });
   const pairs = new Map<string, [number, number]>();
   for (const block of blocks.values()) {
@@ -115,7 +148,7 @@ export function findDuplicates(contacts: readonly Contact[], history: History, c
   const cluster = people.map((_, index) => [index]);
   const found: { pair: [number, number]; match: Match }[] = [];
 
-  for (const [i, j] of candidates(people)) {
+  for (const [i, j] of candidates(people, config.duplicates.similarNames)) {
     const match = compare(people[i]!, people[j]!, config);
     if (!match) continue;
     found.push({ pair: [i, j], match });
@@ -139,10 +172,14 @@ export function findDuplicates(contacts: readonly Contact[], history: History, c
       conflicts: conflictsOf(sorted),
     });
   };
+  const strongIn = new Map<number[], Match[]>();
+  for (const { pair, match } of found) {
+    const members = cluster[pair[0]]!;
+    if (match.strong && members === cluster[pair[1]]) strongIn.set(members, [...(strongIn.get(members) ?? []), match]);
+  }
   for (const members of new Set(cluster)) {
     if (members.length < 2) continue;
-    const matches = found.filter(({ pair }) => members.includes(pair[0]) && members.includes(pair[1])).map((item) => item.match);
-    const strong = matches.filter((match) => match.strong);
+    const strong = strongIn.get(members) ?? [];
     build(members, "strong", strong, [...new Set(strong.map((match) => match.reason))].join("; "));
   }
   const reviewed = new Set<string>();

@@ -85,6 +85,8 @@ const configSchema = z.strictObject({
       targetSeconds: z.int().positive().default(60),
     })
     .prefault({}),
+  /** People at the same time. The leads of one person always go one by one. */
+  concurrency: z.int().min(1).max(20).default(5),
 });
 
 export type InstantReplyConfig = z.output<typeof configSchema>;

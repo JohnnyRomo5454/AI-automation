@@ -35,7 +35,7 @@ const REMEMBERED = 5000;
 export class Inbox {
   readonly #options: InboxOptions;
   /** Providers deliver again what they think that did not arrive. */
-  readonly #seen = new Set<string>();
+  readonly #seen = new Map<string, Promise<InboxResult>>();
 
   constructor(options: InboxOptions) {
     this.#options = options;
@@ -72,12 +72,18 @@ export class Inbox {
 
   async #once(id: string | undefined, work: () => Promise<InboxResult>): Promise<InboxResult> {
     if (id === undefined) return work();
-    if (this.#seen.has(id)) return { handledBy: "repeated" };
-    this.#seen.add(id);
-    const [oldest] = this.#seen;
+    const first = this.#seen.get(id);
+    if (first) {
+      // The first delivery may still be running. If it fails this one fails too, and the sender tries again.
+      await first;
+      return { handledBy: "repeated" };
+    }
+    const running = work();
+    this.#seen.set(id, running);
+    const [oldest] = this.#seen.keys();
     if (this.#seen.size > REMEMBERED && oldest !== undefined) this.#seen.delete(oldest);
     try {
-      return await work();
+      return await running;
     } catch (error) {
       this.#seen.delete(id);
       throw error;

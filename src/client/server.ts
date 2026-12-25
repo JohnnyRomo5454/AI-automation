@@ -52,6 +52,9 @@ export interface ServerOptions {
   maxBytes?: number;
 }
 
+/** A signature is computed over the whole body, so a stranger can make us read this much. Providers send far less. */
+const MAX_SIGNED_BYTES = 1024 * 1024;
+
 class TooLarge extends Error {}
 
 async function readBody(request: IncomingMessage, maxBytes: number): Promise<string> {
@@ -93,7 +96,7 @@ export function createHookServer({ hooks, token, logger = createLogger({ scope: 
     const early: HookRequest = { method, query: url.searchParams, rawBody: "", header, json: () => undefined };
     // The token is checked before reading the body, so a stranger cannot make us read megabytes.
     if (hook.auth === "token" && !sameSecret(tokenOf(early), token)) return { status: 401, body: { error: "Wrong or missing token" } };
-    const rawBody = method === "POST" ? await readBody(incoming, maxBytes) : "";
+    const rawBody = method === "POST" ? await readBody(incoming, hook.auth === "token" ? maxBytes : Math.min(maxBytes, MAX_SIGNED_BYTES)) : "";
     const request: HookRequest = {
       ...early,
       rawBody,

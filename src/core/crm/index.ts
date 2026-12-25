@@ -11,8 +11,10 @@ export { SALESFORCE_FIELDS, SalesforceCrm, type SalesforceOptions } from "./adap
 export { GoogleSheetsCrm, SHEETS_ID_COLUMN, type SheetsOptions } from "./adapters/sheets.ts";
 export { CRM_TABLES, TableCrm, type TableCrmOptions, type TableKey, type TablesConfig, type TableStore } from "./adapters/tables.ts";
 export * from "./billing.ts";
+export * from "./merged.ts";
 export * from "./mock-data.ts";
 export * from "./mock.ts";
+export * from "./names.ts";
 export * from "./normalize.ts";
 export * from "./types.ts";
 export * from "./run.ts";

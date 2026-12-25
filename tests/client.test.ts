@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import example from "../clients/example/client.json" with { type: "json" };
 import extensions from "../clients/example/extensions.ts";
 import {
@@ -165,6 +165,15 @@ describe("the webhooks", () => {
     // The connection may close before the answer is read.
     expect(answer?.status ?? 413).toBe(413);
   });
+
+  it("read little from who has not proved anything yet", async () => {
+    const { post } = await setup({ "lead-capture": {} }).start();
+    const big = JSON.stringify({ message: "x".repeat(2 * 1024 * 1024) });
+    const answer = await post("/hooks/whatsapp", big, { "x-hub-signature-256": "sha256=00" }).catch(() => undefined);
+    expect(answer?.status ?? 413).toBe(413);
+    // With the token, the picture of a receipt fits.
+    expect((await post("/hooks/forms", big)).status).toBe(200);
+  });
 });
 
 describe("what people write back", () => {
@@ -206,6 +215,29 @@ describe("what people write back", () => {
     expect((await write("Hello", "15125550101", "wamid.same")).status).toBe(500);
     t.crm.listContacts = list;
     expect(await (await write("Hello", "15125550101", "wamid.same")).json()).toEqual({ handled: ["lead"] });
+  });
+
+  it("is not lost when it arrives again while the first one is running, and that one fails", async () => {
+    const t = setup({ "follow-up": {} });
+    const { write } = await t.start();
+    const contact = await t.crm.createContact({ firstName: "Laura", phone: "+15125550101" });
+    const lead = await t.crm.createLead({ contactId: contact.id, source: "web_form" });
+    const list = t.crm.listContacts.bind(t.crm);
+    let calls = 0;
+    let fail = (): void => undefined;
+    t.crm.listContacts = () => new Promise((_, reject) => (calls++, (fail = () => reject(new Error("down")))));
+    const first = write("Hello", "15125550101", "wamid.slow");
+    await vi.waitFor(() => expect(calls).toBe(1));
+    // Meta did not wait for the answer. A 200 here would be the end of the message.
+    const again = write("Hello", "15125550101", "wamid.slow");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    fail();
+    expect((await first).status).toBe(500);
+    expect((await again).status).toBe(500);
+    expect(calls).toBe(1);
+    t.crm.listContacts = list;
+    expect(await (await write("Hello", "15125550101", "wamid.slow")).json()).toEqual({ handled: ["lead"] });
+    expect(await t.crm.listNotes({ type: "lead", id: lead.id })).toHaveLength(1);
   });
 });
 

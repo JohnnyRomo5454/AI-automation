@@ -79,6 +79,14 @@ describe("process", () => {
     expect((await t.run({ id: "call_2", text: "" })).status).toBe("empty");
   });
 
+  it("does several calls at once, and the same one once", async () => {
+    const t = await setup();
+    const other = await t.crm.createLead({ contactId: t.lead.contactId, ownerId: "user_ana" });
+    const results = await Promise.all([t.run({ text: CALL }), t.run({ text: CALL }), t.run({ id: "call_2", text: CALL, target: { type: "lead", id: other.id } })]);
+    expect(results.map(({ status }) => status)).toEqual(["saved", "repeated", "saved"]);
+    expect(await t.crm.listNotes({ type: "lead", id: t.lead.id })).toHaveLength(1);
+  });
+
   it("alerts when the customer is upset, not when the team says the word", async () => {
     const calm = await setup();
     expect(await calm.run({ text: "Ana: I know waiting is unacceptable for us.\nLaura: It is fine, thanks." })).toMatchObject({ alerted: false });

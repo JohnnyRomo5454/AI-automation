@@ -19,6 +19,7 @@ export function renderPlan(plan: Plan): string {
       }),
     ),
     ...block("To fix by hand", plan.issues.map((issue) => `${issue.name}: ${issue.field} "${issue.value}": ${issue.problem}`)),
+    ...(plan.unread > 0 ? ["", `${plan.unread} contacts without a company or a language were not read this time. The ones that changed last go first.`] : []),
   ].join("\n");
 }
 

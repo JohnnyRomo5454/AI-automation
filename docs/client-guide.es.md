@@ -130,12 +130,24 @@ Con Docker, una sola imagen sirve para todos los clientes, y [`compose.example.y
 | | |
 |---|---|
 | Más clientes | Un proceso para cada uno. No comparten llaves, datos ni problemas |
-| Más leads | Cada vuelta lee el CRM en listas, no lead por lead. En las [pruebas](../tests/client.test.ts), una vuelta de seguimientos sobre 300 leads hace menos de 15 llamadas |
+| Más leads | Cada vuelta lee el CRM en listas, no lead por lead. En las [pruebas](../tests/client.test.ts), una vuelta de seguimientos sobre 300 leads hace menos de 15 llamadas. Buscar duplicados entre 50 000 contactos toma 3 segundos |
+| Muchos a la vez | Se atiende a cinco personas al mismo tiempo, y los mensajes de cada una van en orden. Se cambia con `concurrency` en la captura de leads y en la respuesta inmediata |
 | Más mensajes | Esperan su turno dentro del proceso. Un error responde 500 y se mandan de nuevo |
+
+**Un anuncio que funciona**, medido con `npm run load`: todos escriben en el mismo segundo, el CRM tarda 200 ms y no acepta más de 100 llamadas en 10 segundos (el límite de HubSpot), la IA tarda 2.5 segundos y el correo medio segundo. No se perdió nadie ni se contestó dos veces.
+
+| Personas a la vez | La mitad recibe respuesta en | La última en |
+|---|---|---|
+| 20 | 25 s | 30 s |
+| 100 | 1 min 40 s | 2 min 30 s |
+| 300 | 5 min | 7 min 30 s |
+
+Desde 100, el ritmo lo marca el límite del CRM: cada cliente nuevo ocupa 14 llamadas. Los tiempos cambian un poco en cada vuelta.
 
 **Los límites de hoy:**
 
 - **Un proceso por cliente.** Dos a la vez mandarían todo doble. Alcanza para miles de leads, no para millones.
+- **La revisión semanal del CRM lee a fondo 500 contactos**, los que cambiaron último (`suggestions.maxContacts` en `crm-cleanup`). Cada uno cuesta pedidos y a veces IA.
 - Un CRM que da páginas de 100 necesita 100 pedidos para leer 10 000 contactos, y cada tipo de registro se lee una vez por vuelta. Con más, corre las tareas menos seguido con `schedule`.
 - Un lead sin actividad en horas necesita sus notas, un pedido por cada lugar. Se leen una vez, no en cada vuelta.
 - Lo que espera en memoria se pierde si se apaga el servidor. Lo cubre el reintento de quien lo envía: comprueba que el tuyo reintente.

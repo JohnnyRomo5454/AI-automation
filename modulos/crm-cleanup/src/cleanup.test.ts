@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createLogger, MockAi, MockCrm, type AiAdapter, type Contact, type Extraction, type FieldSpec } from "../../../src/core/index.ts";
+import { createLogger, MERGED_INTO_FIELD, MockAi, MockCrm, oneTypoApart, properName, type AiAdapter, type Contact, type Extraction, type FieldSpec } from "../../../src/core/index.ts";
 import example from "../config.example.json" with { type: "json" };
-import { CrmCleanup, MERGED_INTO_FIELD, oneTypoApart, parseConfig, planCsv, properName, renderPlan } from "./index.ts";
+import { CrmCleanup, parseConfig, planCsv, renderPlan } from "./index.ts";
 
 const logger = createLogger({ sink: () => undefined });
 const at = (day: number) => `2026-01-${String(day).padStart(2, "0")}T12:00:00.000Z`;
@@ -41,6 +41,42 @@ describe("names", () => {
     expect(oneTypoApart("smith", "smyth")).toBe(true);
     expect(oneTypoApart("smith", "smit")).toBe(true);
     expect(oneTypoApart("smith", "smythe")).toBe(false);
+  });
+});
+
+describe("a large CRM", () => {
+  const people = ["Laura", "Marco", "Ana", "Omar", "Priya", "Tom", "Grace", "Victor"];
+  const last = (index: number): string => [...String(index)].map((digit) => "bcdfglmnrs"[Number(digit)]! + "aeiou"[Number(digit) % 5]!).join("");
+
+  it("is read in seconds: many people share a name, and they are not compared one by one", async () => {
+    const contacts = Array.from({ length: 12_000 }, (_, i) => contact(`c${i}`, people[i % 8]!, { lastName: last(i), email: `p${i}@example.test`, phone: `+1512${String(5_550_000 + i)}`, company: "x", language: "en" }));
+    contacts.push(contact("again", "Laura", { lastName: last(8), email: "p8@example.test", company: "x", language: "en" }));
+    const { duplicates } = await setup(contacts).cleanup.plan();
+    expect(duplicates.filter(({ confidence }) => confidence === "strong")).toMatchObject([{ contactIds: ["c8", "again"], matchedOn: ["email", "name"] }]);
+  });
+
+  it("does not spend the AI on everybody: it starts with what changed last, and says what is left", async () => {
+    let asked = 0;
+    const ai: Partial<AiAdapter> = {
+      extract: async () => {
+        asked++;
+        return { company: null } as never;
+      },
+    };
+    const contacts = Array.from({ length: 30 }, (_, i) => contact(`c${i}`, people[i % 8]!, { lastName: last(i), updatedAt: at(1 + (i % 28)), language: "en" }));
+    const t = setup(contacts, { ai, config: { ...example, suggestions: { ...example.suggestions, maxContacts: 5 } } });
+    for (const { id } of contacts) await t.crm.createLead({ contactId: id, message: `I work at Company ${id}` });
+    const reads: string[] = [];
+    const listNotes = t.crm.listNotes.bind(t.crm);
+    t.crm.listNotes = (target) => {
+      if (target.type === "contact") reads.push(target.id);
+      return listNotes(target);
+    };
+    const plan = await t.cleanup.plan();
+    expect(asked).toBe(5);
+    expect(reads.sort()).toEqual(["c23", "c24", "c25", "c26", "c27"]);
+    expect(plan.unread).toBe(25);
+    expect(renderPlan(plan)).toContain("25 contacts without a company or a language were not read this time");
   });
 });
 

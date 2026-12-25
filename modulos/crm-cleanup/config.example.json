@@ -11,7 +11,8 @@
   "suggestions": {
     "enabled": true,
     "freeEmailDomains": ["gmail.com", "hotmail.com", "outlook.com", "live.com", "yahoo.com", "icloud.com", "aol.com", "proton.me", "freemail.test", "example.test"],
-    "emailTypos": { "gmial.com": "gmail.com", "hotmial.com": "hotmail.com", "yaho.com": "yahoo.com", "outlok.com": "outlook.com", "freemial.test": "freemail.test" }
+    "emailTypos": { "gmial.com": "gmail.com", "hotmial.com": "hotmail.com", "yaho.com": "yahoo.com", "outlok.com": "outlook.com", "freemial.test": "freemail.test" },
+    "maxContacts": 500
   },
   "ai": { "enabled": true, "timeoutMs": 20000 }
 }
