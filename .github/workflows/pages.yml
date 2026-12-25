@@ -18,7 +18,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
+  # Uploading and deploying are two jobs on purpose: in one job, GitHub sometimes
+  # looked for the uploaded files a moment before they were listed, and failed.
+  upload:
     runs-on: ubuntu-latest
     outputs:
       enabled: ${{ steps.pages.outputs.enabled }}
@@ -33,19 +35,20 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice::GitHub Pages is off. Turn it on in Settings → Pages → Source: GitHub Actions."
           fi
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/site
 
   deploy:
-    needs: check
-    if: needs.check.outputs.enabled == 'true'
+    needs: upload
+    if: needs.upload.outputs.enabled == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs/site
       - id: deployment
         uses: actions/deploy-pages@v5
