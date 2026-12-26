@@ -7,7 +7,9 @@ import { B, L, S, apply, by, customerSays, decide, fn, live, log, lose, move, ne
 const $ = (s, e = document) => e.querySelector(s),
   $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const small = () => innerWidth <= 900;
+/* A phone or a narrow window. The styles have the same measure. */
+const slim = matchMedia("(max-width:56.25em)"),
+  small = () => slim.matches;
 const pause = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 40) : ms));
 try {
   S.lang = (localStorage.getItem("crm-lang") ?? (navigator.language.startsWith("es") ? "es" : "en")) === "es" ? 1 : 0;
@@ -169,7 +171,7 @@ function apart(names) {
   const set = [];
   for (const s of names.reverse()) {
     const dot = s.parentNode,
-      end = innerWidth > 900 && dot.classList.contains("e"),
+      end = !small() && dot.classList.contains("e"),
       w = s.offsetWidth,
       l = dot.offsetLeft + (dot.offsetWidth - w) / (end ? 1 : 2);
     let y = dot.offsetTop;
