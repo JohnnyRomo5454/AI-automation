@@ -32,7 +32,8 @@
     "demo:crm-cleanup": "tsx modulos/crm-cleanup/demo.ts",
     "demo:cold-reactivation": "tsx modulos/cold-reactivation/demo.ts",
     "demo:google-reviews": "tsx modulos/google-reviews/demo.ts",
-    "demo:conversation-summaries": "tsx modulos/conversation-summaries/demo.ts"
+    "demo:conversation-summaries": "tsx modulos/conversation-summaries/demo.ts",
+    "panel": "tsx scripts/panel.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

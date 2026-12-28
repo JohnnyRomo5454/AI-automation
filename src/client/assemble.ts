@@ -1,3 +1,4 @@
+import { LocalCrm } from "../core/index.ts";
 /** One client, ready to start: adapters, modules, webhooks and schedule, from its settings and its keys. */
 import { join } from "node:path";
 import type { ReviewSource } from "../../modulos/google-reviews/src/index.ts";
@@ -178,6 +179,7 @@ export function assembleClient(options: AssembleOptions): ClientApp {
     client, modules: wired.modules, crm, ai, hooks, jobs, scheduler, status,
     start: (port) =>
       new Promise((resolve, reject) => {
+        if (crm instanceof LocalCrm) crm.daily();
         server.once("error", reject);
         server.listen(port, () => {
           scheduler.start();
@@ -191,6 +193,7 @@ export function assembleClient(options: AssembleOptions): ClientApp {
       await modulesIdle(wired.modules);
       await Promise.all(background);
       wired.stop();
+      if (crm instanceof LocalCrm && !own.crm) crm.close();
     },
   };
 }

@@ -1,3 +1,4 @@
+import { LocalCrm } from "../../../src/core/index.ts";
 /** Real modules, unchanged, on the real adapters: what they write is what they read back. */
 import { describe, expect, it } from "vitest";
 import { CrmCleanup } from "../../../modulos/crm-cleanup/src/index.ts";
@@ -29,6 +30,7 @@ const now = () => new Date("2026-01-12T16:00:00Z");
 
 describe.each<[string, () => CrmAdapter]>([
   ["mock", () => new MockCrm({ now, logger })],
+  ...(process.getBuiltinModule("node:sqlite") ? [["local", () => new LocalCrm(":memory:", { now, logger })] as [string, () => CrmAdapter]] : []),
   ["hubspot", () => new HubSpotCrm({ accessToken: "test-token", fetch: new FakeHubSpot(now).fetch, clock: fakeClock(), now, logger })],
   ["gohighlevel", () => new GoHighLevelCrm({ accessToken: "test-token", locationId: "loc1", fetch: new FakeGoHighLevel(now).fetch, clock: fakeClock(), now, logger })],
   ["pipedrive", () => new PipedriveCrm({ apiToken: "test-token", companyDomain: "acme", fetch: new FakePipedrive(now).fetch, clock: fakeClock(), now, logger })],

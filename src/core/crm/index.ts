@@ -18,3 +18,4 @@ export * from "./names.ts";
 export * from "./normalize.ts";
 export * from "./types.ts";
 export * from "./run.ts";
+export * from "./adapters/local.ts";

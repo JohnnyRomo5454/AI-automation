@@ -11,3 +11,6 @@ modulos/*/output/
 /clients/*
 !/clients/example/
 /clients/example/data/
+
+*.sqlite*
+.panel/

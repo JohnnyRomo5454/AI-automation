@@ -1,3 +1,4 @@
+import { LocalCrm } from "../../../src/core/index.ts";
 import { AirtableCrm, createLogger, GoHighLevelCrm, GoogleSheetsCrm, HubSpotCrm, MockCrm, PipedriveCrm, SalesforceCrm, ZohoCrm } from "../../../src/core/index.ts";
 import { crmContract } from "./contract.ts";
 import { FakeGoHighLevel } from "./fake-gohighlevel.ts";
@@ -65,4 +66,9 @@ crmContract("sheets", () => {
   const server = new FakeSheets();
   const crm = new GoogleSheetsCrm({ clientEmail: "bot@test.iam.gserviceaccount.com", privateKey: TEST_PRIVATE_KEY, spreadsheetId: "sheet1", fetch: server.fetch, clock: fakeClock(), now, logger });
   return { crm, advance, missing: "999999" };
+});
+
+if (process.getBuiltinModule("node:sqlite")) crmContract("local", () => {
+  const { now, advance } = clock();
+  return { crm: new LocalCrm(":memory:", { now, logger }), advance, missing: "nope" };
 });

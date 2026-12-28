@@ -15,6 +15,7 @@ import {
   GoogleSheetsCrm,
   HubSpotCrm,
   MockCrm,
+  LocalCrm,
   PipedriveCrm,
   SalesforceCrm,
   ZohoCrm,
@@ -27,6 +28,7 @@ import {
 
 export const CRM_PROVIDERS = [
   "mock",
+  "local",
   "hubspot",
   "gohighlevel",
   "pipedrive",
@@ -101,6 +103,7 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
     return (value ? { [key]: value } : {}) as Partial<Record<K, string>>;
   };
   if (provider === "mock") return new MockCrm(options.mock);
+  if (provider === "local") return new LocalCrm(required(env, "CRM_FILE"), options.hosted);
   if (provider === "hubspot") {
     return new HubSpotCrm({
       ...options.hosted,
