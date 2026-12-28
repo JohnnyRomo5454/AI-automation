@@ -174,6 +174,7 @@ export class FollowUp {
   }
 
   async #process(found: Lead, run: CrmRun, report: TickReport): Promise<void> {
+    if (found.customFields.panel_follow || found.customFields.panel_human || found.customFields.panel_waiting) return;
     const now = this.#now();
     let lead = found;
     const leadId = lead.id;

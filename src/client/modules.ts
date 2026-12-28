@@ -65,6 +65,7 @@ export interface Parts {
   fetch?: Fetch;
   retry?: RetryOptions;
   /** Work that continues after a webhook is answered. */
+  reviewReplies?: boolean;
   background: (work: Promise<unknown>, what: string) => void;
 }
 
@@ -166,7 +167,7 @@ export function wireModules(parts: Parts): Wired {
     }
     const module = new InstantReply({ ...base("instant-reply"), channels });
     modules.instantReply = module;
-    stops.push(module.start());
+    if (!parts.reviewReplies) stops.push(module.start());
   });
 
   build("ai-lead-agent", () => {
