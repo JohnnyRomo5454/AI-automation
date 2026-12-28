@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { DEMO_STAGES } from "../mock-data.ts";
 import { CrmValidationError } from "../types.ts";
 import type { HostedCrmOptions } from "./hosted.ts";
@@ -147,7 +147,7 @@ export class LocalCrm extends TableCrm {
     this.db = db;
   }
   backup(date = new Date()) {
-    const folder = join(dirname(this.file), "backups");
+    const folder = join(dirname(this.file), "backups", basename(this.file));
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     const path = join(folder, `${date.toISOString().slice(0, 10)}.sqlite`);
     if (!existsSync(path)) {

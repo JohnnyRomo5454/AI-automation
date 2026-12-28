@@ -1,5 +1,7 @@
 # De la primera llamada a un cliente funcionando
 
+[Instalar el CRM local y el panel en español e inglés](panel.es.md)
+
 [English](client-guide.md) · **Español**
 
 Cada cliente es una carpeta: sus ajustes, sus llaves y, si le hace falta, su propio código. Los módulos son los mismos para todos, así que lo que pide un cliente nunca obliga a tocarlos.

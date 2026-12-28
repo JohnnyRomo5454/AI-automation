@@ -181,7 +181,10 @@ export function wireModules(parts: Parts): Wired {
   });
 
   build("follow-up", () => {
-    const module = new FollowUp({ ...base("follow-up"), channels });
+    const module = new FollowUp({
+      ...base("follow-up"), channels,
+      ...(parts.reviewReplies && { hold: ({ customFields: f }) => Boolean(f.panel_follow || f.panel_human || f.panel_waiting) }),
+    });
     modules.followUp = module;
     job("follow-up", EVERY(30), () => module.tick());
   });
@@ -337,7 +340,7 @@ export function wireModules(parts: Parts): Wired {
     const { leadCapture: leads, appointments } = modules;
     if (!leads || !appointments) throw new Error("it needs lead-capture and appointments turned on");
     if (!whatsapp) throw new Error('it needs "whatsapp" in channels');
-    const module = new WhatsAppBot({ ...base("whatsapp-ai-bot"), leads, appointments, whatsapp });
+    const module = new WhatsAppBot({ ...base("whatsapp-ai-bot"), leads, appointments, whatsapp, reviewReplies: parts.reviewReplies });
     modules.whatsAppBot = module;
     job("whatsapp-ai-bot", EVERY(20), () => module.tick());
   });

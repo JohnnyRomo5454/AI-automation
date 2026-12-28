@@ -1,9 +1,10 @@
-import {createHookServer} from "../src/client/server.ts";
+import { panelHooks } from "../src/panel/hooks.ts";
+import { createHookServer } from "../src/client/server.ts";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { LocalCrm, MockAi, createAi, restore } from "../src/core/index.ts";
-import { parseClient, readClientFolder, ResendEmail, type Env } from "../src/client/index.ts";
+import { parseClient, readClientFolder, ResendEmail, WhatsAppCloud, type Env } from "../src/client/index.ts";
 import { Dashboard } from "../src/panel/views.ts";
 import { quiet } from "../src/panel/service.ts";
 import { panelServer } from "../src/panel/server.ts";
@@ -38,13 +39,24 @@ async function main() {
     env.RESEND_API_KEY && env.EMAIL_FROM
       ? new ResendEmail({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM, company: client.company })
       : undefined;
-  if (!demo && !client.testMode && !email) throw new Error();
+  const whatsapp =
+    client.channels.includes("whatsapp") && env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID
+      ? new WhatsAppCloud({
+          accessToken: env.WHATSAPP_ACCESS_TOKEN,
+          phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+          apiVersion: env.META_GRAPH_VERSION || undefined,
+        })
+      : undefined;
+  if (!demo && !client.testMode && client.channels.includes("email") && !email) throw new Error();
+  if (!demo && client.channels.includes("whatsapp") && (!whatsapp || !env.WHATSAPP_APP_SECRET || !env.WHATSAPP_VERIFY_TOKEN))
+    throw new Error();
   const desk = new Dashboard({
     crm,
     client,
     env,
     demo,
-    email,
+    email: client.channels.includes("email") ? email : undefined,
+    whatsapp,
     ai: demo || client.testMode ? new MockAi() : createAi({ env, hosted: { logger: quiet } }),
   });
   const port = Number(env.PANEL_PORT ?? 4310);
@@ -64,18 +76,7 @@ async function main() {
     createHookServer({
       token,
       logger: quiet,
-      hooks: [
-        {
-          method: "POST",
-          path: "/hooks/replies",
-          about: "Email",
-          auth: "token",
-          run: async (req) => {
-            await desk.receive(req.json());
-            return { status: 200, body: { ok: true } };
-          },
-        },
-      ],
+      hooks: panelHooks(desk),
     }).listen(port + 1, "127.0.0.1");
     setInterval(() => {
       void desk.tick().catch(() => console.error("Error de programación"));

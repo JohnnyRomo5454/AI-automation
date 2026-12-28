@@ -1,3 +1,4 @@
+import { whatsAppPhone, type IncomingMessage } from "../../modulos/whatsapp-ai-bot/src/index.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
@@ -5,9 +6,8 @@ import {
   type LocalCrm,
   createLogger,
   draftProblem,
-  hasUnknownNumber,
   isOptOut,
-  safeName,
+  whatsAppWindowOpen,
   recordReply,
   type AiAdapter,
   type Contact,
@@ -31,8 +31,13 @@ import type { View } from "./server.ts";
 export const stages = ["new", "contacted", "qualified", "converted", "unqualified"] as const;
 export const quiet = createLogger({ sink: () => undefined });
 const line = z.string().trim().min(1).max(2000);
-export const incoming = z.object({ id: z.string().min(1).max(200), email: z.email(), name: line.default("Cliente"), text: line });
-type Settings = { start: string; end: string; days: number[]; es: string; en: string; enabled: ModuleName[] };
+export const incoming = z.object({
+  id: z.string().min(1).max(200),
+  email: z.email(),
+  name: line.default("Cliente"),
+  text: z.string().trim().min(1).max(20000),
+});
+type Settings = { weekdays: number[]; start: string; end: string; days: number[]; es: string; en: string; enabled: ModuleName[] };
 type Options = {
   crm: LocalCrm;
   client: ClientConfig;
@@ -51,6 +56,8 @@ export class Desk {
   settings: Settings;
   wired: Wired;
   #tail = Promise.resolve();
+  #commit?: () => void;
+  #rollback?: () => void;
   #outgoing: { id: string; channel: MessageChannel; message: OutgoingMessage }[] = [];
   #background: Promise<unknown>[] = [];
   constructor(options: Options) {
@@ -65,6 +72,7 @@ export class Desk {
     this.settings = stored
       ? (JSON.parse(stored) as Settings)
       : {
+          weekdays: client.businessHours.days,
           start: client.businessHours.start,
           end: client.businessHours.end,
           days: follow.sequences.new ?? [1, 3, 7],
@@ -72,6 +80,7 @@ export class Desk {
           en: follow.templates.en.followUp.body,
           enabled: MODULE_NAMES.filter((n) => client.modules[n]?.enabled),
         };
+    this.settings.weekdays ??= client.businessHours.days;
     this.wired = this.build(this.settings);
   }
   get(key: string) {
@@ -86,11 +95,18 @@ export class Desk {
   build(s: Settings) {
     const { client: base, ai, env } = this.options;
     const client = structuredClone(base);
-    client.businessHours = businessHoursSchema.parse({ ...base.businessHours, start: s.start, end: s.end });
+    client.businessHours = businessHoursSchema.parse({ ...base.businessHours, days: s.weekdays, start: s.start, end: s.end });
     client.startDate ??= new Date().toISOString().slice(0, 10);
     for (const name of MODULE_NAMES) {
       const item = (client.modules[name] ??= { enabled: false, config: {} });
       item.enabled = s.enabled.includes(name);
+    }
+    // A report is read in the panel. Never route an internal report to a customer.
+    const weekly = client.modules["weekly-report"]!;
+    weekly.config = { ...weekly.config, emailTo: [], chat: false, ai: { enabled: false } };
+    if (s.enabled.includes("whatsapp-ai-bot")) {
+      const instant = client.modules["instant-reply"]!;
+      instant.config = { ...instant.config, rules: { sources: ["email", "web_form"] } };
     }
     const follow = client.modules["follow-up"]!;
     const cfg = followConfig({ ...moduleConfig(client, "follow-up"), sequences: { new: s.days, contacted: s.days } });
@@ -146,6 +162,8 @@ export class Desk {
     return this.serial(async () => {
       this.db.exec("BEGIN IMMEDIATE");
       let path = "/";
+      this.#commit = undefined;
+      this.#rollback = undefined;
       this.#outgoing = [];
       this.#background = [];
       try {
@@ -155,8 +173,10 @@ export class Desk {
       } catch (e) {
         await Promise.all(this.#background);
         this.db.exec("ROLLBACK");
+        this.finish(false);
         throw e;
       }
+      this.finish(true);
       for (const { id, channel, message } of this.#outgoing) {
         try {
           await channel.send(message);
@@ -167,6 +187,10 @@ export class Desk {
       }
       return path;
     });
+  }
+  private finish(ok: boolean) {
+    if (ok) this.#commit?.();
+    else this.#rollback?.();
   }
   async send(c: Contact, message: OutgoingMessage, name: "email" | "whatsapp" = "email") {
     const id = message.idempotencyKey;
@@ -189,6 +213,52 @@ export class Desk {
       state: string;
     }[];
   }
+  whatsApp(message: IncomingMessage) {
+    return this.write("wa:" + message.id, async () => {
+      const phone = whatsAppPhone(message.from);
+      if (!phone) throw new Error();
+      const [known] = await this.crm.listContacts({ phone });
+      const text = message.text ?? "(media)";
+      let leadId: string | undefined;
+      const bot = this.wired.modules.whatsAppBot;
+      let draft = "";
+      if (bot && !known?.customFields.panel_human && !known?.doNotContact) {
+        const result = await bot.handleMessage(message);
+        leadId = result.leadId;
+        draft = result.reply ?? "";
+      }
+      if (!leadId) {
+        leadId = known ? (await this.crm.listLeads({ contactId: known.id })).at(-1)?.id : undefined;
+        if (!leadId) {
+          const result = await this.wired.modules.leadCapture?.capture({
+            source: "whatsapp",
+            externalId: message.id,
+            phone,
+            firstName: message.name ?? "Cliente",
+            message: text,
+            extra: {},
+          });
+          if (!result || result.status === "rejected") throw new Error();
+          leadId = result.leadId;
+        }
+        await recordReply(this.crm, leadId, { channel: "whatsapp", text }, message.at ?? new Date());
+      }
+      const l = await this.crm.getLead(leadId),
+        c = await this.crm.getContact(l.contactId);
+      const waiting = !c.doNotContact && !isOptOut(text);
+      await this.crm.updateContact(c.id, { doNotContact: !waiting, customFields: { panel_waiting: waiting } });
+      this.db.prepare("INSERT INTO messages(contact,kind,body) VALUES(?,'in',?)").run(c.id, text);
+      await this.crm.updateLead(l.id, {
+        customFields: {
+          panel_channel: "whatsapp",
+          panel_waiting: waiting,
+          panel_draft: waiting && !draftProblem(draft) ? draft : "",
+        },
+      });
+      return "/";
+    });
+  }
+
   receive(input: unknown) {
     const { id, email, name, text } = incoming.parse(input);
     return this.write("mail:" + id, async () => {
@@ -212,21 +282,18 @@ export class Desk {
       const waiting = !blocked;
       await this.crm.updateContact(c.id, { doNotContact: blocked, customFields: { panel_waiting: waiting } });
       this.db.prepare("INSERT INTO messages(contact,kind,body) VALUES(?,'in',?)").run(c.id, text);
-      let draft = "";
-      if (waiting && !c.customFields.panel_human && this.on("instant-reply")) {
-        try {
-          const { body } = await this.options.ai.draft({
-            purpose: "lead_reply",
-            language: this.options.client.language,
-            channel: "email",
-            context: { company: this.company, firstName: safeName(c.firstName), message: text },
-          });
-          if (!draftProblem(body) && !hasUnknownNumber(body, [])) draft = body;
-        } catch {
-          /* Leave an empty editor for a person. */
-        }
-      }
-      await this.crm.updateLead(lead.id, { customFields: { panel_waiting: waiting, panel_draft: draft } });
+      const proposal =
+        waiting && !c.customFields.panel_human
+          ? await this.wired.modules.instantReply?.proposeEmail(lead, c, text.slice(0, 2000)).catch(() => undefined)
+          : undefined;
+      await this.crm.updateLead(lead.id, {
+        customFields: {
+          panel_channel: "email",
+          panel_waiting: waiting,
+          panel_draft: proposal?.message.body ?? "",
+          panel_writer: proposal?.writtenBy ?? null,
+        },
+      });
       return "/inbox?id=" + lead.id;
     });
   }
@@ -237,7 +304,7 @@ export class Desk {
       const now = new Date();
       if (isDue(job.schedule, last ? new Date(last) : undefined, now, this.options.client.businessHours.timezone)) {
         await this.write(key + now.toISOString(), async () => {
-          if (this.wired.jobs.includes(job)) {
+          if (this.wired.jobs.includes(job) && this.get(key) === last) {
             await job.run();
             this.set(key, now.toISOString());
           }
@@ -300,9 +367,20 @@ export class Desk {
     if (op === "simulate" && this.demo)
       return this.receive({ id: key, email: get("email"), name: get("name"), text: get("text") });
     return this.write("form:" + key, async () => {
+      if (op === "create") {
+        const email = z.email().parse(get("email"));
+        const [found] = await this.crm.listContacts({ email });
+        const c = found ?? (await this.crm.createContact({ firstName: line.parse(get("name")), email }));
+        const [current] = await this.crm.listLeads({ contactId: c.id });
+        const l =
+          current ?? (await this.crm.createLead({ contactId: c.id, source: "panel", customFields: { panel_follow: "pause" } }));
+        return "/clients?id=" + l.id;
+      }
       if (op === "settings") {
+        if (!/^\d+(, *\d+)*$/.test(get("days")) || !/^\d(, *\d)*$/.test(get("weekdays"))) throw new Error();
         const s = {
           enabled: MODULE_NAMES.filter((n) => f.has(n)),
+          weekdays: get("weekdays").split(",").map(Number),
           start: get("start"),
           end: get("end"),
           days: get("days").split(",").map(Number),
@@ -310,13 +388,23 @@ export class Desk {
           en: line.parse(get("en")),
         };
         const next = this.build(s);
-        this.wired.stop();
-        this.wired = next;
-        this.settings = s;
-        this.set("config", JSON.stringify(s));
+        try {
+          this.set("config", JSON.stringify(s));
+        } catch (e) {
+          next.stop();
+          throw e;
+        }
+        this.#commit = () => {
+          this.wired.stop();
+          this.wired = next;
+          this.settings = s;
+        };
+        this.#rollback = () => next.stop();
         return "/settings";
       }
       if (op === "done") {
+        const task = await this.crm.getTask(get("task"));
+        if (role !== "owner" && (!task.target || task.target.type === "deal")) throw new Error();
         await this.crm.updateTask(get("task"), { status: "done" });
         return "/";
       }
@@ -376,10 +464,20 @@ export class Desk {
         const human = op === "take" || op === "manual";
         const reply = op === "manual" || op === "approve";
         if (reply) {
-          if (!c.email || c.doNotContact || String(this.messages(c.id).at(-1)?.id) !== get("version")) throw new Error();
-          if (op === "approve" && (!this.on("instant-reply") || c.customFields.panel_human || !lead.customFields.panel_draft))
+          const wa = lead.customFields.panel_channel === "whatsapp";
+          const to = wa ? c.phone : c.email;
+          if (wa && !whatsAppWindowOpen(lead, new Date())) throw new Error();
+          if (!to || c.doNotContact || String(this.messages(c.id).at(-1)?.id) !== get("version")) throw new Error();
+          if (
+            op === "approve" &&
+            (!this.on(wa ? "whatsapp-ai-bot" : "instant-reply") || c.customFields.panel_human || !lead.customFields.panel_draft)
+          )
             throw new Error();
-          await this.send(c, { body: text(), subject: this.company, to: c.email, idempotencyKey: "reply:" + key });
+          await this.send(
+            c,
+            { body: text(), subject: this.company, to, idempotencyKey: "reply:" + key },
+            wa ? "whatsapp" : "email",
+          );
         }
         const fields = { panel_human: human, ...(reply && { panel_waiting: false }), panel_draft: null };
         await this.crm.updateContact(c.id, { customFields: fields });

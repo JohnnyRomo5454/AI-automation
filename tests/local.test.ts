@@ -1,7 +1,7 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { LocalCrm, restore } from "../src/core/index.ts";
 
 it.runIf(process.getBuiltinModule("node:sqlite"))(
@@ -28,3 +28,23 @@ it.runIf(process.getBuiltinModule("node:sqlite"))(
     c.close();
   },
 );
+
+it.runIf(process.getBuiltinModule("node:sqlite"))("creates the next UTC backup without a restart", () => {
+  const dir = mkdtempSync(join(tmpdir(), "daily-"));
+  const crm = new LocalCrm(join(dir, "crm.sqlite"));
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-07-01T23:45:00Z"));
+    crm.daily();
+    crm.daily();
+    vi.advanceTimersByTime(7200000);
+    expect(
+      readdirSync(join(dir, "backups", "crm.sqlite"))
+        .filter((x) => x.endsWith(".sqlite"))
+        .sort(),
+    ).toEqual(["2026-07-01.sqlite", "2026-07-02.sqlite"]);
+  } finally {
+    crm.close();
+    vi.useRealTimers();
+  }
+});

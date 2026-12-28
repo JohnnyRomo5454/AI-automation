@@ -47,6 +47,8 @@ npm run demo:conversation-summaries
 
 ## Set it up for a client
 
+**Local CRM and bilingual panel (Node 24)** · Run `npm run panel` for an offline demo, or `demo-panel.cmd` on Windows. [Instalación en español](docs/panel.es.md).
+
 Each client is a folder with its settings, its keys and the code that only it needs. One command starts its webhooks, its schedule and the modules it uses.
 
 ```bash

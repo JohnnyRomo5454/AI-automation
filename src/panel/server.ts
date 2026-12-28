@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFileSync } from "node:fs";
 
 export type Role = "owner" | "staff";
-export type View = { role: Role; en: boolean; url: URL };
+export type View = { role: Role; en: boolean; url: URL; search?: string };
 export interface Panel {
   company: string;
   demo: boolean;
@@ -22,6 +22,7 @@ const token = () => randomBytes(32).toString("hex");
 
 export function panelServer(panel: Panel, origin: string, passwords: Partial<Record<Role, string>> = {}) {
   const base = new URL(origin);
+  if (base.origin !== origin) throw new Error("Expected bare origin");
   const secure = base.protocol === "https:";
   if (!secure && base.hostname !== "127.0.0.1") throw new Error("HTTPS required");
   if (
@@ -32,7 +33,7 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
   const salt = randomBytes(32);
   const hash = (p: string) => scryptSync(p, salt, 32);
   const hashes = { owner: hash(passwords.owner ?? token()), staff: hash(passwords.staff ?? token()) };
-  const sessions = new Map<string, { role: Role; expires: number }>();
+  const sessions = new Map<string, { role: Role; expires: number; search?: string }>();
   let failures: number[] = [];
   const cookie = (id: string, age: number) =>
     `sid=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? "; Secure" : ""}`;
@@ -88,7 +89,11 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
         res.setHeader("set-cookie", cookie(key, 3600));
         return redirect();
       }
-      if (!session) return stop(401);
+      if (!session || sessions.get(id) !== session || session.expires <= Date.now()) return stop(401);
+      if (url.pathname === "/clients" && fields.get("op") === "search") {
+        session.search = fields.get("q")?.slice(0, 200) ?? "";
+        return redirect("/clients");
+      }
       if (url.pathname === "/logout") {
         sessions.delete(id);
         res.setHeader("set-cookie", cookie("", 0));
@@ -106,8 +111,8 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     const language = new URL(url);
     language.searchParams.set("lang", en ? "es" : "en");
     const content = session
-      ? await panel.render({ role: session.role, en, url })
-      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" action="/login${suffix}"><label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form></section>`;
+      ? await panel.render({ role: session.role, en, url, search: session.search })
+      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" autocomplete="off" action="/login${suffix}"><label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form></section>`;
     if (Buffer.isBuffer(content)) {
       res.writeHead(200, { "content-type": "application/pdf" });
       res.end(content);

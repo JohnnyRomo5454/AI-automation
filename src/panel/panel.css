@@ -182,3 +182,54 @@ textarea {
     letter-spacing: 0;
   }
 }
+details {
+  margin-top: 18px;
+}
+summary {
+  cursor: pointer;
+  color: #146258;
+  font-weight: 600;
+}
+details[open] {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+}
+details[open] summary {
+  margin-bottom: 12px;
+}
+article:has(+ article) {
+  margin-bottom: 10px;
+}
+article form {
+  margin-top: 10px;
+}
+main > form,
+section > form + form {
+  margin-bottom: 14px;
+}
+@media (min-width: 960px) {
+  main {
+    display: flow-root;
+    padding-left: 226px;
+    position: relative;
+  }
+  nav {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    width: 198px;
+    display: grid;
+  }
+  nav a {
+    padding: 11px 15px;
+  }
+  .board {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    gap: 10px;
+  }
+  .board article {
+    padding: 11px;
+    font-size: 0.92rem;
+  }
+}

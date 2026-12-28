@@ -96,6 +96,8 @@ export interface WhatsAppBotOptions {
   /** Books, moves and cancels, and sends the reminders. Share the instance with your booking webhooks. */
   appointments: Appointments;
   whatsapp: MessageChannel;
+  /** Return the proposed text for approval without recording a delivery. */
+  reviewReplies?: boolean;
   /** Told when a person is needed. */
   alerts?: Alerts;
   /** Raw or parsed config. Validated here. */
@@ -160,6 +162,7 @@ export class WhatsAppBot {
   readonly #leads: LeadCapture;
   readonly #appointments: Appointments;
   readonly #whatsapp: MessageChannel;
+  readonly #reviewReplies: boolean;
   readonly #alerts: Alerts | undefined;
   readonly #config: WhatsAppBotConfig;
   readonly #logger: Logger;
@@ -177,6 +180,7 @@ export class WhatsAppBot {
     this.#leads = options.leads;
     this.#appointments = options.appointments;
     this.#whatsapp = options.whatsapp;
+    this.#reviewReplies = options.reviewReplies ?? false;
     this.#alerts = options.alerts;
     this.#config = parseConfig(options.config);
     this.#logger = options.logger ?? createLogger({ scope: "whatsapp-ai-bot" });
@@ -784,7 +788,7 @@ export class WhatsAppBot {
 
     const body = turn.parts.join("\n\n");
     const silent = body === "" || (turn.handover !== undefined && SILENT.has(turn.handover));
-    if (!silent) {
+    if (!silent && !this.#reviewReplies) {
       const { delivered, errors } = await deliver({
         channels: [this.#whatsapp],
         // The number they wrote from, however it is written in the CRM.

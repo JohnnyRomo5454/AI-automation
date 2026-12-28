@@ -1,3 +1,5 @@
+import { parseConfig as reportConfig, summaryLines } from "../../modulos/weekly-report/src/index.ts";
+import { moduleConfig } from "../client/config.ts";
 import { MODULE_NAMES } from "../client/index.ts";
 import { cents, formatMoney, invoiceTotal, type Deal, type Lead, type Task } from "../core/index.ts";
 import { readState } from "../../modulos/follow-up/src/index.ts";
@@ -8,7 +10,7 @@ export class Dashboard extends Desk {
   render(view: View) {
     return this.serial(() => this.page(view));
   }
-  async page({ url, role, en }: View) {
+  async page({ url, role, en, search }: View) {
     const t = (es: string, english: string) => (en ? english : es);
     const owner = role === "owner",
       path = url.pathname,
@@ -37,9 +39,9 @@ export class Dashboard extends Desk {
       `<a ${path === to ? 'aria-current="page"' : ""} href="${esc(to + (en ? (to.includes("?") ? "&" : "?") + "lang=en" : ""))}">${esc(label)}</a>`;
     const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
     const form = (op: string, label: string, fields = "", lead = id) =>
-      `<form method="post">${hidden("key", requestKey()) + hidden("op", op) + hidden("id", lead)}${fields}<button>${label}</button></form>`;
+      `<form method="post" autocomplete="off">${hidden("key", requestKey()) + hidden("op", op) + (op === "invoice" ? "" : hidden("id", lead))}${fields}<button>${label}</button></form>`;
     const input = (label: string, name: string, value = "", type = "text") =>
-      `<label>${label}<input required name="${name}" type="${type}" value="${esc(value)}"></label>`;
+      `<label>${label}<input ${type === "search" ? "" : "required"} name="${name}" type="${type}" value="${esc(value)}"></label>`;
     const area = (label: string, body = "", name = "text") =>
       `<label>${label}<textarea required rows="5" maxlength="2000" name="${name}">${esc(body)}</textarea></label>`;
     const section = (title: string, body: string) =>
@@ -76,11 +78,11 @@ export class Dashboard extends Desk {
       `<article><small>${paid(d) ? t("Pagada", "Paid") : late(d) ? t("Vencida", "Overdue") : t("Pendiente", "Pending")}</small><h2>${esc(d.customFields.invoice_number)} · ${money(cents(invoiceTotal(d)))}</h2>${esc(contacts.find((c) => c.id === d.contactId)?.firstName)} · ${esc(d.title)}<p>${t("Vence", "Due")} ${esc(String(d.customFields.invoice_due_at).slice(0, 10))}</p><div class="row">${link("/pdf?id=" + d.id, "PDF")}${paid(d) ? "" : form("paid", t("Marcar pagada", "Mark paid"), hidden("deal", d.id))}</div></article>`;
     const pending = leads.filter((l) => l.customFields.panel_waiting);
     if (path === "/") {
-      const work = tasks.filter((a) => a.status === "open");
+      const work = tasks.filter((a) => a.status === "open" && (owner || (a.target && a.target.type !== "deal")));
       const uncertain = leads.filter((l) => this.messages(l.contactId).some((m) => m.state === "uncertain"));
       return (
         header +
-        `<div class="grid">${section(t("Esperan respuesta", "Waiting for a reply") + " · " + pending.length, pending.map(row).join(""))}${section(t("Necesitan atención", "Needs attention") + " · " + (work.length + uncertain.length), uncertain.map((l) => t("Verificar envío", "Check delivery") + row(l)).join("") + work.map(task).join("") + (owner ? bills.filter(late).map(bill).join("") : ""))}</div>`
+        `<div class="grid">${section(t("Esperan respuesta", "Waiting for a reply") + " · " + pending.length, pending.map(row).join(""))}${section(t("Necesitan atención", "Needs attention") + " · " + (work.length + uncertain.length + bills.filter(late).length), uncertain.map((l) => t("Verificar envío", "Check delivery") + row(l)).join("") + work.map(task).join("") + (owner ? bills.filter(late).map(bill).join("") : ""))}</div>`
       );
     }
     if (path === "/test") {
@@ -93,7 +95,7 @@ export class Dashboard extends Desk {
               "simulate",
               t("Enviar mensaje", "Send message"),
               input(t("Nombre", "Name"), "name", "Sara Luna") +
-                input("Email", "email", "sara@olivo.test", "email") +
+                input("Email", "email", "sara" + String(contacts.length) + "@olivo.test", "email") +
                 area(t("Mensaje", "Message"), t("Quiero agendar una visita.", "I would like to book a visit.")),
             ),
         ) +
@@ -102,6 +104,23 @@ export class Dashboard extends Desk {
     }
     if (path === "/settings") {
       const s = this.settings;
+      const labels = [
+        "Captura de clientes",
+        "Propuestas de respuesta",
+        "Seguimientos",
+        "Citas",
+        "Resumen semanal",
+        "Verificación de pagos",
+        "Facturación",
+        "Cobros",
+        "Horas del equipo",
+        "Calificación con IA",
+        "Bot de WhatsApp",
+        "Limpieza de contactos",
+        "Reactivación",
+        "Reseñas de Google",
+        "Resúmenes de conversaciones",
+      ];
       return (
         header +
         form(
@@ -109,7 +128,13 @@ export class Dashboard extends Desk {
           t("Guardar cambios", "Save changes"),
           section(
             t("Horario", "Hours") + " · " + esc(this.options.client.businessHours.timezone),
-            input(t("Desde", "From"), "start", s.start) + input(t("Hasta", "Until"), "end", s.end),
+            input(
+              t("Días abiertos (0 domingo, 6 sábado)", "Open days (0 Sunday, 6 Saturday)"),
+              "weekdays",
+              s.weekdays.join(","),
+            ) +
+              input(t("Desde", "From"), "start", s.start) +
+              input(t("Hasta", "Until"), "end", s.end),
           ) +
             section(
               t("Seguimientos", "Follow-ups"),
@@ -119,13 +144,14 @@ export class Dashboard extends Desk {
             ) +
             section(
               t("Módulos", "Modules"),
-              `<div class="grid">${MODULE_NAMES.map((n) => `<label><input type="checkbox" name="${n}" ${this.on(n) ? "checked" : ""}>${n}</label>`).join("")}</div>`,
+              `<div class="grid">${MODULE_NAMES.map((n, i) => `<label><input type="checkbox" name="${n}" ${this.on(n) ? "checked" : ""}>${en ? n.replaceAll("-", " ") : labels[i]}</label>`).join("")}</div>`,
             ),
         )
       );
     }
     if (path === "/week") {
       if (!this.on("weekly-report")) return header + t("Módulo apagado", "Module off");
+      const report = await this.wired.modules.weeklyReport!.build();
       const from = Date.now() - 7 * 86400000;
       const recent = (v: unknown) => typeof v === "string" && Date.parse(v) >= from;
       const issued = bills.filter((d) => recent(d.createdAt)),
@@ -134,6 +160,15 @@ export class Dashboard extends Desk {
       return (
         header +
         `<small>${t("Últimos 7 días", "Last 7 days")}</small><div class="grid">${section(t("Clientes nuevos", "New clients"), String(contacts.filter((c) => recent(c.createdAt)).length))}${section(t("Citas creadas", "Bookings"), String((await this.crm.listAppointments()).filter((a) => recent(a.createdAt)).length))}${section(t("Facturado", "Invoiced"), total(issued))}${section(t("Cobrado", "Collected"), total(received))}</div>` +
+        section(
+          t("Última semana completa", "Last seven full days"),
+          esc(
+            summaryLines(
+              report.metrics,
+              reportConfig({ ...moduleConfig(this.options.client, "weekly-report"), language: en ? "en" : "es" }),
+            ).join(" "),
+          ),
+        ) +
         received.map(bill).join("")
       );
     }
@@ -191,10 +226,10 @@ export class Dashboard extends Desk {
           .join("") || t("Sin seguimientos", "No follow-ups"))
       );
     if (!id && path === "/clients") {
-      const q = url.searchParams.get("q") ?? "";
+      const q = search ?? "";
       return (
         header +
-        `<form>${hidden("lang", en ? "en" : "es")}${input(t("Nombre, teléfono o correo", "Name, phone or email"), "q", q, "search")}<button>${t("Buscar", "Search")}</button></form><div class="board">${stages
+        `<form method="post" autocomplete="off">${hidden("op", "search")}${input(t("Nombre, teléfono o correo", "Name, phone or email"), "q", q, "search")}<button>${t("Buscar", "Search")}</button></form><details><summary>${t("Nuevo cliente", "New client")}</summary>${form("create", t("Crear cliente", "Add client"), input(t("Nombre", "Name"), "name") + input("Email", "email", "", "email"))}</details><div class="board">${stages
           .map((s) =>
             section(
               stage(s),
@@ -241,9 +276,11 @@ export class Dashboard extends Desk {
                 human ? t("Devolver al asistente", "Release") : t("Tomar conversación", "Take over"),
               ),
             ) +
-            (draft && !human && this.on("instant-reply")
+            (draft && !human && this.on(l.customFields.panel_channel === "whatsapp" ? "whatsapp-ai-bot" : "instant-reply")
               ? section(
-                  t("Propuesta de IA", "AI draft"),
+                  l.customFields.panel_writer === "template"
+                    ? t("Plantilla de respuesta", "Reply template")
+                    : t("Propuesta de IA", "AI draft"),
                   form(
                     "approve",
                     t("Aprobar y enviar", "Approve and send"),
@@ -255,7 +292,13 @@ export class Dashboard extends Desk {
               t("Respuesta manual", "Manual reply"),
               form("manual", t("Enviar y tomar control", "Send and take over"), version + area(t("Mensaje", "Message"))),
             ) +
-            (this.demo && owner && !l.customFields.panel_advanced && !human && !l.customFields.panel_waiting
+            (this.demo &&
+            owner &&
+            this.on("follow-up") &&
+            !l.customFields.panel_follow &&
+            !l.customFields.panel_advanced &&
+            !human &&
+            !l.customFields.panel_waiting
               ? form("advance", t("Adelantar seguimiento", "Advance follow-up"))
               : ""))
       );

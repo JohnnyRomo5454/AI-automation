@@ -92,6 +92,7 @@ export interface FollowUpOptions {
   /** Injectable clock. */
   now?: () => Date;
   retry?: RetryOptions;
+  hold?: (lead: Lead) => boolean;
 }
 
 const HOUR = 3_600_000;
@@ -122,6 +123,7 @@ export class FollowUp {
   readonly #logger: Logger;
   readonly #now: () => Date;
   readonly #retry: RetryOptions;
+  readonly #hold: FollowUpOptions["hold"];
   /** Until when each lead surely needs no alert, so its notes are not read in every run. */
   readonly #quietUntil = new Map<string, number>();
   /** One run at a time: two overlapping crons must not send the same message. */
@@ -135,6 +137,7 @@ export class FollowUp {
     this.#logger = options.logger ?? createLogger({ scope: "follow-up" });
     this.#now = options.now ?? (() => new Date());
     this.#retry = options.retry ?? {};
+    this.#hold = options.hold;
     this.#channels = this.#config.channels.flatMap((name) => options.channels.filter((channel) => channel.name === name));
     if (this.#channels.length === 0) throw new Error(`No channel given for: ${this.#config.channels.join(", ")}`);
     if (this.#config.forgotten.enabled && !this.#alerts) {
@@ -174,7 +177,7 @@ export class FollowUp {
   }
 
   async #process(found: Lead, run: CrmRun, report: TickReport): Promise<void> {
-    if (found.customFields.panel_follow || found.customFields.panel_human || found.customFields.panel_waiting) return;
+    if (this.#hold?.(found)) return;
     const now = this.#now();
     let lead = found;
     const leadId = lead.id;

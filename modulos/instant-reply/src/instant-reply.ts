@@ -6,6 +6,7 @@ import {
   fillTemplate,
   formatOpening,
   hasWhatsAppOptIn,
+  hasUnknownNumber,
   isWithinBusinessHours,
   KeyedQueue,
   nextOpening,
@@ -159,6 +160,18 @@ export class InstantReply {
     return this.#queue.onIdle();
   }
 
+  /** Compose for human review without reserving or delivering a message. */
+  async proposeEmail(lead: Lead, contact: Contact, message: string) {
+    if (contact.doNotContact || !contact.email) return undefined;
+    const now = this.#now();
+    const language = await this.#language({ ...lead, message }, contact);
+    const closed = !isWithinBusinessHours(now, this.#config.businessHours);
+    const values = await this.#values(lead, contact, language, closed, now);
+    const proposal = await this.#compose("email", lead, language, closed, values, message);
+    if (proposal.writtenBy === "ai" && hasUnknownNumber(proposal.message.body, [values.opensAt])) return undefined;
+    return proposal;
+  }
+
   async #process(leadId: string): Promise<ReplyResult> {
     const lead = await this.#crm.getLead(leadId);
     const contact = await this.#crm.getContact(lead.contactId);
@@ -282,6 +295,7 @@ export class InstantReply {
     language: Language,
     afterHours: boolean,
     values: TemplateValues,
+    inbound?: string,
   ): Promise<{ message: Omit<OutgoingMessage, "to">; writtenBy: WrittenBy; aiProblem?: string }> {
     const templates = this.#config.templates[language];
 
@@ -306,7 +320,7 @@ export class InstantReply {
             language,
             channel,
             tone: this.#config.ai.tone,
-            context: { ...values },
+            context: { ...values, ...(inbound && { message: inbound }) },
           }),
           this.#config.ai.timeoutMs,
         );
