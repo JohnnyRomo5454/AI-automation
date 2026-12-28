@@ -233,3 +233,71 @@ section > form + form {
     font-size: 0.92rem;
   }
 }
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 32px 0 20px;
+}
+.topline h1 {
+  margin: 4px 0;
+}
+.meter {
+  font-size: 0.91rem;
+  max-width: 100%;
+  color: #45615e;
+}
+progress {
+  width: 100%;
+  display: block;
+  height: 9px;
+  margin-top: 6px;
+  accent-color: #176155;
+}
+.warning {
+  color: #864211;
+  font-weight: 600;
+}
+.warning progress {
+  accent-color: #864211;
+}
+.metrics section {
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.metrics h2 {
+  font-size: 0.96rem;
+  color: #47645f;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.muted {
+  color: #536b67;
+}
+main > details,
+.topline ~ form,
+details > form {
+  margin: 14px 0;
+}
+.topline ~ section form {
+  margin: 12px 0;
+}
+code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .metrics {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .metrics section {
+    padding: 10px;
+    font-size: 1.42rem;
+  }
+  .metrics h2 {
+    font-size: 0.82rem;
+  }
+}

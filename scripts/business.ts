@@ -1,5 +1,6 @@
+import { tick } from "../src/business/engine.ts";
 import { PGlite } from "@electric-sql/pglite";
-import { existsSync, readFileSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { unlinkSync, existsSync, readFileSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { Business, restoreBusiness, brandSchema } from "../src/business/database.ts";
 import { CompanyPanel } from "../src/business/app.ts";
@@ -36,12 +37,17 @@ async function run() {
     return;
   }
   if (!existsSync(data) || !["start", "backup"].includes(action ?? "")) throw new Error();
+  const lock = join(root, "running.lock");
+  writeFileSync(lock, String(process.pid), { flag: "wx", mode: 0o600 });
+  process.once("exit", () => {
+    if (existsSync(lock)) unlinkSync(lock);
+  });
   const app = new Business(new PGlite(data));
   await app.migrate();
   const backup = () => app.backup(join(root, "backups"));
   if (action === "backup") {
     try {
-      console.log(await backup());
+      console.log(await app.backup(join(root, "backups"), new Date(), true));
     } finally {
       await app.db.close();
     }
@@ -52,12 +58,16 @@ async function run() {
   const panel = new CompanyPanel(app, await app.brand());
   const server = panelServer(panel, origin);
   await backup();
+  const jobs = setInterval(() => {
+    void tick(app, panel.company).catch(() => console.error("Job failed"));
+  }, 60000);
   const timer = setInterval(() => {
     void backup().catch(() => console.error("Copia fallida"));
   }, 3600000);
   server.listen(port, "127.0.0.1", () => console.log(origin));
   function stop() {
     clearInterval(timer);
+    clearInterval(jobs);
     server.close(() => {
       void app.db.close();
     });

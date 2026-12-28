@@ -16,6 +16,7 @@ import {
   HubSpotCrm,
   MockCrm,
   LocalCrm,
+  PostgresCrm,
   PipedriveCrm,
   SalesforceCrm,
   ZohoCrm,
@@ -29,6 +30,7 @@ import {
 export const CRM_PROVIDERS = [
   "mock",
   "local",
+  "postgres",
   "hubspot",
   "gohighlevel",
   "pipedrive",
@@ -49,6 +51,8 @@ export interface FactoryOptions<M> {
 }
 
 export interface CrmFactoryOptions extends FactoryOptions<MockCrmOptions> {
+  /** Caller supplies the transaction after selecting the authenticated database role. */
+  postgres?: ConstructorParameters<typeof PostgresCrm>[0];
   /** Used only by real CRMs: phone country, roles of users, logger... Keys come from `env`. */
   hosted?: HostedCrmOptions & HttpOptions;
 }
@@ -104,6 +108,10 @@ export function createCrm(options: CrmFactoryOptions = {}): CrmAdapter {
   };
   if (provider === "mock") return new MockCrm(options.mock);
   if (provider === "local") return new LocalCrm(required(env, "CRM_FILE"), options.hosted);
+  if (provider === "postgres") {
+    if (!options.postgres) throw new Error("PostgreSQL requires a scoped transaction");
+    return new PostgresCrm(options.postgres, options.hosted);
+  }
   if (provider === "hubspot") {
     return new HubSpotCrm({
       ...options.hosted,

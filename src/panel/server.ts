@@ -7,6 +7,7 @@ export type View = {
   role: Role;
   en: boolean;
   url: URL;
+  file?: File;
   user?: string;
   search?: string;
   notice?: string;
@@ -19,6 +20,7 @@ export interface Panel {
   accent?: string;
   demo: boolean;
   render(view: View): Promise<string | Buffer>;
+  csv?(user: string): Promise<string>;
   change(view: View, fields: URLSearchParams): Promise<string>;
 }
 export const esc = (v: string | number | boolean | null | undefined) =>
@@ -78,21 +80,40 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
       res.end();
     }
     if (req.method === "POST") {
-      if (req.headers.origin !== base.origin || req.headers["content-type"] !== "application/x-www-form-urlencoded")
-        return stop(403);
-      let body = "";
-      req.setEncoding("utf8");
-      for await (const chunk of req as AsyncIterable<string>) {
-        body += chunk;
-        if (body.length > 64000) return stop(413);
+      const type = req.headers["content-type"] ?? "";
+      const upload =
+        type.startsWith("multipart/form-data;") &&
+        url.pathname === "/clients" &&
+        session?.role === "owner" &&
+        typeof panel.csv === "function";
+      if (req.headers.origin !== base.origin || (!upload && type !== "application/x-www-form-urlencoded")) return stop(403);
+      let length = 0;
+      const chunks: Buffer[] = [];
+      for await (const chunk of req as AsyncIterable<Buffer>) {
+        length += chunk.length;
+        if (length > (upload ? 2100000 : panel.csv ? 200000 : 64000)) return stop(413);
+        chunks.push(chunk);
       }
-      const fields = new URLSearchParams(body);
+      const raw = Buffer.concat(chunks);
+      const fields = new URLSearchParams(upload ? "" : raw.toString("utf8"));
+      let file: File | undefined;
+      if (upload) {
+        const data = await new Response(raw, { headers: { "content-type": type } }).formData();
+        const item = data.get("file");
+        if (!item || typeof item === "string") return stop(400);
+        file = item;
+        for (const key of ["key", "owner"]) {
+          const value = data.get(key);
+          if (typeof value === "string") fields.set(key, value);
+        }
+        fields.set("op", "import");
+      }
       if (url.pathname === "/login") {
         failures = failures.filter((x) => x > now - 60000);
         if (failures.length >= 5) return stop(429);
         const role = fields.get("role") === "staff" ? "staff" : "owner";
         failures.push(now);
-        const identity: {role:Role;id:string}|undefined = panel.authenticate
+        const identity: { role: Role; id: string } | undefined = panel.authenticate
           ? await panel.authenticate(fields)
           : panel.demo || timingSafeEqual(hashes[role], hash(fields.get("password") ?? ""))
             ? { role, id: role }
@@ -120,6 +141,7 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
           await panel.change(
             {
               role: session.role,
+              file,
               user: session.user,
               notify: (text) => {
                 session.notice = text;
@@ -136,6 +158,15 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     }
     if (req.method !== "GET") return stop(405);
     if (!session && url.pathname !== "/") return stop(401);
+    if (url.pathname === "/export" && panel.csv && session?.user) {
+      const csv = await panel.csv(session.user);
+      res.writeHead(200, {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": "attachment; filename=contacts.csv",
+      });
+      res.end(csv);
+      return;
+    }
     const suffix = en ? "?lang=en" : "";
     const language = new URL(url);
     language.searchParams.set("lang", en ? "es" : "en");

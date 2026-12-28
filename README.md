@@ -12,6 +12,19 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 Write like a customer and watch every step: the first answer, the visit in the calendar, and what is passed to a person. The data is invented and the AI is simulated: a small set of rules written for the browser. It does not run the modules below, except for the rule that respects "don't text me again", which is the same file.
 
+## CRM para empresas · PostgreSQL local
+
+El paquete incluye los 15 módulos, con US$349 de instalación y US$69 al mes por empresa para hasta 500 mensajes salientes. Esta versión usa PostgreSQL integrado (PGlite), invitaciones y permisos por registro. Los canales y la IA funcionan en simulación. No procesa cobros reales.
+
+Con Node 24, desde la rama `panel`, ejecuta `npm ci` una vez. Instala la empresa y arranca el servicio local.
+
+```sh
+npm run business -- install olivo "Taller Olivo" owner@olivo.test "#175249"
+npm run business -- start olivo
+```
+
+Abre http://127.0.0.1:4380 y activa la invitación privada de `.panel/companies/olivo/invitation.txt`. Para personalizar el logo, configurar accesos o restaurar una copia consulta la [guía de instalación](docs/business.es.md), el [manual imprimible en PDF](docs/manual-cliente.pdf) y el [informe de alcance y costes](docs/panel-report.md).
+
 ## Try it (no accounts, no keys)
 
 You need Node.js 20.19 or newer.

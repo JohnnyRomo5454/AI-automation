@@ -24,7 +24,7 @@ export class Business {
   constructor(readonly db: PGlite) {}
   async migrate() {
     await this.db.exec("CREATE TABLE IF NOT EXISTS migrations (version integer PRIMARY KEY)");
-    for (const [i, file] of ["001.sql"].entries()) {
+    for (const [i, file] of ["001.sql", "002.sql"].entries()) {
       if ((await this.db.query("SELECT 1 FROM migrations WHERE version=$1", [i + 1])).rows.length) continue;
       await this.db.transaction(async (tx) => {
         await tx.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
@@ -46,18 +46,25 @@ export class Business {
   }
   private async issue(tx: Transaction, id: string, email: string, name: string) {
     const code = randomBytes(32).toString("hex");
-    await tx.query("INSERT INTO accounts(id,email,name,invitation,expires) VALUES($1,$2,$3,$4,now()+interval '48 hours')", [
-      id,
-      z.email().parse(email.trim().toLowerCase()),
-      z.string().trim().min(1).max(80).parse(name),
-      digest(code),
-    ]);
+    const issued = await tx.query(
+      "INSERT INTO accounts(id,email,name,invitation,expires) VALUES($1,$2,$3,$4,now()+interval '48 hours') ON CONFLICT(email) DO UPDATE SET name=excluded.name,invitation=excluded.invitation,expires=excluded.expires WHERE accounts.password IS NULL AND accounts.expires<=now() RETURNING id",
+      [id, z.email().parse(email.trim().toLowerCase()), z.string().trim().min(1).max(80).parse(name), digest(code)],
+    );
+    if (!issued.rows.length) throw new Error("Already invited");
     return code;
   }
   async invite(by: string, email: string, name: string) {
     return this.db.transaction(async (tx) => {
       await this.requireOwner(tx, by);
       return this.issue(tx, "rep_" + randomBytes(12).toString("hex"), email, name);
+    });
+  }
+  async deactivate(by: string, id: string) {
+    await this.db.transaction(async (tx) => {
+      await this.requireOwner(tx, by);
+      if (!/^rep_[a-f0-9]{24}$/.test(id)) throw new Error();
+      await tx.query("update accounts set active=false,invitation=null where id=$1", [id]);
+      await tx.query(`update records set data=data || '{"Active":"false"}'::jsonb where id=$1 and kind='Users'`, [id]);
     });
   }
   async requireOwner(tx: Transaction, id: string) {
@@ -109,9 +116,14 @@ export class Business {
   async brand() {
     return brandSchema.parse((await this.db.query<{ brand: Brand }>("SELECT brand FROM business")).rows[0]?.brand);
   }
-  async backup(dir: string, date = new Date()) {
+  async backup(dir: string, date = new Date(), manual = false) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const file = join(dir, date.toISOString().slice(0, 10) + ".tar.gz");
+    const file = join(
+      dir,
+      (manual
+        ? date.toISOString().replaceAll(":", "-") + "-" + randomBytes(4).toString("hex")
+        : date.toISOString().slice(0, 10)) + ".tar.gz",
+    );
     if (!existsSync(file)) {
       const data = await this.db.dumpDataDir("gzip");
       writeFileSync(file + ".partial", Buffer.from(await data.arrayBuffer()), { mode: 0o600 });
