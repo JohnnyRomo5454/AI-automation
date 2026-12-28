@@ -58,7 +58,7 @@ export function cents(amount: number) {
 }
 
 // The existing module contract uses major units. Only integers cross the disk boundary.
-function convert(kind: string, values: Row["values"], write: boolean) {
+export function convert(kind: string, values: Row["values"], write: boolean) {
   const data = { ...values };
   if (kind === "Deals") {
     const unit = (n: number) => (write ? cents(n) : n / 100);

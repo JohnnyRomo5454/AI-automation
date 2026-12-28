@@ -19,3 +19,4 @@ export * from "./normalize.ts";
 export * from "./types.ts";
 export * from "./run.ts";
 export * from "./adapters/local.ts";
+export { PostgresCrm } from "./adapters/postgres.ts";

@@ -3,9 +3,20 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFileSync } from "node:fs";
 
 export type Role = "owner" | "staff";
-export type View = { role: Role; en: boolean; url: URL; search?: string };
+export type View = {
+  role: Role;
+  en: boolean;
+  url: URL;
+  user?: string;
+  search?: string;
+  notice?: string;
+  notify?: (text: string) => void;
+};
 export interface Panel {
   company: string;
+  authenticate?: (fields: URLSearchParams) => Promise<{ role: Role; id: string } | undefined>;
+  logo?: string;
+  accent?: string;
   demo: boolean;
   render(view: View): Promise<string | Buffer>;
   change(view: View, fields: URLSearchParams): Promise<string>;
@@ -27,13 +38,14 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
   if (!secure && base.hostname !== "127.0.0.1") throw new Error("HTTPS required");
   if (
     !panel.demo &&
+    !panel.authenticate &&
     (!passwords.owner || Object.values(passwords).some((p) => p.length < 14) || passwords.staff === passwords.owner)
   )
     throw new Error("Use distinct passwords of at least 14 characters");
   const salt = randomBytes(32);
   const hash = (p: string) => scryptSync(p, salt, 32);
   const hashes = { owner: hash(passwords.owner ?? token()), staff: hash(passwords.staff ?? token()) };
-  const sessions = new Map<string, { role: Role; expires: number; search?: string }>();
+  const sessions = new Map<string, { role: Role; expires: number; user?: string; notice?: string; search?: string }>();
   let failures: number[] = [];
   const cookie = (id: string, age: number) =>
     `sid=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? "; Secure" : ""}`;
@@ -43,7 +55,7 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader(
       "content-security-policy",
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     );
     const stop = (n: number) => {
       res.writeHead(n);
@@ -79,13 +91,17 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
         failures = failures.filter((x) => x > now - 60000);
         if (failures.length >= 5) return stop(429);
         const role = fields.get("role") === "staff" ? "staff" : "owner";
-        if (!panel.demo && !timingSafeEqual(hashes[role], hash(fields.get("password") ?? ""))) {
-          failures.push(now);
-          return stop(401);
-        }
+        failures.push(now);
+        const identity: {role:Role;id:string}|undefined = panel.authenticate
+          ? await panel.authenticate(fields)
+          : panel.demo || timingSafeEqual(hashes[role], hash(fields.get("password") ?? ""))
+            ? { role, id: role }
+            : undefined;
+        if (!identity) return stop(401);
+        failures.splice(failures.indexOf(now), 1);
         sessions.delete(id);
         const key = token();
-        sessions.set(key, { role, expires: now + 3600000 });
+        sessions.set(key, { role: identity.role, user: identity.id, expires: now + 3600000 });
         res.setHeader("set-cookie", cookie(key, 3600));
         return redirect();
       }
@@ -100,7 +116,20 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
         return redirect();
       }
       try {
-        return redirect(await panel.change({ role: session.role, en, url }, fields));
+        return redirect(
+          await panel.change(
+            {
+              role: session.role,
+              user: session.user,
+              notify: (text) => {
+                session.notice = text;
+              },
+              en,
+              url,
+            },
+            fields,
+          ),
+        );
       } catch {
         return stop(400);
       }
@@ -110,17 +139,21 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     const suffix = en ? "?lang=en" : "";
     const language = new URL(url);
     language.searchParams.set("lang", en ? "es" : "en");
+    const notice = session?.notice;
+    if (session) session.notice = undefined;
     const content = session
-      ? await panel.render({ role: session.role, en, url, search: session.search })
-      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" autocomplete="off" action="/login${suffix}"><label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form></section>`;
+      ? await panel.render({ role: session.role, en, url, user: session.user, notice, search: session.search })
+      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" autocomplete="off" action="/login${suffix}">${panel.authenticate ? `<label>Email<input type="email" name="email" autocomplete="username" required></label><label>${t("Código de invitación · solo la primera vez", "Invitation code · first login only")}<input name="invite" type="password" autocomplete="off"></label>` : `<label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>`}${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form></section>`;
     if (Buffer.isBuffer(content)) {
       res.writeHead(200, { "content-type": "application/pdf" });
       res.end(content);
       return;
     }
+    const accent = panel.accent && /^#[a-f0-9]{6}$/i.test(panel.accent) ? panel.accent : "#146258";
+    const logo = panel.logo ? `<img width="42" height="42" style="object-fit:contain" src="${esc(panel.logo)}" alt="">` : "◩";
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(
-      `<!doctype html><html lang="${en ? "en" : "es"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel</title><style>${css}</style><header><strong>◩ &nbsp;${session || panel.demo ? esc(panel.company) : "Panel"}</strong>${panel.demo ? "<small>DEMO</small>" : ""}<a href="${esc(language.pathname + language.search)}">${en ? "Español" : "English"}</a>${session ? `<form method="post" action="/logout${suffix}"><button class="quiet">${t("Salir", "Sign out")}</button></form>` : ""}</header><main>${content}</main></html>`,
+      `<!doctype html><html lang="${en ? "en" : "es"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel</title><style>${css} header{border-top:4px solid ${accent}} nav a[aria-current],button:not(.quiet){background:color-mix(in srgb,${accent},black 36%)} </style><header>${logo}<strong>${session || panel.demo || panel.authenticate ? esc(panel.company) : "Panel"}</strong>${panel.demo ? "<small>DEMO</small>" : ""}<a href="${esc(language.pathname + language.search)}">${en ? "Español" : "English"}</a>${session ? `<form method="post" action="/logout${suffix}"><button class="quiet">${t("Salir", "Sign out")}</button></form>` : ""}</header><main>${content}</main></html>`,
     );
   }
   return createServer((req, res) => {

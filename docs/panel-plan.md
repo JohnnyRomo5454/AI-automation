@@ -1,23 +1,17 @@
-# Panel para un negocio
+# CRM para pequeñas empresas · rama panel
 
-Una instalación y un proceso por negocio. Base SQLite local en disco privado. El servidor genera HTML en español o inglés sin almacenamiento web. Solo muestra los datos necesarios a una sesión autorizada. El modo demostración usa una carpeta aparte, IA simulada y canales locales.
+Un paquete de US$349 por instalación y US$69 al mes, hasta 500 mensajes salientes. Un proceso y una base por empresa. El nuevo arranque utiliza PostgreSQL local (PGlite). El arranque anterior y las demos conservan SQLite y los demás adaptadores.
 
-## Pantallas y permisos
+## Fase 1 · Instalación, datos y acceso
 
-- Entrada por contraseña, límite de intentos, caducidad y salida. El servidor comprueba el rol en cada operación.
-- Hoy muestra conversaciones pendientes y tareas por atender. Clientes permite buscar, cambiar etapa y consultar mensajes, notas, tareas, citas y facturas.
-- Bandeja permite revisar y editar propuestas, tomar el control o responder manualmente. Seguimientos permite pausar, reanudar y cancelar. Ambos roles operan estas pantallas.
-- Solo el dueño emite facturas, consulta PDF y vencimientos, registra pagos, ve el resumen semanal y configura textos, días, horarios y módulos.
-- Prueba permite simular la entrada y recorrer las mismas operaciones del dueño sin proveedores externos.
+- Adaptar TableCrm, migraciones y pruebas del contrato. Transacciones con un rol PostgreSQL por usuario, políticas de fila y verificación de referencias. Los empleados solo operan con registros asignados. El dueño ve toda su empresa.
+- Instalación en un comando con nombre, colores y logo. Invitación inicial privada, alta de empleados por invitación de un uso, contraseñas derivadas con sal, sesiones y límite de intentos. Sin registro público.
+- Copias locales y restauración a un destino nuevo. Probar permisos con dos empleados, intentos de escritura cruzada, errores y recuperación.
 
-## Datos y garantías
+## Fase 2 · Operación, auditoría y entrega
 
-TableCrm conserva los contratos de contactos, leads, etapas, ventas, notas, tareas, citas y equipo. Migraciones versionadas, sincronización completa y copia diaria comprobada. Importes en centavos en disco con conversión en el límite del contrato existente. Guardar mensajes, estado de control, configuración y claves de operaciones en la misma base. Serializar operaciones y rechazar repeticiones. Bloquear envíos por baja y automatizaciones en control humano. Ante un envío externo incierto, evitar reenvío automático y pedir revisión.
+- Inicio, contactos, tratos por etapa, tareas, citas, conversaciones, reportes y ajustes bilingües adaptados al móvil. Importar XLSX o CSV con normalización y deduplicación. Exportar CSV según permisos.
+- Reutilizar módulos y canales simulados. El dueño administra configuración e historial. Revisar respuestas, respetar bajas y control humano. Registrar la clave de operación y el consumo mensual junto con cada salida. Avisar desde 400 y bloquear en 500.
+- Probar casos límite, demos y recorridos de Chromium en móvil y escritorio. Revisar fugas de datos, repeticiones, errores, restauración y textos. Guía de instalación, manual de una página e informe de alcance y costes.
 
-## Fases
-
-1. Adaptador, contratos, copias, recuperación, entrada y primera vista protegida.
-2. Pantallas operativas, módulos, configuración, simulación y arranque en Windows.
-3. Auditoría de permisos, repeticiones, recuperación y anchos desde 320 px. Regresiones y guía de instalación con límites comprobados.
-
-Cerrar cada fase con npm run check, prueba en navegador y commit en panel. Sin cuentas reales.
+Cada fase cierra con npm run check, pruebas negativas y de permisos, commit y publicación únicamente en panel. Solo datos ficticios y servicios simulados. El despliegue remoto queda fuera de las pruebas locales.
