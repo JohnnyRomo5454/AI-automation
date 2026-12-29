@@ -1,8 +1,10 @@
+import { contexts } from "./live.ts";
+import type { IncomingHttpHeaders } from "node:http";
 import { businessZone, instant, dollars, FieldError } from "./fields.ts";
 import { z } from "zod";
 import { MODULE_NAMES } from "../client/index.ts";
 import { PostgresCrm, invoiceTotal, normalizePhone, recordReply, isOptOut } from "../core/index.ts";
-import { settingsFields, options, optionsSchema, engine, log, message, runJobs } from "./engine.ts";
+import { usage, settingsFields, options, optionsSchema, engine, log, message, runJobs } from "./engine.ts";
 import { importContacts, exportContacts } from "./import.ts";
 import { page } from "./pages.ts";
 import { type View, type Panel } from "../panel/server.ts";
@@ -35,11 +37,21 @@ export class CompanyPanel implements Panel {
   async render(v: View) {
     return this.app.as(v.user ?? "", (crm, tx, p) => page(crm, tx, p, v));
   }
+  async webhook(url: URL, headers: IncomingHttpHeaders, raw: string) {
+    if (!this.app.live) throw new Error("Offline");
+    return this.app.live.receive(url, headers, raw, (f) =>
+      this.app.write(() => this.apply({ user: "crm_owner", role: "owner", en: false, url }, f, true)),
+    );
+  }
   async change(v: View, f: URLSearchParams) {
+    return this.app.write(() => this.apply(v, f, false));
+  }
+  private async apply(v: View, f: URLSearchParams, signed: boolean) {
     const get = (k: string) => f.get(k)?.trim() ?? "";
     const op = get("op"),
       id = get("id"),
       user = v.user ?? "";
+    if (this.app.live && !signed && ["incoming", "whatsapp"].includes(op)) throw new Error("Simulator disabled");
     if (op === "password") {
       await this.app.changePassword(user, f.get("current") ?? "", f.get("next") ?? "");
       return "/";
@@ -60,6 +72,8 @@ export class CompanyPanel implements Panel {
     }
     const key = z.uuid().parse(get("key"));
     return this.app.as(user, async (crm, tx, p) => {
+      const ctx = contexts.get(tx);
+      if (ctx) ctx.event = signed ? "hook:" + key : key;
       const boss = p.role === "owner";
       if (
         !boss &&
@@ -84,11 +98,20 @@ export class CompanyPanel implements Panel {
       if (!once.affectedRows) return "/";
       const ownerId = boss && get("owner") ? get("owner") : p.id;
       if (["import", "preview", "create"].includes(op) && !(await crm.getUser(ownerId)).active) throw new Error();
-      const text = () => z.string().trim().min(1).max(2000).parse(get("text"));
+      const text = () =>
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(signed ? 100000 : 2000)
+          .parse(get("text"));
       const contactPath = "/clients?id=" + id;
       if (op === "import" || op === "preview") {
         if (!v.file) throw new Error();
-        const { added, skipped, report } = await importContacts(crm, v.file, ownerId, op === "preview", v.en);
+        const reserved = await tx.query<{ email: string | null; phone: string | null }>(
+          "select lower(data->>'Email') email,data->>'Phone' phone from records where kind='Contacts'",
+        );
+        const { added, skipped, report } = await importContacts(crm, v.file, ownerId, reserved.rows, op === "preview", v.en);
         if (op === "preview") {
           v.notify?.((v.en ? "Valid rows" : "Filas válidas") + " · " + added + "\n" + report);
           return "/clients";
@@ -152,7 +175,15 @@ export class CompanyPanel implements Panel {
         if ((!phone && !email) || (get("phone") && !phone))
           throw new FieldError("Introduce un teléfono o correo válido", "Enter a valid phone or email");
         if (op === "edit") {
+          const current = await crm.getContact(id);
+          const changed = current.email !== email?.toLowerCase() || current.phone !== (phone ?? undefined);
+          if (current.doNotContact && changed)
+            throw new FieldError(
+              "Baja registrada. Conserva el correo y teléfono originales",
+              "Opted out. Keep the original email and phone",
+            );
           await crm.updateContact(id, {
+            ...(changed && { customFields: { draft: null, human: true, draft_delivery: null } }),
             firstName: text(),
             email: email ?? null,
             phone: phone ?? null,
@@ -236,6 +267,9 @@ export class CompanyPanel implements Panel {
             config[item.module] = fields;
           }
           const next = optionsSchema.parse({
+            autoReply: f.has("autoReply"),
+            daily: f.has("daily") ? Math.round(dollars(get("daily")) * 100) : s.daily,
+            monthly: f.has("monthly") ? Math.round(dollars(get("monthly")) * 100) : s.monthly,
             enabled: MODULE_NAMES.filter((n) => f.has(n)),
             language: get("language"),
             start: get("start"),
@@ -247,11 +281,11 @@ export class CompanyPanel implements Panel {
           await engine(crm, tx, this.company, next, async () => {});
           await tx.query("update business set settings=$1", [JSON.stringify(next)]);
           // Revoke drafts even for employees whose inbox was open before the switch.
-          if (s.enabled.some((n) => (n === "instant-reply" || n === "whatsapp-ai-bot") && !next.enabled.includes(n))) {
+          if (s.enabled.some((n) => !next.enabled.includes(n))) {
             for (const c of await crm.listContacts()) {
               const source = c.customFields.draft_source;
-              if (c.customFields.draft && !next.enabled.some((n) => n === source))
-                await crm.updateContact(c.id, { customFields: { draft: null } });
+              if (c.customFields.draft && (c.customFields.draft_delivery || !next.enabled.some((n) => n === source)))
+                await crm.updateContact(c.id, { customFields: { draft: null, draft_delivery: null } });
             }
           }
           for (const n of MODULE_NAMES) {
@@ -300,7 +334,19 @@ export class CompanyPanel implements Panel {
           }
           let leadId: string | undefined;
           let draft = "";
-          if (op === "whatsapp" && m.whatsAppBot) {
+          const manual = signed && (get("media") === "1" || get("text").length > 2000);
+          if (
+            signed &&
+            (manual || isOptOut(text()) || (op === "whatsapp" && !m.whatsAppBot) || (op === "incoming" && !m.leadCapture))
+          ) {
+            const address = op === "whatsapp" ? { phone: get("phone") } : { email: get("email") };
+            const [known] = await crm.listContacts(address);
+            const c = known ?? (await crm.createContact({ ...address, firstName: get("name"), ownerId: user }));
+            leadId =
+              (await crm.listLeads({ contactId: c.id })).at(-1)?.id ??
+              (await crm.createLead({ contactId: c.id, ownerId: c.ownerId })).id;
+            await recordReply(crm, leadId, { channel: op === "whatsapp" ? "whatsapp" : "email", text: text() }, new Date());
+          } else if (op === "whatsapp" && m.whatsAppBot) {
             const from = normalizePhone(get("phone"));
             if (!from) throw new FieldError("Teléfono · usa el prefijo internacional", "Phone · include country code");
             const [known] = await crm.listContacts({ phone: from });
@@ -310,7 +356,13 @@ export class CompanyPanel implements Panel {
                 (await crm.createLead({ contactId: known.id, ownerId: known.ownerId })).id;
               await recordReply(crm, leadId, { channel: "whatsapp", text: text() }, new Date());
             } else {
-              const result = await m.whatsAppBot.handleMessage({ id: key, from, text: text(), name: get("name") });
+              const result = await m.whatsAppBot.handleMessage({
+                id: key,
+                from,
+                text: text(),
+                name: get("name"),
+                at: signed ? new Date(get("received")) : undefined,
+              });
               leadId = result.leadId;
               draft = result.reply ?? "";
               await log(tx, "whatsapp-ai-bot", result.status);
@@ -341,21 +393,46 @@ export class CompanyPanel implements Panel {
           const l = await crm.getLead(leadId),
             c = await crm.getContact(l.contactId);
           const blocked = c.doNotContact || isOptOut(text());
-          if (!blocked && !c.customFields.human && op === "incoming" && m.instantReply) {
+          if (!manual && !blocked && !c.customFields.human && op === "incoming" && m.instantReply) {
             const proposed = await m.instantReply.proposeEmail(l, c, text());
             draft = proposed?.message.body ?? "";
             await log(tx, "instant-reply", proposed?.writtenBy ?? "review");
           }
-          await message(tx, c, "in", text(), "in:" + key);
+          const channel = op === "incoming" ? "email" : "whatsapp";
+          await message(
+            tx,
+            c,
+            "in",
+            text(),
+            "in:" + key,
+            channel,
+            signed && channel === "whatsapp" ? get("received") : undefined,
+          );
+          const review = manual || ctx?.review;
+          const send = !!(
+            signed &&
+            s.autoReply &&
+            !review &&
+            !blocked &&
+            !c.customFields.human &&
+            draft &&
+            (await usage(tx)) < 500
+          );
+          if (send) await message(tx, c, "out", draft, "auto:" + key, channel);
           await crm.updateContact(c.id, {
             doNotContact: blocked,
             customFields: {
-              pending: !blocked,
-              draft: blocked ? "" : draft,
+              pending: !blocked && !send,
+              ...(review && { human: true }),
+              draft: blocked || send || review ? "" : draft,
+              draft_delivery: null,
+              draft_channel: channel,
               draft_source: op === "incoming" ? "instant-reply" : "whatsapp-ai-bot",
             },
           });
-          await crm.updateLead(l.id, { customFields: { panel_waiting: !blocked } });
+          await crm.updateLead(l.id, {
+            customFields: { panel_waiting: !blocked && !send, ...(review && { panel_human: true }) },
+          });
           return "/inbox?id=" + c.id;
         });
       }
@@ -395,9 +472,12 @@ export class CompanyPanel implements Panel {
           ).rows;
           if ((latest?.seq ?? "") !== get("version") || (!human && (!c.customFields.draft || c.customFields.human)))
             throw new Error();
-          await message(tx, c, "out", text(), "reply:" + key);
+          const scheduled = String(c.customFields.draft_delivery ?? "");
+          await message(tx, c, "out", text(), scheduled ? "approved:" + scheduled : "reply:" + key);
         }
-        await crm.updateContact(id, { customFields: { human, draft: null, ...(op === "reply" && { pending: false }) } });
+        await crm.updateContact(id, {
+          customFields: { human, draft: null, draft_delivery: null, ...(op === "reply" && { pending: false }) },
+        });
         for (const lead of await crm.listLeads({ contactId: id }))
           await crm.updateLead(lead.id, {
             customFields: { panel_human: human, ...(op === "reply" && { panel_waiting: false }) },

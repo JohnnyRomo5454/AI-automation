@@ -8,7 +8,10 @@ type Sql = Pick<Transaction, "query">;
 function rows(db: Sql): TableStore {
   async function read(kind: string, id?: string) {
     const result = await db.query<Row>(
-      "select id, data as values from records where kind=$1 and not (data ? '_archived') and ($2::text is null or id=$2) order by seq",
+      `select id, data as values from records r where kind=$1 and not (data ? '_archived')
+       and ($2::text is null or id=$2)
+       and not exists (select 1 from records parent where parent.id=coalesce(r.data->>'Contact',r.data->>'Record')
+          and parent.data ? '_archived') order by seq`,
       [kind, id ?? null],
     );
     return result.rows.map((r) => ({ id: r.id, values: convert(kind, r.values, false) }));

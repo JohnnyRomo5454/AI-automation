@@ -21,14 +21,48 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 function password(value: string, salt = randomBytes(16).toString("hex")) {
   return salt + ":" + scryptSync(z.string().min(14).max(200).parse(value), salt, 32).toString("hex");
 }
+import { contexts, dispatch, type Live } from "./live.ts";
+import type { Store } from "./hosted.ts";
+export async function grantRep(tx: Transaction, id: string) {
+  if (!/^rep_[a-f0-9]{24}$/.test(id)) throw new Error();
+  if (!(await tx.query("select 1 from pg_roles where rolname=$1", [id])).rows.length)
+    await tx.exec("CREATE ROLE " + id + " NOLOGIN NOBYPASSRLS IN ROLE crm_team");
+  await tx.exec("GRANT " + id + " TO CURRENT_USER WITH INHERIT FALSE, SET TRUE");
+}
 export class Business {
-  constructor(readonly db: PGlite) {}
+  live?: Live;
+  private tail = Promise.resolve();
+  exclusive<T>(work: () => Promise<T>) {
+    const job = this.tail.then(work);
+    this.tail = job.then(
+      () => undefined,
+      () => undefined,
+    );
+    return job;
+  }
+  write<T>(work: () => Promise<T>) {
+    return this.exclusive(async () => {
+      const result = await work();
+      if (this.live) await dispatch(this);
+      return result;
+    });
+  }
+  constructor(readonly db: Store) {}
   async migrate() {
     await this.db.exec("CREATE TABLE IF NOT EXISTS migrations (version integer PRIMARY KEY)");
-    for (const [i, file] of ["001.sql", "002.sql", "003.sql"].entries()) {
+    for (const [i, file] of ["001.sql", "002.sql", "003.sql", "004.sql"].entries()) {
       if ((await this.db.query("SELECT 1 FROM migrations WHERE version=$1", [i + 1])).rows.length) continue;
       await this.db.transaction(async (tx) => {
-        await tx.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+        const sql = readFileSync(new URL(file, import.meta.url), "utf8");
+        await tx.exec(
+          this.db.dumpDataDir
+            ? sql
+            : sql.replaceAll("public.monthly", "ioni.monthly").replace("pg_catalog,public", "pg_catalog,ioni"),
+        );
+        if (i === 0 && !this.db.dumpDataDir)
+          await tx.exec(
+            "GRANT USAGE ON SCHEMA ioni TO crm_owner,crm_team; GRANT crm_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE",
+          );
         await tx.query("INSERT INTO migrations VALUES ($1)", [i + 1]);
       });
     }
@@ -135,9 +169,7 @@ export class Business {
         );
         if (!r.rows.length) return;
         if (a.id !== "crm_owner") {
-          if (!/^rep_[a-f0-9]{24}$/.test(a.id)) throw new Error();
-          if (!(await tx.query("select 1 from pg_roles where rolname=$1", [a.id])).rows.length)
-            await tx.exec("CREATE ROLE " + a.id + " NOLOGIN NOBYPASSRLS IN ROLE crm_team");
+          await grantRep(tx, a.id);
         }
         await tx.query(
           "INSERT INTO records(kind,id,data) VALUES('Users',$1,$2) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
@@ -152,7 +184,12 @@ export class Business {
       const p = await this.person(tx, id);
       if (!p || !/^(crm_owner|rep_[a-f0-9]{24})$/.test(p.id)) throw new Error("Denied");
       await tx.exec("SET LOCAL ROLE " + p.id);
-      return work(new PostgresCrm(tx, { logger }), tx, p);
+      if (this.live) contexts.set(tx, { live: this.live, event: "", review: false });
+      try {
+        return await work(new PostgresCrm(tx, { logger }), tx, p);
+      } finally {
+        contexts.delete(tx);
+      }
     });
   }
   async brand() {
@@ -167,6 +204,7 @@ export class Business {
         : date.toISOString().slice(0, 10)) + ".tar.gz",
     );
     if (!existsSync(file)) {
+      if (!this.db.dumpDataDir) throw new Error("Use encrypted backup");
       const data = await this.db.dumpDataDir("gzip");
       writeFileSync(file + ".partial", Buffer.from(await data.arrayBuffer()), { mode: 0o600 });
       renameSync(file + ".partial", file);
@@ -179,7 +217,15 @@ export async function restoreBusiness(file: string, dir: string) {
   const temp = dir + ".restore-" + randomBytes(6).toString("hex");
   const db = new PGlite(temp, { loadDataDir: new Blob([new Uint8Array(readFileSync(file))]) });
   try {
-    await new Business(db).brand();
+    const app = new Business(db);
+    await app.migrate();
+    await app.brand();
+    // Physical archives are local test data only. A restored copy starts with
+    // a new empty journal. Live data requires the authenticated logical archive.
+    const reset = await db.query(
+      "update business set mode=null,tenant_slug=null,ledger_id=null where mode is distinct from 'live' returning id",
+    );
+    if (!reset.rows.length) throw new Error("Encrypted backup required");
     await db.query("SELECT count(*) FROM records");
     await db.exec("CHECKPOINT");
   } finally {

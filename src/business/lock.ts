@@ -1,8 +1,5 @@
 import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
-const { DatabaseSync } = process.getBuiltinModule("node:sqlite") as {
-  DatabaseSync: new (file: string) => { exec(sql: string): void; close(): void };
-};
-
+import { DatabaseSync } from "node:sqlite";
 // An OS-owned lock is released even on SIGKILL. Respect a live pre-upgrade PID too.
 export function acquire(file: string) {
   const guard = new DatabaseSync(file + ".sqlite");

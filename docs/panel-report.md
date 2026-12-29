@@ -1,3 +1,5 @@
+> Informe histórico de la rama panel. Para la versión actual consulta [panel-real](panel-real-report.md).
+
 # CRM de empresa · Informe de entrega
 
 **Alcance.** El panel funciona en local con datos ficticios. El precio del paquete es US$349 por instalación y US$69 al mes por empresa. La aplicación muestra el plan y aplica el cupo. La contratación y el cobro de la suscripción quedan fuera del panel.

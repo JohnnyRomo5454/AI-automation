@@ -1,3 +1,4 @@
+import { contexts } from "./live.ts";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "@electric-sql/pglite";
 import { MODULE_NAMES } from "../client/index.ts";
@@ -97,14 +98,19 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     `<details ${body.includes('role="alert"') ? "open" : ""}><summary>${esc(title)}</summary>${body}</details>`;
   const used = await usage(tx);
   const meter = `<div class="meter ${used >= 400 ? "warning" : ""}"><div><b>${used} / 500</b> ${t("mensajes salientes", "outgoing messages")} · ${used >= 500 ? t("Límite alcanzado", "Limit reached") : used >= 400 ? t("Aviso de consumo", "Usage alert") : t("Mes actual", "Current month")}</div><progress max="500" value="${used}"></progress></div>`;
+  const live = contexts.get(tx)?.live;
+  const s = owner ? await options(tx) : undefined;
+  const totals = live?.ledger.totals() ?? { daily: 0, monthly: 0 };
+  const usd = (c: number) => "US$" + (c / 100).toFixed(2);
+  const warn = s && live && (totals.daily * 5 >= s.daily * 4 || totals.monthly * 5 >= s.monthly * 4);
   const header = `<input type="checkbox" id="mobile-menu" aria-label="${t("Menú", "Menu")}"><label for="mobile-menu" class="mobile-menu">☰ &nbsp;${t("Menú", "Menu")}</label><nav>${Object.entries(
     menu,
   )
     .map(([to, title]) => link(to, title))
     .join(
       "",
-    )}</nav><div class="topline"><div><small>${t("SIMULACIÓN", "SIMULATION")} · ${esc(p.name)}</small><h1>${menu[path]}</h1></div>${meter}</div>${notice && path !== "/settings" ? section(t("Resultado", "Result"), "<p>" + esc(notice) + "</p>") : ""}`;
-  const s = owner ? await options(tx) : undefined;
+    )}</nav><div class="topline"><div><small>${live ? t("EN VIVO", "LIVE") : t("SIMULACIÓN", "SIMULATION")} · ${esc(p.name)}</small><h1>${menu[path]}</h1></div>${meter}</div>${warn ? '<p role="alert">' + t("IA · 80 % o más del presupuesto usado", "AI · 80% or more of budget used") + "</p>" : ""}${notice && path !== "/settings" ? section(t("Resultado", "Result"), "<p>" + esc(notice) + "</p>") : ""}`;
+
   const users = await crm.listUsers({ active: true });
   const assignee = owner
     ? select(
@@ -149,6 +155,9 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       )
     ).rows;
     const settings =
+      field("daily", t("Tope diario de IA · USD", "Daily AI cap · USD"), "text", (s.daily / 100).toFixed(2)) +
+      field("monthly", t("Tope mensual de IA · USD", "Monthly AI cap · USD"), "text", (s.monthly / 100).toFixed(2)) +
+      `<label><input type="checkbox" name="autoReply" ${s.autoReply ? "checked" : ""}>${t("Permitir respuestas y seguimientos automáticos sin aprobación", "Allow automatic replies and follow-ups without approval")}</label>` +
       field("zone", t("Zona horaria", "Time zone"), "text", s.zone) +
       field("start", t("Apertura", "Opens"), "time", s.start) +
       field("end", t("Cierre", "Closes"), "time", s.end) +
@@ -224,8 +233,8 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     id,
   );
   const rows = (
-    await tx.query<{ contact: string; direction: string; body: string; seq: string; stamp: string }>(
-      "select contact,direction,body,seq::text,to_char(created at time zone 'UTC','YYYY-MM-DD HH24:MI') stamp from messages order by messages.seq",
+    await tx.query<{ contact: string; direction: string; state: string; body: string; seq: string; stamp: string }>(
+      "select contact,direction,state,body,seq::text,to_char(created at time zone 'UTC','YYYY-MM-DD HH24:MI') stamp from messages order by messages.seq",
     )
   ).rows;
   const openChat = (key: string) => link("/inbox?id=" + key, t("Conversación", "Conversation"));
@@ -251,7 +260,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     return (
       header +
       link("/settings", t("Configurar módulos", "Configure modules")) +
-      `<p class="muted">${t("Últimas 50 entradas por módulo · Δ cambios en el CRM · ✉ salidas simuladas", "Last 50 entries per module · Δ CRM changes · ✉ simulated deliveries")}</p>` +
+      `<p class="muted">${t("Últimas 50 entradas por módulo · Δ cambios en el CRM · ✉ salidas", "Last 50 entries per module · Δ CRM changes · ✉ outgoing messages")}</p>` +
       (s.enabled.includes("staff-hours")
         ? details(t("Registrar horas", "Log hours"), form("hours", save, phone + newMessage))
         : "") +
@@ -489,13 +498,13 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
   if (path === "/inbox" && !id)
     return (
       header +
-      (owner
+      (owner && !live
         ? details(
             t("Simular correo entrante", "Simulate incoming email"),
             form("incoming", t("Recibir", "Receive"), name + email + newMessage),
           )
         : "") +
-      (s?.enabled.includes("whatsapp-ai-bot")
+      (!live && s?.enabled.includes("whatsapp-ai-bot")
         ? details(
             "WhatsApp",
             form("whatsapp", t("Recibir", "Receive"), name + field("phone", "Phone", "tel", "+15125550110") + newMessage),
@@ -517,7 +526,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
           thread
             .map(
               (m) =>
-                `<article class="${m.direction === "out" ? "out" : ""}"><small>${clock(m.stamp.replace(" ", "T") + ":00Z")} · ${m.direction === "out" ? t("Equipo", "Team") : t("Cliente", "Customer")}</small><p>${esc(m.body)}</p></article>`,
+                `<article class="${m.direction === "out" ? "out" : ""}"><small>${clock(m.stamp.replace(" ", "T") + ":00Z")} · ${m.direction === "out" ? t("Equipo", "Team") : t("Cliente", "Customer")}${live && m.direction === "out" ? " · " + ({ accepted: t("Aceptado", "Accepted"), blocked: t("Bloqueado", "Blocked"), queued: t("En cola", "Queued") }[m.state] ?? t("Verificar entrega antes de reenviar", "Check delivery before resending")) : ""}</small><p>${esc(m.body)}</p></article>`,
             )
             .join(""),
       ) +
@@ -561,6 +570,18 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     return (
       header +
       stats +
+      (s
+        ? section(
+            t("Gasto de IA · estimación y reservas", "AI spend · estimate and reservations"),
+            `<p>UTC · ${t("Hoy", "Today")} ${usd(totals.daily)} / ${usd(s.daily)} · ${t("Mes", "Month")} ${usd(totals.monthly)} / ${usd(s.monthly)}</p>` +
+              (live?.ledger.report() ?? [])
+                .map(
+                  (r) =>
+                    `<article><b>${esc(String(r.day))} · ${esc(String(r.operation))}</b> · ${esc(String(r.model))}<p>${t("Tokens de entrada / salida", "Input / output tokens")} · ${Number(r.incoming)} / ${Number(r.outgoing)} · ${usd(Number(r.cents))} · ${t("Sin confirmar", "Unconfirmed")} ${Number(r.pending)}</p></article>`,
+                )
+                .join(""),
+          )
+        : "") +
       (report
         ? section(
             t("Reporte semanal · días completos", "Weekly report · complete days"),

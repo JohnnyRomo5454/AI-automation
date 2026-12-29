@@ -12,11 +12,11 @@ Automation modules that capture leads, answer them, follow up, collect payments 
 
 Write like a customer and watch every step: the first answer, the visit in the calendar, and what is passed to a person. The data is invented and the AI is simulated: a small set of rules written for the browser. It does not run the modules below, except for the rule that respects "don't text me again", which is the same file.
 
-## CRM para empresas · PostgreSQL local
+## CRM para empresas · PostgreSQL local o alojado
 
-El paquete incluye los 15 módulos, con US$349 de instalación y US$69 al mes por empresa para hasta 500 mensajes salientes. Esta versión usa PostgreSQL integrado (PGlite), invitaciones y permisos por registro. Los canales y la IA funcionan en simulación. No procesa cobros reales.
+El paquete incluye los 15 módulos, con US$349 de instalación y US$69 al mes por empresa para hasta 500 mensajes salientes. La instalación usa invitaciones y permisos por registro. Sin credenciales se inicia en simulación con PostgreSQL integrado (PGlite). El [informe de operación](docs/panel-real-report.md) explica la instalación alojada, HTTPS y los requisitos de OpenAI, Resend y WhatsApp. El panel registra pagos y no procesa cargos bancarios.
 
-Con Node 24, desde la rama `panel`, ejecuta `npm ci` una vez. Instala la empresa y arranca el servicio local.
+Con Node 24, desde la rama `panel-real`, ejecuta `npm ci` una vez. Instala la empresa y arranca el servicio local.
 
 ```sh
 npm run business -- install olivo "Taller Olivo" owner@olivo.test "#175249"

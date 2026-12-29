@@ -18,6 +18,7 @@ export type View = {
   notify?: (text: string) => void;
 };
 export interface Panel {
+  webhook?(url: URL, headers: IncomingMessage["headers"], body: string): Promise<string>;
   company: string;
   valid?: (id: string, epoch: number) => Promise<boolean>;
   authenticate?: (fields: URLSearchParams) => Promise<{ role: Role; id: string; epoch?: number } | undefined>;
@@ -114,6 +115,24 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     if (req.headers.host !== base.host) return stop(403);
     const url = new URL(req.url ?? "/", base);
     if (url.origin !== base.origin) return stop(403);
+    if (url.pathname.startsWith("/hooks/")) {
+      if (!panel.webhook || !["GET", "POST"].includes(req.method ?? "")) return stop(404);
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of req) {
+        if (!Buffer.isBuffer(chunk) || (size += chunk.length) > 1000000) return stop(413);
+        chunks.push(chunk);
+      }
+      if (req.method === "GET" ? size > 0 : !size) return stop(400);
+      try {
+        const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks));
+        const result = await panel.webhook(url, req.headers, raw);
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        return res.end(result);
+      } catch {
+        return stop(403);
+      }
+    }
     const en = url.searchParams.get("lang") === "en";
     const t = (es: string, english: string) => (en ? english : es);
     const id = /(?:^|; *)sid=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie ?? "")?.[1] ?? "";

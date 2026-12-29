@@ -1,7 +1,9 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from secrets import token_hex
-import subprocess,io,shutil
+import subprocess,io,shutil,os
+for var in list(os.environ):
+ if var.startswith('PANEL_'): del os.environ[var]
 from openpyxl import Workbook
 slug='demo-'+token_hex(5)
 def command(*args):
@@ -107,3 +109,9 @@ try:
   print('OK')
 finally:
  s.terminate();s.wait(30)
+# A physical backup has no SQLite journal. Its restored test instance needs a fresh binding.
+archive=subprocess.check_output(command("backup",slug),text=True).strip()
+copy=slug+"-copy"
+subprocess.run(command("restore",copy,archive),check=True)
+subprocess.run(command("recover",copy),check=True)
+print("RESTORE OK")

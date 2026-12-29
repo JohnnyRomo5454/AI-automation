@@ -2,7 +2,7 @@ import { CompanyPanel } from "../src/business/app.ts";
 import { message, usage, engine, optionsSchema, runJobs } from "../src/business/engine.ts";
 import { MODULE_NAMES } from "../src/client/index.ts";
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +11,12 @@ import { PostgresCrm, createCrm } from "../src/core/index.ts";
 import { Business, restoreBusiness } from "../src/business/database.ts";
 import { crmContract } from "./core/crm/contract.ts";
 
-const db = new PGlite();
+import { hosted } from "../src/business/hosted.ts";
+const port = process.env.TEST_EPHEMERAL_PG_PORT;
+const database = process.env.TEST_EPHEMERAL_PG_DB;
+if (port && !/^test_[a-f0-9]{20}$/.test(database ?? "")) throw new Error("Disposable database required");
+const address = "postgresql://operator@127.0.0.1:" + Number(port) + "/" + database;
+const db = port ? await hosted(address, "olivo") : new PGlite();
 const app = new Business(db);
 const secret = randomUUID();
 const owner = "crm_owner";
@@ -28,7 +33,10 @@ beforeAll(async () => {
   a = await add("Ana");
   b = await add("Ben");
 }, 60000);
-afterAll(async () => db.close(), 30000);
+afterAll(async () => {
+  await db.close();
+  if (port) await expect(hosted(address, "other")).rejects.toThrow("Wrong tenant");
+}, 30000);
 beforeEach(async () => {
   await db.exec("TRUNCATE messages,monthly,history; DELETE FROM records WHERE kind NOT IN ('Users','Stages')");
 });
@@ -62,22 +70,26 @@ describe("RLS", () => {
     await expect(app.invite(a, "unauthorized@olivo.test", "X")).rejects.toThrow();
     expect(await app.as(owner, (crm) => crm.listContacts())).toHaveLength(1);
   });
-  it("restores credentials, rows and isolation on disk", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "olivo-pg-"));
-    await app.as(a, (crm) => crm.createContact({ firstName: "Test", ownerId: a }));
-    const file = await app.backup(dir);
-    const target = join(dir, "pg");
-    await restoreBusiness(file, target);
-    await expect(restoreBusiness(file, target)).rejects.toThrow();
-    const copy = new Business(new PGlite(target));
-    try {
-      expect((await copy.login("Ana@olivo.test", secret, ""))?.id).toBe(a);
-      expect(await copy.as(a, (crm) => crm.listContacts())).toHaveLength(1);
-      expect(await copy.as(b, (crm) => crm.listContacts())).toEqual([]);
-    } finally {
-      await copy.db.close();
-    }
-  }, 60000);
+  it.skipIf(!!port)(
+    "restores credentials, rows and isolation on disk",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "olivo-pg-"));
+      await app.as(a, (crm) => crm.createContact({ firstName: "Test", ownerId: a }));
+      const file = await app.backup(dir);
+      const target = join(dir, "pg");
+      await restoreBusiness(file, target);
+      await expect(restoreBusiness(file, target)).rejects.toThrow();
+      const copy = new Business(new PGlite(target));
+      try {
+        expect((await copy.login("Ana@olivo.test", secret, ""))?.id).toBe(a);
+        expect(await copy.as(a, (crm) => crm.listContacts())).toHaveLength(1);
+        expect(await copy.as(b, (crm) => crm.listContacts())).toEqual([]);
+      } finally {
+        await copy.db.close();
+      }
+    },
+    60000,
+  );
 });
 const panel = new CompanyPanel(app, { name: "Olivo", accent: "#112233" });
 const view = (user: string, path = "/") => ({
@@ -197,20 +209,24 @@ it("can replace an expired invitation, deactivate an account and reject its prev
   await expect(panel.render(view(eve!.id))).rejects.toThrow();
   expect(await app.login(email, secret, "")).toBeUndefined();
 });
-it("manual backup includes changes made after the first automatic copy", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "manual-pg-"));
-  const early = await app.backup(dir);
-  await app.as(a, (crm) => crm.createContact({ firstName: "After", ownerId: a }));
-  const fresh = await app.backup(dir, new Date(), true);
-  expect(fresh).not.toBe(early);
-  await restoreBusiness(fresh, join(dir, "copy"));
-  const restored = new Business(new PGlite(join(dir, "copy")));
-  try {
-    expect(await restored.as(a, (crm) => crm.listContacts())).toMatchObject([{ firstName: "After" }]);
-  } finally {
-    await restored.db.close();
-  }
-}, 60000);
+it.skipIf(!!port)(
+  "manual backup includes changes made after the first automatic copy",
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "manual-pg-"));
+    const early = await app.backup(dir);
+    await app.as(a, (crm) => crm.createContact({ firstName: "After", ownerId: a }));
+    const fresh = await app.backup(dir, new Date(), true);
+    expect(fresh).not.toBe(early);
+    await restoreBusiness(fresh, join(dir, "copy"));
+    const restored = new Business(new PGlite(join(dir, "copy")));
+    try {
+      expect(await restored.as(a, (crm) => crm.listContacts())).toMatchObject([{ firstName: "After" }]);
+    } finally {
+      await restored.db.close();
+    }
+  },
+  60000,
+);
 it("requires a transaction when selecting PostgreSQL and retains row policies", async () => {
   const env = { CRM_PROVIDER: "postgres" };
   expect(() => createCrm({ env })).toThrow();
@@ -373,4 +389,334 @@ describe("delivery regressions", () => {
     expect(html).not.toMatch(/JSON|US\$349/);
     expect(html).toContain("mobile-menu");
   });
+});
+
+import { createHmac, randomBytes } from "node:crypto";
+import { Webhook } from "svix";
+import { liveService } from "../src/business/live.ts";
+import { Ledger } from "../src/business/ledger.ts";
+const environment = () => ({
+  PANEL_MODE: "live",
+  OPENAI_API_KEY: randomUUID(),
+  RESEND_API_KEY: randomUUID(),
+  RESEND_FROM: "team@olivo.test",
+  RESEND_WEBHOOK_SECRET: "whsec_" + randomBytes(32).toString("base64"),
+  WA_PHONE_ID: "12345",
+  WA_ACCESS_TOKEN: randomUUID(),
+  WA_APP_SECRET: randomUUID(),
+  WA_VERIFY_TOKEN: randomUUID(),
+});
+describe("signed providers with recorded responses", () => {
+  const url = new URL("https://olivo.test/hooks/resend");
+  const env = environment();
+  const emailId = randomUUID();
+  const event = JSON.stringify({
+    type: "email.received",
+    data: { email_id: emailId, from: "Ana <visitor@olivo.test>", to: [env.RESEND_FROM] },
+  });
+  const sign = (body: string) => {
+    const now = new Date(),
+      id = randomUUID();
+    return {
+      "svix-id": id,
+      "svix-timestamp": String(Math.floor(now.getTime() / 1000)),
+      "svix-signature": new Webhook(env.RESEND_WEBHOOK_SECRET).sign(id, now, body),
+    };
+  };
+  const ledger = new Ledger(":memory:");
+  const requests: string[] = [];
+  const models: string[] = [];
+  const recorded: typeof fetch = async (input, init) => {
+    const path = new URL(typeof input === "string" || input instanceof URL ? input : input.url).pathname;
+    requests.push(path);
+    if (path.startsWith("/emails/receiving/")) return Response.json({ text: "I would like to book a visit" });
+    if (path === "/v1/responses") {
+      if (typeof init?.body !== "string") throw new Error();
+      const body = JSON.parse(init.body) as {
+        prompt_cache_key: string;
+        store: boolean;
+        max_output_tokens: number;
+        model: string;
+        text?: { format: { name: string } };
+      };
+      expect(body.prompt_cache_key).toBeTruthy();
+      expect(body.store).toBe(false);
+      expect(body.max_output_tokens).toBeLessThanOrEqual(800);
+      models.push(body.model);
+      const answer =
+        body.text?.format.name === "classify"
+          ? { label: "warm", confidence: 0.9, reason: "Interested" }
+          : body.text?.format.name === "draft"
+            ? { subject: "Visit", body: "Thank you. When can we talk?" }
+            : { summary: "Visit requested." };
+      return Response.json({
+        status: "completed",
+        output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(answer) }] }],
+        usage: { input_tokens: 155, output_tokens: 20, input_tokens_details: { cached_tokens: 100, cache_write_tokens: 20 } },
+      });
+    }
+    if (path === "/emails") return Response.json({ id: randomUUID() });
+    if (path.endsWith("/messages")) return Response.json({ messages: [{ id: "wamid.test" }] });
+    throw new Error("Unrecorded");
+  };
+  beforeEach(async () => {
+    requests.length = 0;
+    models.length = 0;
+    await db.exec("UPDATE business SET settings='{}'");
+    app.live = liveService(env, ledger, "Olivo", recorded);
+  });
+  afterEach(() => {
+    app.live = undefined;
+  });
+  it("requires all keys, signatures and the intended mailbox, refuses the simulator in live mode", async () => {
+    expect(liveService({ ...env, WA_APP_SECRET: "" }, ledger, "Olivo", recorded)).toBeUndefined();
+    expect(liveService({ ...env, PANEL_MODE: "test" }, ledger, "Olivo", recorded)).toBeUndefined();
+    await expect(panel.webhook(url, sign(event), event + " ")).rejects.toThrow();
+    const other = event.replace(env.RESEND_FROM, "else@olivo.test");
+    await expect(panel.webhook(url, sign(other), other)).rejects.toThrow();
+    await expect(panel.change(view(owner), action("incoming", { email: "visitor@olivo.test", text: "Hello" }))).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+  it("delivers after approval only once despite two signed notices and repeated clicks", async () => {
+    await Promise.all([panel.webhook(url, sign(event), event), panel.webhook(url, sign(event), event)]);
+    expect(models).toEqual(["gpt-6-luna", "gpt-6.3-astra"]);
+    expect(requests).not.toContain("/emails");
+    const [c] = await app.as(owner, (crm) => crm.listContacts());
+    expect(c?.customFields.draft).toBe("Thank you. When can we talk?");
+    const version = (await db.query<{ seq: string }>("select seq::text from messages")).rows[0]!.seq;
+    const f = action("reply", { id: c!.id, version, mode: "approve", text: "Thank you." });
+    await Promise.all([panel.change(view(owner), f), panel.change(view(owner), f)]);
+    expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
+    expect(String(await panel.render(view(owner, "/reports")))).toContain("gpt-6.3-astra");
+    expect(String(await panel.render(view(a, "/reports")))).not.toContain("gpt-6.3-astra");
+  });
+
+  it("checks Meta signatures and number, deduplicates, blocks old windows and opt-outs", async () => {
+    const target = new URL("https://olivo.test/hooks/whatsapp");
+    const deliver = (text: string, id: string, age = 0, number = env.WA_PHONE_ID) => {
+      const raw = JSON.stringify({
+        entry: [
+          {
+            changes: [
+              {
+                value: {
+                  metadata: { phone_number_id: number },
+                  messages: [
+                    {
+                      id,
+                      from: "15125550107",
+                      timestamp: String(Math.floor(Date.now() / 1000) - age),
+                      type: "text",
+                      text: { body: text },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      });
+      return panel.webhook(
+        target,
+        { "x-hub-signature-256": "sha256=" + createHmac("sha256", env.WA_APP_SECRET).update(raw).digest("hex") },
+        raw,
+      );
+    };
+    await expect(panel.webhook(target, {}, "{}")).rejects.toThrow();
+    await expect(deliver("Hola", "one", 0, "987")).rejects.toThrow();
+    const reply = async () => {
+      const [m] = (
+        await db.query<{ contact: string; seq: string }>(
+          "select contact,seq::text from messages order by messages.seq desc limit 1",
+        )
+      ).rows;
+      return panel.change(view(owner), action("reply", { id: m!.contact, version: m!.seq, mode: "human", text: "Hola" }));
+    };
+    await deliver("Hola", "one", 90000);
+    await reply();
+    expect(requests).toEqual([]);
+    await deliver("Hola", "two");
+    await deliver("Hola", "two");
+    await reply();
+    expect(requests.filter((x) => x.endsWith("/messages"))).toHaveLength(1);
+    await deliver("STOP", "three");
+    await expect(reply()).rejects.toThrow();
+    expect(requests.filter((x) => x.endsWith("/messages"))).toHaveLength(1);
+    expect((await db.query("select 1 from messages where direction='in'")).rows).toHaveLength(3);
+  });
+  it("holds the budget before fetch and never spends twice even on rollback, loop, concurrent requests or lost response", async () => {
+    const book = new Ledger(":memory:");
+    let calls = 0,
+      blocked = 0;
+    const model = (event: string, daily = 100, monthly = 100) =>
+      book.ai(
+        env.OPENAI_API_KEY,
+        event,
+        { daily, monthly },
+        async (url, init) => {
+          calls++;
+          expect(book.totals().daily).toBeGreaterThan(0);
+          if (event === "lost") throw new Error();
+          return recorded(url, init);
+        },
+        () => blocked++,
+      );
+    const input = { text: "Visit requested today." };
+    const work = () => model("repeat").summarize(input);
+    expect((await Promise.allSettled([work(), work()])).filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    await expect(work()).rejects.toThrow();
+    await expect(model("cap", 1).summarize(input)).rejects.toThrow();
+    await expect(model("cap", 100, 1).summarize(input)).rejects.toThrow();
+    expect(calls).toBe(1);
+    for (let n = 0; n < 2; n++) await expect(model("lost").summarize(input)).rejects.toThrow();
+    expect(calls).toBe(2);
+    for (let n = 0; n < 6; n++)
+      await model("loop")
+        .summarize({ text: "Visit " + n })
+        .catch(() => {});
+    expect(calls).toBe(6);
+    expect(blocked).toBeGreaterThanOrEqual(6);
+    expect(book.report()[0]?.model).toBe("gpt-6-luna");
+    book.db.close();
+  });
+  it("allows opt-in automation and hands off on a zero budget", async () => {
+    await db.exec(`update business set settings='{"autoReply":true}'`);
+    const send = async () => {
+      const data = event.replace(emailId, randomUUID());
+      await panel.webhook(url, sign(data), data);
+    };
+    await send();
+    expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
+    await db.exec(`update business set settings='{"autoReply":true,"daily":0}'`);
+    await send();
+    expect(models).toEqual(["gpt-6-luna", "gpt-6.3-astra"]);
+    expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
+    expect((await app.as(owner, (crm) => crm.listContacts()))[0]?.customFields.human).toBe(true);
+    expect(String(await panel.render(view(owner)))).toContain("80 %");
+  });
+});
+import { saveExternal, loadExternal } from "../src/business/backup.ts";
+import { existsSync, readFileSync } from "node:fs";
+
+it("rotates authenticated external copies and restores data, identity, counters and RLS without replay", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "offsite-"));
+  const key = randomBytes(32).toString("base64");
+  const book = new Ledger(":memory:");
+  const contact = await app.as(a, (crm) => crm.createContact({ firstName: "Rescue", ownerId: a, email: "copy@olivo.test" }));
+  await app.as(a, (_, tx) => message(tx, contact, "out", "Example", randomUUID()));
+  await db.query("update messages set state='queued'");
+  await db.query("insert into documents values($1,$2) on conflict do nothing", ["sample-copy", Buffer.from("pdf")]);
+  await book
+    .ai(
+      secret,
+      "lost",
+      { daily: 100, monthly: 100 },
+      async () => {
+        throw new Error();
+      },
+      () => {},
+    )
+    .summarize({ text: "Visit" })
+    .catch(() => {});
+  const backup = (d: number) => saveExternal(app, book, "olivo", dir, key, new Date(Date.UTC(2026, 4, d)), false, 2);
+  const first = await backup(1);
+  expect(await backup(1)).toEqual(first);
+  const second = await backup(2);
+  const third = await backup(3);
+  expect(existsSync(first)).toBe(false);
+  expect(existsSync(second)).toBe(true);
+  expect(readFileSync(third).includes("copy@olivo.test")).toBe(false);
+  const target = new Business(
+    port
+      ? await hosted(
+          "postgresql://operator@127.0.0.1:" + Number(process.env.TEST_EPHEMERAL_RESTORE_PORT) + "/" + database,
+          "olivo",
+        )
+      : new PGlite(),
+  );
+  const restored = new Ledger(":memory:");
+  try {
+    await expect(loadExternal(target, restored, "other", third, key)).rejects.toThrow();
+    await expect(loadExternal(target, restored, "olivo", third, randomBytes(32).toString("base64"))).rejects.toThrow();
+    await loadExternal(target, restored, "olivo", third, key);
+    await expect(loadExternal(target, restored, "olivo", third, key)).rejects.toThrow();
+    expect(restored.totals()).toEqual(book.totals());
+    expect(restored.id).toBe(book.id);
+    expect((await target.login("Ana@olivo.test", secret, ""))?.id).toBe(a);
+    expect(await target.as(b, (crm) => crm.listContacts())).toEqual([]);
+    expect(await target.as(a, (crm) => crm.listContacts())).toHaveLength(1);
+    expect((await target.db.query("select state from messages")).rows).toEqual([{ state: "uncertain" }]);
+    expect(await target.as(a, (_, tx) => usage(tx))).toBe(1);
+    expect((await target.db.query("select encode(pdf,'hex') as data from documents where number='sample-copy'")).rows).toEqual([
+      { data: "706466" },
+    ]);
+    await target.as(a, (_, tx) => message(tx, contact, "out", "After", randomUUID()));
+    expect(await target.as(a, (_, tx) => usage(tx))).toBe(2);
+  } finally {
+    await target.db.close();
+    restored.db.close();
+    book.db.close();
+  }
+}, 60000);
+it.runIf(!!port)("rejects a second session on the same cluster", async () => {
+  await expect(hosted(address, "other")).rejects.toThrow("Already in use");
+});
+it("keeps opted-out addresses reserved and stops child automation after archiving a contact", async () => {
+  const c = await app.as(a, (crm) =>
+    crm.createContact({ ownerId: a, firstName: "Ana", email: "old@demo.test", doNotContact: true }),
+  );
+  await expect(
+    panel.change(view(a), action("edit", { kind: "Contacts", id: c.id, email: "other@demo.test", text: "Ana" })),
+  ).rejects.toThrow();
+  await app.as(a, (crm) => crm.createLead({ contactId: c.id, ownerId: a }));
+  await panel.change(view(a), action("archive", { kind: "Contacts", id: c.id }));
+  expect(await app.as(owner, (crm) => crm.listLeads())).toHaveLength(0);
+});
+it("rechecks queued deliveries, isolates ambiguous sends and refuses to replay after timeout", async () => {
+  const env = environment();
+  const ledger = new Ledger(":memory:");
+  let calls = 0;
+  app.live = liveService(env, ledger, "Olivo", async () => {
+    calls++;
+    throw new Error("timeout");
+  });
+  try {
+    const c = await app.as(a, (crm) => crm.createContact({ firstName: "Ana", email: "delivery@demo.test", ownerId: a }));
+    await app.as(a, (_, tx) => message(tx, c, "out", "One", "manual-timeout"));
+    await app.write(async () => {});
+    await app.write(async () => {});
+    expect(calls).toBe(1);
+    expect((await db.query("select state from messages")).rows).toEqual([{ state: "uncertain" }]);
+    await app.as(a, (_, tx) => message(tx, c, "out", "Two", "manual-suppressed"));
+    await app.as(a, (crm) => crm.updateContact(c.id, { doNotContact: true }));
+    await app.write(async () => {});
+    expect(calls).toBe(1);
+    expect((await db.query("select state from messages where delivery='manual-suppressed'")).rows).toEqual([
+      { state: "blocked" },
+    ]);
+  } finally {
+    app.live = undefined;
+    ledger.db.close();
+  }
+});
+it("skips an archived address without losing valid imports or undoing the opt-out", async () => {
+  const c = await app.as(owner, (crm) =>
+    crm.createContact({ firstName: "Olivo", email: "archived@demo.test", doNotContact: true }),
+  );
+  await panel.change(view(owner), action("archive", { kind: "Contacts", id: c.id }));
+  const file = new File(["Name,Email\nOlivo,archived@demo.test\nAna,new@demo.test"], "contacts.csv");
+  let preview = "";
+  await panel.change(
+    {
+      ...view(owner),
+      file,
+      notify: (text) => {
+        preview = text;
+      },
+    },
+    action("preview"),
+  );
+  expect(preview).toContain("Duplicado");
+  await panel.change({ ...view(owner), file }, action("import"));
+  expect(await app.as(owner, (crm) => crm.listContacts())).toMatchObject([{ firstName: "Ana" }]);
 });

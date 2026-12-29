@@ -1,3 +1,4 @@
+import { contexts } from "./live.ts";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,9 @@ import { Alerts, MockAi, createLogger, type PostgresCrm, type MessageChannel, ty
 import type { Business } from "./database.ts";
 
 export const optionsSchema = z.object({
+  autoReply: z.boolean().default(false),
+  daily: z.int().min(0).max(10000000).default(100),
+  monthly: z.int().min(0).max(10000000).default(1000),
   enabled: z
     .array(z.enum(MODULE_NAMES))
     .default(["lead-capture", "instant-reply", "follow-up", "appointments", "weekly-report", "deal-to-invoice", "collections"]),
@@ -33,11 +37,35 @@ export async function usage(tx: Transaction) {
 export async function log(tx: Transaction, module: ModuleName, outcome: string) {
   await tx.query("insert into history(module,outcome) values($1,$2)", [module, outcome]);
 }
-export async function message(tx: Transaction, c: Contact, direction: "in" | "out", body: string, key: string) {
+export async function message(
+  tx: Transaction,
+  c: Contact,
+  direction: "in" | "out",
+  body: string,
+  key: string,
+  channel: "whatsapp" | "email" = c.customFields.draft_channel === "whatsapp" ||
+  (!c.customFields.draft_channel && c.customFields.draft_source === "whatsapp-ai-bot") ||
+  !c.email
+    ? "whatsapp"
+    : "email",
+  received?: string,
+) {
   if (!key || !body.trim() || (direction === "out" && c.doNotContact)) throw new Error("Unavailable");
+  const live = contexts.has(tx);
+  const destination = channel === "whatsapp" ? c.phone : c.email;
+  if (live && !destination) throw new Error("Missing address");
   const r = await tx.query(
-    "INSERT INTO messages(delivery,contact,direction,body) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING seq",
-    [key, c.id, direction, body],
+    "INSERT INTO messages(delivery,contact,direction,body,channel,state,destination,received_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING seq",
+    [
+      key,
+      c.id,
+      direction,
+      body,
+      channel,
+      live ? (direction === "in" ? "received" : "queued") : "simulated",
+      destination ?? null,
+      received ?? null,
+    ],
   );
   return !!r.rows.length;
 }
@@ -49,6 +77,7 @@ export async function engine<T>(
   s: Options,
   work: (wired: Wired) => Promise<T>,
 ) {
+  const ctx = contexts.get(tx);
   const client = parseClient({
     company,
     language: s.language,
@@ -58,7 +87,7 @@ export async function engine<T>(
     modules: { "lead-capture": {} },
   });
   for (const n of MODULE_NAMES) client.modules[n] = { enabled: s.enabled.includes(n), config: { ...s.config[n] } };
-  client.modules["google-reviews"]!.config.reviewLink ??= "https://reviews.example.test/olivo";
+  if (!ctx) client.modules["google-reviews"]!.config.reviewLink ??= "https://reviews.example.test/olivo";
   const follow = client.modules["follow-up"]!.config;
   follow.sequences = { new: s.days, contacted: s.days };
   const instant = client.modules["instant-reply"]!.config;
@@ -73,7 +102,30 @@ export async function engine<T>(
       const [c] = await crm.listContacts(name === "email" ? { email: m.to } : { phone: m.to });
       if ((await usage(tx)) >= 500 || !c || c.customFields.human || c.customFields.pending || !m.idempotencyKey)
         throw new Error("Review");
-      await message(tx, c, "out", m.body, "auto:" + m.idempotencyKey);
+      if (
+        ctx &&
+        (
+          await tx.query("select 1 from messages where delivery in ($1,$2)", [
+            "approved:" + m.idempotencyKey,
+            "auto:" + m.idempotencyKey,
+          ])
+        ).rows.length
+      )
+        return { id: m.idempotencyKey };
+      if (ctx && (!s.autoReply || ctx.review || m.attachments?.length || m.template)) {
+        await crm.updateContact(c.id, {
+          customFields: {
+            pending: true,
+            draft_delivery: m.idempotencyKey,
+            draft_channel: name,
+            draft: ctx.review ? "" : m.body,
+            draft_source: name === "whatsapp" ? "whatsapp-ai-bot" : "instant-reply",
+            human: ctx.review,
+          },
+        });
+        throw new Error("Review");
+      }
+      await message(tx, c, "out", m.body, "auto:" + m.idempotencyKey, name);
       return { id: m.idempotencyKey };
     },
   });
@@ -86,7 +138,12 @@ export async function engine<T>(
     wired = wireModules({
       client,
       crm,
-      ai: new MockAi(),
+      ai: ctx
+        ? ctx.live.ledger.ai(ctx.live.apiKey, ctx.event, ctx.event ? s : { daily: 0, monthly: 0 }, ctx.live.fetch, () => {
+            ctx.review = true;
+          })
+        : new MockAi(),
+      retry: { attempts: 1 },
       env: {},
       logger,
       now: () => new Date(),
@@ -161,11 +218,15 @@ export async function runJobs(crm: PostgresCrm, tx: Transaction, wired: Wired, z
 }
 export async function tick(app: Business, company: string) {
   if (!(await app.person(app.db, "crm_owner"))) return;
-  await app.as("crm_owner", async (crm, tx) => {
-    const s = await options(tx);
+  await app.write(() =>
+    app.as("crm_owner", async (crm, tx) => {
+      const ctx = contexts.get(tx);
+      if (ctx) ctx.event = "jobs:" + new Date().toISOString().slice(0, 16);
+      const s = await options(tx);
 
-    await engine(crm, tx, company, s, (w) => runJobs(crm, tx, w, s.zone));
-  });
+      await engine(crm, tx, company, s, (w) => runJobs(crm, tx, w, s.zone));
+    }),
+  );
 }
 
 export const settingsFields: { module: ModuleName; name: string; es: string; en: string; numeric?: boolean }[] = [

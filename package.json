@@ -34,12 +34,14 @@
     "demo:google-reviews": "tsx modulos/google-reviews/demo.ts",
     "demo:conversation-summaries": "tsx modulos/conversation-summaries/demo.ts",
     "panel": "tsx scripts/panel.ts",
-    "business": "node --import tsx scripts/business.ts"
+    "business": "node --import tsx scripts/business.ts",
+    "test:hosted": "tsx scripts/test-hosted.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^20.19.43",
+    "@types/node": "^24.19.5",
     "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.17.0",
     "jiti": "^2.6.1",
     "tsx": "^4.23.16",
@@ -51,7 +53,6 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.6.4",
     "@js-temporal/polyfill": "^0.5.1",
-    "@types/pg": "^8.23.1",
     "csv-parse": "^7.0.3",
     "fflate": "^0.8.4",
     "pdfkit": "^0.17.2",

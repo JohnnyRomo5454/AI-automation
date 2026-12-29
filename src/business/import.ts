@@ -53,9 +53,16 @@ export async function contactsFile(file: File) {
     }
   });
 }
-export async function importContacts(crm: CrmAdapter, file: File, ownerId: string, preview = false, en = false) {
+export async function importContacts(
+  crm: CrmAdapter,
+  file: File,
+  ownerId: string,
+  contacts: { email: string | null; phone: string | null }[],
+  preview = false,
+  en = false,
+) {
   const rows = await contactsFile(file);
-  const contacts = await crm.listContacts();
+
   const emails = new Set(contacts.map((c) => c.email)),
     phones = new Set(contacts.map((c) => c.phone));
   let added = 0;
@@ -75,8 +82,8 @@ export async function importContacts(crm: CrmAdapter, file: File, ownerId: strin
     }
     report.push(label + " ✓");
     if (!preview) await crm.createContact({ ...r, ownerId });
-    emails.add(r.email);
-    phones.add(r.phone);
+    if (r.email) emails.add(r.email);
+    if (r.phone) phones.add(r.phone);
     added++;
   }
   if (!preview && invalid === rows.length) throw new FieldError("No hay filas válidas", "No valid rows");
