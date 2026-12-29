@@ -1,6 +1,7 @@
 import { tick } from "../src/business/engine.ts";
 import { PGlite } from "@electric-sql/pglite";
-import { unlinkSync, existsSync, readFileSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { acquire } from "../src/business/lock.ts";
+import { existsSync, readFileSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { Business, restoreBusiness, brandSchema } from "../src/business/database.ts";
 import { CompanyPanel } from "../src/business/app.ts";
@@ -36,14 +37,21 @@ async function run() {
     console.log("Invitación privada · " + join(root, "invitation.txt"));
     return;
   }
-  if (!existsSync(data) || !["start", "backup"].includes(action ?? "")) throw new Error();
+  if (!existsSync(data) || !["start", "backup", "recover"].includes(action ?? "")) throw new Error();
   const lock = join(root, "running.lock");
-  writeFileSync(lock, String(process.pid), { flag: "wx", mode: 0o600 });
-  process.once("exit", () => {
-    if (existsSync(lock)) unlinkSync(lock);
-  });
+  process.once("exit", acquire(lock));
   const app = new Business(new PGlite(data));
   await app.migrate();
+  if (action === "recover") {
+    try {
+      const code = await app.resetOwner();
+      writeFileSync(join(root, "invitation.txt"), code, { mode: 0o600 });
+      console.log("Código renovado · invitation.txt");
+    } finally {
+      await app.db.close();
+    }
+    return;
+  }
   const backup = () => app.backup(join(root, "backups"));
   if (action === "backup") {
     try {

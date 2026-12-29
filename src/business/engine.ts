@@ -167,3 +167,32 @@ export async function tick(app: Business, company: string) {
     await engine(crm, tx, company, s, (w) => runJobs(crm, tx, w, s.zone));
   });
 }
+
+export const settingsFields: { module: ModuleName; name: string; es: string; en: string; numeric?: boolean }[] = [
+  { module: "appointments", name: "bookingUrl", es: "Enlace de reservas", en: "Booking URL" },
+  { module: "weekly-report", name: "periodDays", es: "Días del informe", en: "Report days", numeric: true },
+  {
+    module: "payment-verification",
+    name: "maxAgeDays",
+    es: "Antigüedad máxima en días",
+    en: "Maximum age in days",
+    numeric: true,
+  },
+  {
+    module: "deal-to-invoice",
+    name: "paymentTermsDays",
+    es: "Plazo de pago en días",
+    en: "Payment terms in days",
+    numeric: true,
+  },
+  {
+    module: "collections",
+    name: "minHoursBetween",
+    es: "Horas entre recordatorios",
+    en: "Hours between reminders",
+    numeric: true,
+  },
+  { module: "ai-lead-agent", name: "scoring", es: "Criterios de calificación", en: "Scoring criteria" },
+  { module: "whatsapp-ai-bot", name: "maxRepliesPerDay", es: "Respuestas diarias", en: "Daily replies", numeric: true },
+  { module: "google-reviews", name: "reviewLink", es: "Enlace de reseñas", en: "Review link" },
+];

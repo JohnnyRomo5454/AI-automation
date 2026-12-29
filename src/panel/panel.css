@@ -301,3 +301,66 @@ code {
     font-size: 0.82rem;
   }
 }
+[role="alert"] {
+  color: #902f1d;
+  background: #fff5ec;
+  padding: 0.75rem;
+  border-left: 3px solid currentColor;
+}
+.mobile-menu,
+#mobile-menu {
+  display: none;
+}
+@media (max-width: 959px) {
+  #mobile-menu {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 650;
+    color: #14584f;
+    cursor: pointer;
+  }
+  #mobile-menu:focus-visible + .mobile-menu {
+    outline: 2px solid currentColor;
+  }
+  #mobile-menu:not(:checked) ~ nav {
+    display: none;
+  }
+  #mobile-menu ~ nav {
+    margin: 0 auto 12px;
+  }
+  #mobile-menu ~ .topline {
+    margin: 6px 0 16px;
+  }
+  header:has(+ main #mobile-menu) {
+    padding: 10px 0;
+  }
+  header:has(+ main #mobile-menu) strong {
+    width: auto;
+    flex: 1;
+  }
+}
+@media (max-width: 420px) {
+  .metrics h2 {
+    min-height: 3em;
+  }
+}
+nav a,
+button,
+summary {
+  min-height: 44px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+}
+main > section:has(p[role="alert"]) {
+  border-color: #b76442;
+}

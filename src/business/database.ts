@@ -2,6 +2,7 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { randomBytes, scryptSync, createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { FieldError } from "./fields.ts";
 import { z } from "zod";
 import { PostgresCrm, DEMO_STAGES, createLogger } from "../core/index.ts";
 
@@ -14,7 +15,7 @@ export const brandSchema = z.object({
     .optional(),
 });
 export type Brand = z.infer<typeof brandSchema>;
-export type Person = { id: string; name: string; role: "owner" | "staff" };
+export type Person = { epoch: number; id: string; name: string; role: "owner" | "staff" };
 const logger = createLogger({ sink: () => undefined });
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 function password(value: string, salt = randomBytes(16).toString("hex")) {
@@ -24,7 +25,7 @@ export class Business {
   constructor(readonly db: PGlite) {}
   async migrate() {
     await this.db.exec("CREATE TABLE IF NOT EXISTS migrations (version integer PRIMARY KEY)");
-    for (const [i, file] of ["001.sql", "002.sql"].entries()) {
+    for (const [i, file] of ["001.sql", "002.sql", "003.sql"].entries()) {
       if ((await this.db.query("SELECT 1 FROM migrations WHERE version=$1", [i + 1])).rows.length) continue;
       await this.db.transaction(async (tx) => {
         await tx.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
@@ -63,8 +64,45 @@ export class Business {
     await this.db.transaction(async (tx) => {
       await this.requireOwner(tx, by);
       if (!/^rep_[a-f0-9]{24}$/.test(id)) throw new Error();
-      await tx.query("update accounts set active=false,invitation=null where id=$1", [id]);
+      await tx.query("update accounts set active=false,epoch=epoch+1,invitation=null where id=$1", [id]);
       await tx.query(`update records set data=data || '{"Active":"false"}'::jsonb where id=$1 and kind='Users'`, [id]);
+    });
+  }
+  private async reset(tx: Transaction, id: string) {
+    const code = randomBytes(32).toString("hex");
+    const result = await tx.query(
+      "UPDATE accounts SET invitation=$2,expires=now()+interval '30 minutes',password=null,active=true,epoch=epoch+1 WHERE id=$1 returning id",
+      [id, digest(code)],
+    );
+    if (!result.rows.length) throw new Error();
+    await tx.query(`update records set data=data || '{"Active":"false"}'::jsonb where id=$1 and kind='Users'`, [id]);
+    return code;
+  }
+  resetOwner() {
+    return this.db.transaction((tx) => this.reset(tx, "crm_owner"));
+  }
+  recover(by: string, id: string) {
+    return this.db.transaction(async (tx) => {
+      await this.requireOwner(tx, by);
+      if (!/^rep_[a-f0-9]{24}$/.test(id)) throw new Error();
+      return this.reset(tx, id);
+    });
+  }
+  async changePassword(id: string, current: string, next: string) {
+    await this.db.transaction(async (tx) => {
+      const saved = (
+        await tx.query<{ password: string }>("SELECT password FROM accounts WHERE id=$1 AND active FOR UPDATE", [id])
+      ).rows[0]?.password;
+      if (
+        !saved ||
+        current.length < 14 ||
+        current.length > 200 ||
+        !timingSafeEqual(Buffer.from(password(current, saved.split(":")[0])), Buffer.from(saved))
+      )
+        throw new FieldError("Contraseña actual incorrecta", "Current password is incorrect");
+      if (next === current || next.length < 14 || next.length > 200)
+        throw new FieldError("Usa otra contraseña de 14 a 200 caracteres", "Choose a different password of 14 to 200 characters");
+      await tx.query("UPDATE accounts SET password=$1,epoch=epoch+1 where id=$2", [password(next), id]);
     });
   }
   async requireOwner(tx: Transaction, id: string) {
@@ -72,9 +110,12 @@ export class Business {
   }
   async person(tx: Pick<Transaction, "query">, id: string): Promise<Person | undefined> {
     const [p] = (
-      await tx.query<{ name: string }>("SELECT name FROM accounts WHERE id=$1 AND active AND password IS NOT NULL", [id])
+      await tx.query<{ name: string; epoch: number }>(
+        "SELECT name,epoch FROM accounts WHERE id=$1 AND active AND password IS NOT NULL",
+        [id],
+      )
     ).rows;
-    return p ? { id, name: p.name, role: id === "crm_owner" ? "owner" : "staff" } : undefined;
+    return p ? { id, epoch: p.epoch, name: p.name, role: id === "crm_owner" ? "owner" : "staff" } : undefined;
   }
   async login(email: string, value: string, code: string) {
     if (value.length < 14 || value.length > 200) return;
@@ -95,12 +136,13 @@ export class Business {
         if (!r.rows.length) return;
         if (a.id !== "crm_owner") {
           if (!/^rep_[a-f0-9]{24}$/.test(a.id)) throw new Error();
-          await tx.exec("CREATE ROLE " + a.id + " NOLOGIN NOBYPASSRLS IN ROLE crm_team");
+          if (!(await tx.query("select 1 from pg_roles where rolname=$1", [a.id])).rows.length)
+            await tx.exec("CREATE ROLE " + a.id + " NOLOGIN NOBYPASSRLS IN ROLE crm_team");
         }
-        await tx.query("INSERT INTO records(kind,id,data) VALUES('Users',$1,$2)", [
-          a.id,
-          JSON.stringify({ Name: a.name, Email: a.email, Active: "true", Role: a.id === "crm_owner" ? "admin" : "rep" }),
-        ]);
+        await tx.query(
+          "INSERT INTO records(kind,id,data) VALUES('Users',$1,$2) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+          [a.id, JSON.stringify({ Name: a.name, Email: a.email, Active: "true", Role: a.id === "crm_owner" ? "admin" : "rep" })],
+        );
       } else if (!a.password || !timingSafeEqual(Buffer.from(hash), Buffer.from(a.password))) return;
       return this.person(tx, a.id);
     });

@@ -1,4 +1,5 @@
-import { randomBytes, timingSafeEqual, scryptSync } from "node:crypto";
+import { FieldError } from "../business/fields.ts";
+import { randomBytes, createHash, timingSafeEqual, scryptSync } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
 
@@ -8,6 +9,9 @@ export type View = {
   en: boolean;
   url: URL;
   file?: File;
+  invalid?: URLSearchParams;
+  error?: string;
+  preview?: string;
   user?: string;
   search?: string;
   notice?: string;
@@ -15,7 +19,8 @@ export type View = {
 };
 export interface Panel {
   company: string;
-  authenticate?: (fields: URLSearchParams) => Promise<{ role: Role; id: string } | undefined>;
+  valid?: (id: string, epoch: number) => Promise<boolean>;
+  authenticate?: (fields: URLSearchParams) => Promise<{ role: Role; id: string; epoch?: number } | undefined>;
   logo?: string;
   accent?: string;
   demo: boolean;
@@ -47,8 +52,45 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
   const salt = randomBytes(32);
   const hash = (p: string) => scryptSync(p, salt, 32);
   const hashes = { owner: hash(passwords.owner ?? token()), staff: hash(passwords.staff ?? token()) };
-  const sessions = new Map<string, { role: Role; expires: number; user?: string; notice?: string; search?: string }>();
-  let failures: number[] = [];
+  const sessions = new Map<
+    string,
+    {
+      role: Role;
+      expires: number;
+      user?: string;
+      notice?: string;
+      search?: string;
+      epoch?: number;
+      invalid?: URLSearchParams;
+      error?: string;
+      preview?: { file: File; owner: string; key: string; until: number };
+    }
+  >();
+  const failures = new Map<string, number[]>();
+  function attempt(account: string, ip: string, now: number) {
+    for (const [key, list] of failures) if (!list.length || list[list.length - 1]! <= now - 60000) failures.delete(key);
+    const name = createHash("sha256").update(account.trim().toLowerCase()).digest("hex");
+    const limits: [string, number][] = panel.authenticate
+      ? [
+          [ip + ":" + name, 5],
+          ["account:" + name, 12],
+          ["origin:" + ip, 60],
+        ]
+      : [["legacy", 5]];
+    const windows = limits.map(([key, max]) => {
+      const times = (failures.get(key) ?? []).filter((time) => time > now - 60000);
+      failures.set(key, times);
+      return { key, max, times };
+    });
+    if (windows.some((w) => w.times.length >= w.max)) return;
+    for (const w of windows) w.times.push(now);
+    return () => {
+      for (const { key } of windows) {
+        const list = failures.get(key);
+        if (list?.includes(now)) list.splice(list.indexOf(now), 1);
+      }
+    };
+  }
   const cookie = (id: string, age: number) =>
     `sid=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? "; Secure" : ""}`;
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -61,7 +103,13 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     );
     const stop = (n: number) => {
       res.writeHead(n);
-      res.end("Acceso denegado o solicitud inválida / Access denied or invalid request (" + n + ")");
+      res.end(
+        n === 429
+          ? "Demasiados intentos. Espera un minuto. / Too many attempts. Wait one minute."
+          : n === 401
+            ? "Revisa el correo, contraseña y código o vuelve a entrar. / Check email, password and code or sign in again."
+            : "Acceso denegado o solicitud inválida / Access denied or invalid request (" + n + ")",
+      );
     };
     if (req.headers.host !== base.host) return stop(403);
     const url = new URL(req.url ?? "/", base);
@@ -72,6 +120,10 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     const now = Date.now();
     for (const [key, s] of sessions) if (s.expires <= now) sessions.delete(key);
     const session = sessions.get(id);
+    if (session?.user && panel.valid && !(await panel.valid(session.user, session.epoch ?? 0))) {
+      sessions.delete(id);
+      return stop(401);
+    }
     function redirect(path = "/") {
       const target = new URL(path, base);
       if (target.origin !== base.origin || target.pathname.startsWith("//")) return stop(400);
@@ -106,23 +158,27 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
           const value = data.get(key);
           if (typeof value === "string") fields.set(key, value);
         }
-        fields.set("op", "import");
+        fields.set("op", "preview");
       }
       if (url.pathname === "/login") {
-        failures = failures.filter((x) => x > now - 60000);
-        if (failures.length >= 5) return stop(429);
+        const ip =
+          secure && req.socket.remoteAddress === "127.0.0.1" && typeof req.headers["x-real-ip"] === "string"
+            ? req.headers["x-real-ip"]
+            : (req.socket.remoteAddress ?? "local");
+        const success = attempt(fields.get("email") ?? "", ip, Date.now());
+        if (!success) return stop(429);
         const role = fields.get("role") === "staff" ? "staff" : "owner";
-        failures.push(now);
-        const identity: { role: Role; id: string } | undefined = panel.authenticate
+
+        const identity: { role: Role; id: string; epoch?: number } | undefined = panel.authenticate
           ? await panel.authenticate(fields)
           : panel.demo || timingSafeEqual(hashes[role], hash(fields.get("password") ?? ""))
             ? { role, id: role }
             : undefined;
         if (!identity) return stop(401);
-        failures.splice(failures.indexOf(now), 1);
+        success();
         sessions.delete(id);
         const key = token();
-        sessions.set(key, { role: identity.role, user: identity.id, expires: now + 3600000 });
+        sessions.set(key, { role: identity.role, user: identity.id, epoch: identity.epoch, expires: now + 3600000 });
         res.setHeader("set-cookie", cookie(key, 3600));
         return redirect();
       }
@@ -136,24 +192,73 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
         res.setHeader("set-cookie", cookie("", 0));
         return redirect();
       }
+      const op = fields.get("op");
+      if (op === "import" && panel.csv) {
+        const saved = session.preview;
+        if (!saved || saved.key !== fields.get("preview") || saved.until < Date.now()) return stop(400);
+        file = saved.file;
+        fields.set("owner", saved.owner);
+      }
       try {
-        return redirect(
-          await panel.change(
-            {
-              role: session.role,
-              file,
-              user: session.user,
-              notify: (text) => {
-                session.notice = text;
-              },
-              en,
-              url,
+        let notice: string | undefined;
+        const target = await panel.change(
+          {
+            role: session.role,
+            file,
+            user: session.user,
+            notify: (text) => {
+              notice = text;
             },
-            fields,
-          ),
+            en,
+            url,
+          },
+          fields,
         );
-      } catch {
-        return stop(400);
+        if (op === "preview" && file)
+          session.preview = { file, key: token(), owner: fields.get("owner") ?? "", until: Date.now() + 300000 };
+        else session.preview = undefined;
+        session.notice = notice;
+        if (op === "password") {
+          sessions.delete(id);
+          res.setHeader("set-cookie", cookie("", 0));
+        }
+        return redirect(target);
+      } catch (error) {
+        if (!panel.csv) return stop(400);
+        for (const key of ["current", "next", "password", "invite"]) fields.delete(key);
+        session.invalid = fields;
+        const hints: Record<string, string> = {
+          create: t(
+            "Revisa el nombre, teléfono y correo. Comprueba si ya existe la ficha.",
+            "Check the name, phone, email and existing contacts.",
+          ),
+          edit: t(
+            "Comprueba los datos y que el correo y teléfono sean únicos.",
+            "Check fields and ensure unique email and phone.",
+          ),
+          settings: t(
+            "Revisa la zona horaria, las horas, los días y las opciones de los módulos.",
+            "Check time zone, hours, follow-up days and module options.",
+          ),
+          invite: t("Revisa el correo o recupera el acceso del miembro existente.", "Check email or reset the existing member."),
+          reply: t(
+            "Actualiza la conversación y revisa la baja y el límite mensual antes de reenviar.",
+            "Refresh the thread and check consent and monthly quota before resending.",
+          ),
+          preview: t(
+            "Comprueba el archivo XLSX o CSV, encabezados y máximo de 1000 filas y 2 MB.",
+            "Check XLSX or CSV headers and limits of 1000 rows and 2 MB.",
+          ),
+        };
+        session.error =
+          error instanceof FieldError
+            ? t(error.es, error.en)
+            : (hints[op ?? ""] ??
+              t(
+                "Revisa los campos obligatorios y que la ficha siga disponible.",
+                "Check required fields and whether this record is still available.",
+              ));
+        return redirect(url.pathname + url.search);
       }
     }
     if (req.method !== "GET") return stop(405);
@@ -171,10 +276,27 @@ export function panelServer(panel: Panel, origin: string, passwords: Partial<Rec
     const language = new URL(url);
     language.searchParams.set("lang", en ? "es" : "en");
     const notice = session?.notice;
-    if (session) session.notice = undefined;
+    const invalid = session?.invalid,
+      error = session?.error;
+    if (session) {
+      session.notice = undefined;
+      session.invalid = undefined;
+      session.error = undefined;
+      if (session.preview && session.preview.until < now) session.preview = undefined;
+    }
     const content = session
-      ? await panel.render({ role: session.role, en, url, user: session.user, notice, search: session.search })
-      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" autocomplete="off" action="/login${suffix}">${panel.authenticate ? `<label>Email<input type="email" name="email" autocomplete="username" required></label><label>${t("Código de invitación · solo la primera vez", "Invitation code · first login only")}<input name="invite" type="password" autocomplete="off"></label>` : `<label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>`}${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form></section>`;
+      ? await panel.render({
+          role: session.role,
+          en,
+          url,
+          user: session.user,
+          notice,
+          invalid,
+          error,
+          preview: session.preview?.key,
+          search: session.search,
+        })
+      : `<section class="login"><h1>${t("Iniciar sesión", "Sign in")}</h1><form method="post" autocomplete="off" action="/login${suffix}">${panel.authenticate ? `<label>Email<input type="email" name="email" autocomplete="username" required></label><label>${t("Código de invitación o recuperación", "Invitation or recovery code")}<input name="invite" type="password" autocomplete="off"></label>` : `<label>${t("Perfil", "Role")}<select name="role"><option value="owner">${t("Dueño", "Owner")}</option><option value="staff">${t("Empleado", "Staff")}</option></select></label>`}${panel.demo ? "" : `<label>${t("Contraseña", "Password")}<input required name="password" type="password" autocomplete="current-password"></label>`}<button>${t("Entrar", "Sign in")}</button></form>${panel.authenticate ? `<p>${t("¿Olvidaste tu contraseña? Pide un código de recuperación al dueño o al administrador de instalación.", "Forgot your password? Ask the owner or system operator for a recovery code.")}</p>` : ""}</section>`;
     if (Buffer.isBuffer(content)) {
       res.writeHead(200, { "content-type": "application/pdf" });
       res.end(content);

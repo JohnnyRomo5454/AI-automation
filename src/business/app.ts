@@ -1,7 +1,8 @@
+import { businessZone, instant, dollars, FieldError } from "./fields.ts";
 import { z } from "zod";
 import { MODULE_NAMES } from "../client/index.ts";
-import { invoiceTotal, normalizePhone, recordReply, isOptOut } from "../core/index.ts";
-import { options, optionsSchema, engine, log, message, runJobs } from "./engine.ts";
+import { PostgresCrm, invoiceTotal, normalizePhone, recordReply, isOptOut } from "../core/index.ts";
+import { settingsFields, options, optionsSchema, engine, log, message, runJobs } from "./engine.ts";
 import { importContacts, exportContacts } from "./import.ts";
 import { page } from "./pages.ts";
 import { type View, type Panel } from "../panel/server.ts";
@@ -25,6 +26,9 @@ export class CompanyPanel implements Panel {
   async authenticate(f: URLSearchParams) {
     return this.app.login(f.get("email") ?? "", f.get("password") ?? "", f.get("invite") ?? "");
   }
+  async valid(id: string, epoch: number) {
+    return (await this.app.person(this.app.db, id))?.epoch === epoch;
+  }
   async csv(user: string) {
     return this.app.as(user, (crm) => exportContacts(crm));
   }
@@ -36,6 +40,15 @@ export class CompanyPanel implements Panel {
     const op = get("op"),
       id = get("id"),
       user = v.user ?? "";
+    if (op === "password") {
+      await this.app.changePassword(user, f.get("current") ?? "", f.get("next") ?? "");
+      return "/";
+    }
+    if (op === "recover") {
+      const code = await this.app.recover(user, id);
+      v.notify?.(code);
+      return "/settings";
+    }
     if (op === "deactivate") {
       await this.app.deactivate(user, id);
       return "/settings";
@@ -50,25 +63,103 @@ export class CompanyPanel implements Panel {
       const boss = p.role === "owner";
       if (
         !boss &&
-        !["create", "follow", "task", "done", "appointment", "status", "note", "deal", "stage", "reply", "control"].includes(op)
+        ![
+          "edit",
+          "archive",
+          "create",
+          "follow",
+          "task",
+          "done",
+          "appointment",
+          "status",
+          "note",
+          "deal",
+          "stage",
+          "reply",
+          "control",
+        ].includes(op)
       )
         throw new Error();
       const once = await tx.query("insert into actions(key) values($1) on conflict do nothing", [key]);
       if (!once.affectedRows) return "/";
       const ownerId = boss && get("owner") ? get("owner") : p.id;
-      if ((op === "import" || op === "create") && !(await crm.getUser(ownerId)).active) throw new Error();
+      if (["import", "preview", "create"].includes(op) && !(await crm.getUser(ownerId)).active) throw new Error();
       const text = () => z.string().trim().min(1).max(2000).parse(get("text"));
       const contactPath = "/clients?id=" + id;
-      if (op === "import") {
+      if (op === "import" || op === "preview") {
         if (!v.file) throw new Error();
-        const { added, skipped } = await importContacts(crm, v.file, ownerId);
+        const { added, skipped, report } = await importContacts(crm, v.file, ownerId, op === "preview", v.en);
+        if (op === "preview") {
+          v.notify?.((v.en ? "Valid rows" : "Filas válidas") + " · " + added + "\n" + report);
+          return "/clients";
+        }
         v.notify?.(v.en ? `Added ${added} · Skipped ${skipped}` : `Importados ${added} · Omitidos ${skipped}`);
         return "/clients";
       }
-      if (op === "create") {
+      const zone = await businessZone(tx);
+      const appointment = async (contactId: string, except?: string) => {
+        const startsAt = instant(get("date"), zone);
+        const duration = Number(get("duration") || 60);
+        if (!Number.isInteger(duration) || duration < 1 || duration > 1440)
+          throw new FieldError("Duración · de 1 a 1440 minutos", "Duration · 1 to 1440 minutes");
+        const endsAt = new Date(Date.parse(startsAt) + duration * 60000).toISOString();
+        if (
+          (await crm.listAppointments({ contactId })).some(
+            (a) =>
+              a.id !== except &&
+              a.status !== "cancelled" &&
+              Date.parse(a.startsAt) < Date.parse(endsAt) &&
+              Date.parse(a.endsAt) > Date.parse(startsAt),
+          )
+        )
+          throw new FieldError(
+            "Ya hay una cita para el contacto a esa hora",
+            "This contact already has an appointment at that time",
+          );
+        return { startsAt, endsAt, title: text() };
+      };
+      const kind = get("kind");
+      if (op === "archive") {
+        if (!["Contacts", "Tasks", "Deals", "Appointments"].includes(kind)) throw new Error();
+        const row = await tx.query(
+          `update records set data=jsonb_set(data,'{_archived}','true') where kind=$1 and id=$2 returning id`,
+          [kind, id],
+        );
+        if (!row.rows.length) throw new Error();
+        return { Contacts: "/clients", Tasks: "/tasks", Deals: "/deals", Appointments: "/calendar" }[kind]!;
+      }
+      if (op === "edit" && kind !== "Contacts") {
+        if (kind === "Tasks") {
+          await crm.updateTask(id, { title: text(), dueAt: get("date") ? instant(get("date"), zone) : null });
+          return "/tasks";
+        }
+        if (kind === "Appointments") {
+          const visit = await crm.getAppointment(id);
+          await crm.updateAppointment(id, await appointment(visit.contactId, id));
+          return "/calendar";
+        }
+        if (kind !== "Deals") throw new Error();
+        const deal = await crm.getDeal(id);
+        const amount = dollars(get("amount"));
+        if (deal.customFields.invoice_number && deal.amount !== amount)
+          throw new FieldError("La factura ya fija el importe", "The invoice amount is locked");
+        await crm.updateDeal(id, { title: text(), amount });
+        return "/deals";
+      }
+      if (op === "create" || op === "edit") {
         const email = get("email") ? z.email().parse(get("email")) : undefined;
         const phone = normalizePhone(get("phone"));
-        if ((!phone && !email) || (get("phone") && !phone)) throw new Error();
+        if ((!phone && !email) || (get("phone") && !phone))
+          throw new FieldError("Introduce un teléfono o correo válido", "Enter a valid phone or email");
+        if (op === "edit") {
+          await crm.updateContact(id, {
+            firstName: text(),
+            email: email ?? null,
+            phone: phone ?? null,
+            company: get("company") || null,
+          });
+          return contactPath;
+        }
         const c = await crm.createContact({ firstName: text(), ownerId, email, phone, company: get("company") || undefined });
         return "/clients?id=" + c.id;
       }
@@ -111,9 +202,13 @@ export class CompanyPanel implements Panel {
       if (op === "stage") {
         const stageId = get("stage");
         const d = await crm.updateDeal(id, { stageId });
-        if (d.stageId === "Won" && boss) {
+        if (d.stageId === "Won") {
+          // The stage mutation already checked ownership under RLS. The invoice service
+          // only receives the ID of that authorized deal, never arbitrary owner commands.
+          if (!boss) await tx.exec("SET LOCAL ROLE crm_owner");
+          const issuer = boss ? crm : new PostgresCrm(tx);
           const s = await options(tx);
-          await engine(crm, tx, this.company, s, async (w) => {
+          await engine(issuer, tx, this.company, s, async (w) => {
             if (w.modules.invoices) await log(tx, "deal-to-invoice", (await w.modules.invoices.handleDeal(id)).status);
           });
         }
@@ -131,7 +226,15 @@ export class CompanyPanel implements Panel {
       if (["settings", "job", "incoming", "whatsapp", "hours", "verify", "summary", "qualify"].includes(op)) {
         const s = await options(tx);
         if (op === "settings") {
-          const config = Object.fromEntries(MODULE_NAMES.map((n) => [n, JSON.parse(get("config-" + n) || "{}") as unknown]));
+          const config = { ...s.config };
+          for (const item of settingsFields) {
+            if (!f.has(item.name)) continue;
+            const value = get(item.name);
+            const fields = { ...config[item.module] };
+            if (!value) delete fields[item.name];
+            else fields[item.name] = item.numeric ? Number(value) : value;
+            config[item.module] = fields;
+          }
           const next = optionsSchema.parse({
             enabled: MODULE_NAMES.filter((n) => f.has(n)),
             language: get("language"),
@@ -198,10 +301,8 @@ export class CompanyPanel implements Panel {
           let leadId: string | undefined;
           let draft = "";
           if (op === "whatsapp" && m.whatsAppBot) {
-            const from = z
-              .string()
-              .regex(/^\+151255501\d\d$/)
-              .parse(get("phone"));
+            const from = normalizePhone(get("phone"));
+            if (!from) throw new FieldError("Teléfono · usa el prefijo internacional", "Phone · include country code");
             const [known] = await crm.listContacts({ phone: from });
             if (known?.customFields.human || known?.doNotContact) {
               leadId =
@@ -268,35 +369,22 @@ export class CompanyPanel implements Panel {
           target: { type: "contact", id },
           title: text(),
           assigneeId: c.ownerId ?? p.id,
-          dueAt: get("date") ? new Date(get("date") + "Z").toISOString() : undefined,
+          dueAt: get("date") ? instant(get("date"), zone) : undefined,
         });
         return "/tasks";
       }
       if (op === "appointment") {
-        const start = new Date(get("date") + "Z");
-        if (
-          (await crm.listAppointments({ contactId: id })).some(
-            (a) => a.startsAt === start.toISOString() && a.status !== "cancelled",
-          )
-        )
-          throw new Error();
-        await crm.createAppointment({
-          contactId: id,
-          title: text(),
-          ownerId: c.ownerId,
-          startsAt: start.toISOString(),
-          endsAt: new Date(+start + 3600000).toISOString(),
-        });
+        await crm.createAppointment({ contactId: id, ownerId: c.ownerId, ...(await appointment(id)) });
         return "/calendar";
       }
       if (op === "deal") {
-        const [whole, part = ""] = z
-          .string()
-          .regex(/^\d{1,9}([.,]\d{1,2})?$/)
-          .parse(get("amount"))
-          .split(/[.,]/);
-        const amount = Number(whole) * 100 + Number(part.padEnd(2, "0"));
-        await crm.createDeal({ title: text(), contactId: id, ownerId: c.ownerId, amount: amount / 100, currency: "USD" });
+        await crm.createDeal({
+          title: text(),
+          contactId: id,
+          ownerId: c.ownerId,
+          amount: dollars(get("amount")),
+          currency: "USD",
+        });
         return "/deals";
       }
       if (op === "reply" || op === "control") {

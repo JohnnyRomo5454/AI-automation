@@ -30,6 +30,8 @@ try:
   p.get_by_text('Invitar',exact=True).click()
   code=p.locator('code').first.inner_text()
   def click(label):
+   if not p.get_by_text(label,exact=True).filter(visible=True).count() and p.locator('.mobile-menu').is_visible():
+    p.locator('.mobile-menu').click()
    p.get_by_text(label,exact=True).filter(visible=True).first.click()
   def check():
    assert p.locator("h1").count(),p.url
@@ -43,12 +45,15 @@ try:
   book.active.append(['Name','Email','Phone'])
   book.active.append(['Laura','laura@demo.test','+15125550109'])
   book.active.append(['Duplicado','LAURA@demo.test','+15125550110'])
+  book.active.append(['Fila mala','bad',None])
   binary=io.BytesIO()
   book.save(binary)
   for i in range(2):
    click('Importar CSV o Excel')
    p.locator('input[type=file]').set_input_files(dict(name='demo.xlsx',mimeType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer=binary.getvalue()))
-   click('Importar')
+   click('Vista previa')
+   assert '4 · Correo' in p.inner_text('main')
+   click('Importar filas válidas')
    check()
    assert p.get_by_text('Laura',exact=True).count()==1
   click('Conversaciones')
@@ -62,6 +67,9 @@ try:
   click('Tratos')
   click('Nuevo trato')
   p.fill('[name=text]','Visita')
+  p.fill('[name=amount]','35...99')
+  click('Guardar')
+  assert 'importe' in p.inner_text('main') and p.locator('[name=text]').first.input_value()=='Visita'
   p.fill('[name=amount]','35.99')
   click('Guardar')
   click('Mover')
@@ -91,6 +99,11 @@ try:
   assert p.request.get(origin+'/settings').status==403
   assert 'laura@demo.test' not in p.request.get(origin+'/export').text()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  for w in [320,1366]:
+   p.set_viewport_size(dict(width=w,height=850))
+   for route in ['', 'clients','deals','inbox','tasks','calendar','reports','account']:
+    p.goto(origin+'/'+route)
+    check()
   print('OK')
 finally:
  s.terminate();s.wait(30)

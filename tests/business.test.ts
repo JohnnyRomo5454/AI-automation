@@ -235,3 +235,142 @@ it("revokes open proposals when the owner disables the source module", async () 
   await expect(panel.change(view(owner), action("reply", { id, version, mode: "approve", text: "Hola" }))).rejects.toThrow();
   expect(await app.as(owner, (_, tx) => usage(tx))).toBe(0);
 });
+
+describe("delivery regressions", () => {
+  beforeEach(async () => {
+    await db.exec("UPDATE business SET settings='{}'");
+  });
+  const create = async () =>
+    (await panel.change(view(a), action("create", { text: "Test", email: "test@olivo.test" }))).split("=")[1]!;
+  it("1 resumes a stopped installation with a stale PID", async () => {
+    const { writeFileSync } = await import("node:fs");
+    const dir = mkdtempSync(join(tmpdir(), "pid-"));
+    const lock = join(dir, "running.lock");
+    writeFileSync(lock, "2147483646");
+    const { acquire } = await import("../src/business/lock.ts");
+    const release = acquire(lock);
+    expect(() => acquire(lock)).toThrow();
+    release();
+  });
+  it("2 recovers staff, rotates their password and invalidates old credentials", async () => {
+    const email = "reset@olivo.test";
+    const u = await app.login(email, secret, await app.invite(owner, email, "Em"));
+    await app.deactivate(owner, u!.id);
+    await expect(app.recover(a, u!.id)).rejects.toThrow();
+    const code = await app.recover(owner, u!.id);
+    const next = randomUUID();
+    expect(await app.login(email, next, code)).toBeTruthy();
+    await app.changePassword(u!.id, next, secret);
+    expect(await app.login(email, next, "")).toBeUndefined();
+    expect(await app.login(email, secret, "")).toBeTruthy();
+  });
+  it("3 edits and archives all four entities with RLS", async () => {
+    const id = await create();
+    for (const [op, kind] of [
+      ["task", "Tasks"],
+      ["deal", "Deals"],
+      ["appointment", "Appointments"],
+      ["create", "Contacts"],
+    ] as const) {
+      if (op !== "create")
+        await panel.change(view(a), action(op, { text: "Before", id, amount: "52", date: "2029-05-04T10:30" }));
+      const key = (await db.query<{ id: string }>("select id from records where kind=$1", [kind])).rows[0]!.id;
+      const edit = action("edit", {
+        kind,
+        id: key,
+        text: "After",
+        email: "after@olivo.test",
+        amount: "21",
+        date: "2029-05-05T12:00",
+      });
+      await expect(panel.change(view(b), edit)).rejects.toThrow();
+      await panel.change(view(a), edit);
+      expect((await db.query<{ d: string }>("select data::text as d from records where id=$1", [key])).rows[0]?.d).toContain(
+        "After",
+      );
+      await panel.change(view(a), action("archive", { kind, id: key }));
+      const visible = await app.as(a, async (c) => {
+        const list = {
+          Tasks: () => c.listTasks(),
+          Appointments: () => c.listAppointments(),
+          Deals: () => c.listDeals(),
+          Contacts: () => c.listContacts(),
+        };
+        return (await list[kind]()).length;
+      });
+      expect(visible).toBe(0);
+    }
+  });
+  it("4 saves local time and duration, rejects DST gaps and folds", async () => {
+    const id = await create();
+    await db.exec(`update business set settings='{"zone":"America/New_York"}'`);
+    const book = (date: string) => panel.change(view(a), action("appointment", { id, text: "Visit", date, duration: "45" }));
+    await book("2027-01-10T10:00");
+    expect(await app.as(a, (c) => c.listAppointments())).toMatchObject([
+      { startsAt: "2027-01-10T15:00:00.000Z", endsAt: "2027-01-10T15:45:00.000Z" },
+    ]);
+    for (const date of ["2027-03-14T02:30", "2027-11-07T01:30"]) await expect(book(date)).rejects.toThrow();
+  });
+  it("5 invoices staff wins exactly once", async () => {
+    await panel.change(view(a), action("deal", { text: "Visit", id: await create(), amount: "35" }));
+    const [d] = await app.as(a, (c) => c.listDeals());
+    for (let i = 0; i < 2; i++) await panel.change(view(a), action("stage", { id: d!.id, stage: "Won" }));
+    expect((await app.as(a, (c) => c.getDeal(d!.id))).customFields.invoice_number).toBeTruthy();
+  });
+  it("6 five bad logins do not lock out a different account", async () => {
+    const { panelServer } = await import("../src/panel/server.ts");
+    const server = panelServer(panel, "http://127.0.0.1:4381");
+    await new Promise<void>((resolve) => server.listen(4381, "127.0.0.1", resolve));
+    try {
+      const login = async (email: string) =>
+        (
+          await fetch("http://127.0.0.1:4381/login", {
+            method: "POST",
+            redirect: "manual",
+            headers: { origin: "http://127.0.0.1:4381", "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ email, password: secret }),
+          })
+        ).status;
+      for (let i = 0; i < 5; i++) expect(await login("missing@demo.test")).toBe(401);
+      expect(await login("missing@demo.test")).toBe(429);
+      expect(await login("owner@olivo.test")).toBe(303);
+    } finally {
+      server.close();
+    }
+  });
+  it("7 accepts grouped USD and reports the field", async () => {
+    const id = await create();
+    const save = (amount: string) => panel.change(view(a), action("deal", { text: "Visit", id, amount }));
+    await save("1,500");
+    expect((await app.as(a, (c) => c.listDeals()))[0]?.amount).toBe(1500);
+    await expect(save("1,20.3")).rejects.toThrow(/importe/i);
+  });
+  it("8 accepts international formatting outside the sample area", async () => {
+    await db.exec(`update business set settings='{"enabled":["lead-capture","appointments","whatsapp-ai-bot"]}'`);
+    await panel.change(view(owner), action("whatsapp", { phone: "+1 (212) 555-0145", text: "Hola", name: "Em" }));
+    expect(await app.as(owner, (c) => c.listContacts())).toMatchObject([{ phone: "+12125550145" }]);
+  });
+  it("9 previews mixed rows before saving valid ones", async () => {
+    const file = new File(["Name,Email\nTest,bad\nEm,em@demo.test"], "contact.csv");
+    let preview = "";
+    await panel.change(
+      {
+        ...view(owner),
+        file,
+        notify: (t) => {
+          preview = t;
+        },
+      },
+      action("preview"),
+    );
+    expect(preview).toContain("2");
+    expect(await app.as(owner, (c) => c.listContacts())).toHaveLength(0);
+    await panel.change({ ...view(owner), file }, action("import"));
+    expect(await app.as(owner, (c) => c.listContacts())).toHaveLength(1);
+  });
+  it("10 has a compact menu and no raw configuration or pricing", async () => {
+    const html = await panel.render(view(owner, "/settings"));
+    expect(html).not.toMatch(/JSON|US\$349/);
+    expect(html).toContain("mobile-menu");
+  });
+});

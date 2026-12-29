@@ -3,7 +3,8 @@ import type { Transaction } from "@electric-sql/pglite";
 import { MODULE_NAMES } from "../client/index.ts";
 import { formatMoney, invoiceTotal, type PostgresCrm } from "../core/index.ts";
 import { esc, type View } from "../panel/server.ts";
-import { engine, usage, options } from "./engine.ts";
+import { businessZone, localTime } from "./fields.ts";
+import { settingsFields, engine, usage, options } from "./engine.ts";
 import type { Person } from "./database.ts";
 
 const spanish = [
@@ -39,6 +40,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     "/inbox": t("Conversaciones", "Conversations"),
     "/reports": t("Reportes", "Reports"),
   };
+  menu["/account"] = t("Mi cuenta", "My account");
   if (owner) {
     menu["/modules"] = t("Automatizaciones", "Automations");
     menu["/settings"] = t("Ajustes", "Settings");
@@ -63,16 +65,45 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     `<label>${esc(title)}<textarea name="${name}" rows="3" required>${esc(value)}</textarea></label>`;
   const select = (name: string, title: string, items: string[][], current = "") =>
     `<label>${esc(title)}<select name="${name}" required>${items.map(([key, value]) => `<option value="${esc(key)}" ${key === current ? "selected" : ""}>${esc(value)}</option>`).join("")}</select></label>`;
-  const form = (op: string, title: string, content = "", target = "") =>
-    `<form method="post" autocomplete="off" ${op === "import" ? 'enctype="multipart/form-data"' : ""}>${hidden("op", op) + hidden("key", randomUUID()) + (target ? hidden("id", target) : "")}${content}<button>${esc(title)}</button></form>`;
-  const details = (title: string, body: string) => `<details><summary>${esc(title)}</summary>${body}</details>`;
+  const form = (op: string, title: string, content = "", target = "") => {
+    const previous = v.invalid;
+    const retry = previous?.get("op") === op && (!target || previous.get("id") === target);
+    if (retry) {
+      content = content
+        .replace(/<input name="([^"]+)" type="([^"]+)" value="[^"]*"/g, (original, key: string, type: string) =>
+          !previous.has(key) || type === "password"
+            ? original
+            : `<input name="${key}" type="${type}" value="${esc(previous.get(key))}"`,
+        )
+        .replace(/(<textarea name="([^"]+)"[^>]*>)[\s\S]*?<\/textarea>/g, (original, tag: string, key: string) =>
+          previous.has(key) ? tag + esc(previous.get(key)) + "</textarea>" : original,
+        )
+        .replace(
+          /<input type="checkbox" name="([^"]+)" [^>]*>/g,
+          (_, key: string) => `<input type="checkbox" name="${key}" ${previous.has(key) ? "checked" : ""}>`,
+        )
+        .replace(/<select name="([^"]+)"[^>]*>[\s\S]*?<\/select>/g, (original: string, key: string) =>
+          previous.has(key)
+            ? original.replace(
+                /<option value="([^"]*)" (selected)?>/g,
+                (_, value: string) => `<option value="${value}" ${value === esc(previous.get(key)) ? "selected" : ""}>`,
+              )
+            : original,
+        );
+    }
+    return `<form method="post" autocomplete="off" ${op === "preview" ? 'enctype="multipart/form-data"' : ""}>${hidden("op", op) + hidden("key", randomUUID()) + (target ? hidden("id", target) : "")}${retry ? '<p role="alert">' + esc(v.error) + "</p>" : ""}${content}<button>${esc(title)}</button></form>`;
+  };
+  const details = (title: string, body: string) =>
+    `<details ${body.includes('role="alert"') ? "open" : ""}><summary>${esc(title)}</summary>${body}</details>`;
   const used = await usage(tx);
   const meter = `<div class="meter ${used >= 400 ? "warning" : ""}"><div><b>${used} / 500</b> ${t("mensajes salientes", "outgoing messages")} · ${used >= 500 ? t("Límite alcanzado", "Limit reached") : used >= 400 ? t("Aviso de consumo", "Usage alert") : t("Mes actual", "Current month")}</div><progress max="500" value="${used}"></progress></div>`;
-  const header = `<nav>${Object.entries(menu)
+  const header = `<input type="checkbox" id="mobile-menu" aria-label="${t("Menú", "Menu")}"><label for="mobile-menu" class="mobile-menu">☰ &nbsp;${t("Menú", "Menu")}</label><nav>${Object.entries(
+    menu,
+  )
     .map(([to, title]) => link(to, title))
     .join(
       "",
-    )}</nav><div class="topline"><div><small>${t("SIMULACIÓN", "SIMULATION")} · ${esc(p.name)}</small><h1>${menu[path]}</h1></div>${meter}</div>${notice && path !== "/settings" ? section(t("Resultado", "Result"), esc(notice)) : ""}`;
+    )}</nav><div class="topline"><div><small>${t("SIMULACIÓN", "SIMULATION")} · ${esc(p.name)}</small><h1>${menu[path]}</h1></div>${meter}</div>${notice && path !== "/settings" ? section(t("Resultado", "Result"), "<p>" + esc(notice) + "</p>") : ""}`;
   const s = owner ? await options(tx) : undefined;
   const users = await crm.listUsers({ active: true });
   const assignee = owner
@@ -88,7 +119,35 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
   const phone = field("phone", t("Teléfono", "Phone"), "tel", "", false);
   const text = field("text", t("Título", "Title"));
   const save = t("Guardar", "Save");
+  const zone = await businessZone(tx);
+  const clock = (iso: string) => esc(localTime(iso, zone).replace("T", " ") + " · " + zone);
+  const duration = (minutes = 60) =>
+    field("duration", t("Duración en minutos", "Duration in minutes"), "number", String(minutes));
+  const manage = (kind: string, id: string, fields: string) =>
+    details(
+      t("Editar", "Edit"),
+      form("edit", t("Guardar cambios", "Save changes"), hidden("kind", kind) + fields, id) +
+        details(t("Archivar", "Archive"), form("archive", t("Confirmar archivo", "Confirm archive"), hidden("kind", kind), id)),
+    );
+  if (path === "/account")
+    return (
+      header +
+      section(
+        t("Cambiar contraseña", "Change password"),
+        form(
+          "password",
+          t("Guardar y salir", "Save and sign out"),
+          field("current", t("Contraseña actual", "Current password"), "password") +
+            field("next", t("Nueva contraseña · 14 a 200 caracteres", "New password · 14 to 200 characters"), "password"),
+        ),
+      )
+    );
   if (path === "/settings" && s) {
+    const team = (
+      await tx.query<{ id: string; active: boolean; name: string; activated: boolean }>(
+        "select * from team_members order by name",
+      )
+    ).rows;
     const settings =
       field("zone", t("Zona horaria", "Time zone"), "text", s.zone) +
       field("start", t("Apertura", "Opens"), "time", s.start) +
@@ -105,28 +164,44 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       );
     const switches = MODULE_NAMES.map(
       (n) =>
-        `<article><label><input type="checkbox" name="${n}" ${s.enabled.includes(n) ? "checked" : ""}>${esc(label(n))}</label>${details(t("Opciones", "Options"), area("config-" + n, "JSON", JSON.stringify(s.config[n] ?? {}, null, 2)))}</article>`,
+        `<article><label><input type="checkbox" name="${n}" ${s.enabled.includes(n) ? "checked" : ""}>${esc(label(n))}</label>${details(
+          t("Opciones", "Options"),
+          settingsFields
+            .filter((x) => x.module === n)
+            .map((x) =>
+              field(
+                x.name,
+                t(x.es, x.en),
+                x.numeric ? "number" : "text",
+                String((s.config[n]?.[x.name] as string | number | undefined) ?? ""),
+                false,
+              ),
+            )
+            .join("") || t("Usa el horario y el idioma del negocio.", "Uses business hours and language."),
+        )}</article>`,
     ).join("");
     return (
       header +
       section(
         t("Equipo", "Team"),
-        users
+        team
           .map((u) =>
-            u.id === p.id ? esc(u.name) : details(u.name, form("deactivate", t("Desactivar acceso", "Disable access"), "", u.id)),
+            u.id === p.id
+              ? esc(u.name)
+              : details(
+                  u.name + (u.active ? "" : t(" · Inactivo", " · Inactive")),
+                  (u.active ? form("deactivate", t("Desactivar acceso", "Disable access"), "", u.id) : "") +
+                    details(
+                      t("Recuperar o reactivar", "Reset or reactivate"),
+                      form("recover", t("Generar código y cerrar sesiones", "Issue code and revoke sessions"), "", u.id),
+                    ),
+                ),
           )
           .join("") +
           (notice
-            ? `<p>${t("Código privado de un uso · 48 horas", "Private single-use code · 48 hours")}</p><code>${esc(notice)}</code>`
+            ? `<p>${t("Código de un uso · invitación 48 h, recuperación 30 min", "Single-use code · invitation 48 h, reset 30 min")}</p><code>${esc(notice)}</code>`
             : "") +
           details(t("Invitar empleado", "Invite employee"), form("invite", t("Invitar", "Invite"), name + email)),
-      ) +
-      section(
-        t("Paquete único", "All-inclusive plan"),
-        t(
-          "US$349 de instalación · US$69 al mes · 500 mensajes salientes",
-          "US$349 setup · US$69 per month · 500 outgoing messages",
-        ),
       ) +
       form(
         "settings",
@@ -214,14 +289,14 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     .filter((x) => x.status === "open")
     .map(
       (x) =>
-        `<article><b>${taskText(x.title)}</b><p>${taskText(x.description)}</p>${x.target?.type === "contact" ? card(x.target.id) : ""} ${x.dueAt ? esc(x.dueAt.slice(0, 16).replace("T", " ")) + " UTC" : ""}${form("done", t("Completar", "Complete"), "", x.id)}</article>`,
+        `<article><b>${taskText(x.title)}</b><p>${taskText(x.description)}</p>${x.target?.type === "contact" ? card(x.target.id) : ""} ${x.dueAt ? clock(x.dueAt) : ""}${form("done", t("Completar", "Complete"), "", x.id)}${manage("Tasks", x.id, field("text", t("Título", "Title"), "text", x.title) + field("date", zone, "datetime-local", x.dueAt ? localTime(x.dueAt, zone) : "", false))}</article>`,
     )
     .join("");
   const calendar = visits
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .map(
       (a) =>
-        `<article><small>${esc(a.startsAt.slice(0, 16).replace("T", " "))} UTC</small><h2>${esc(a.title)}</h2>${card(a.contactId)} · ${esc(en ? a.status : { scheduled: "Programada", confirmed: "Confirmada", completed: "Completada", cancelled: "Cancelada", no_show: "Ausente" }[a.status])}${details(
+        `<article><small>${clock(a.startsAt)} · ${(Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 60000} min</small><h2>${esc(a.title)}</h2>${card(a.contactId)} · ${esc(en ? a.status : { scheduled: "Programada", confirmed: "Confirmada", completed: "Completada", cancelled: "Cancelada", no_show: "Ausente" }[a.status])}${details(
           t("Cambiar estado", "Change status"),
           form(
             "status",
@@ -234,7 +309,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
             ]),
             a.id,
           ),
-        )}</article>`,
+        )}${manage("Appointments", a.id, field("text", t("Título", "Title"), "text", a.title) + field("date", zone, "datetime-local", localTime(a.startsAt, zone)) + duration((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 60000))}</article>`,
     )
     .join("");
   const create = (op: string, title: string, fields: string) =>
@@ -245,7 +320,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       create(
         "task",
         t("Nueva tarea", "New task"),
-        text + field("date", t("Vence · UTC", "Due · UTC"), "datetime-local", "", false),
+        text + field("date", t("Vence", "Due") + " · " + zone, "datetime-local", "", false),
       ) +
       section(t("Pendientes", "Open"), taskRows)
     );
@@ -255,7 +330,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       create(
         "appointment",
         t("Nueva cita", "Book appointment"),
-        text + field("date", t("Fecha y hora · UTC", "Date and time · UTC"), "datetime-local"),
+        text + field("date", t("Fecha y hora", "Date and time") + " · " + zone, "datetime-local") + duration(),
       ) +
       section(t("Agenda", "Schedule"), calendar)
     );
@@ -282,7 +357,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
               .filter((d) => d.stageId === stage.id)
               .map((d) => {
                 const bill = d.customFields.invoice_number;
-                return `<article><b>${esc(d.title)}</b><p>${money(d.amount)}</p>${card(d.contactId)}${details(
+                return `<article><b>${esc(d.title)}</b><p>${money(d.amount)}</p>${card(d.contactId)}${manage("Deals", d.id, field("text", t("Título", "Title"), "text", d.title) + field("amount", t("Importe USD", "Amount USD"), "text", String(d.amount)))}${details(
                   t("Mover", "Move"),
                   form(
                     "stage",
@@ -311,6 +386,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       .join("");
     return (
       header +
+      (owner && v.preview ? form("import", t("Importar filas válidas", "Import valid rows"), hidden("preview", v.preview)) : "") +
       `<div class="row">${link("/export", t("Exportar CSV", "Export CSV"))}</div>` +
       details(
         t("Nuevo contacto", "New contact"),
@@ -327,7 +403,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       (owner
         ? details(
             t("Importar CSV o Excel", "Import CSV or Excel"),
-            form("import", t("Importar", "Import"), assignee + field("file", "Name · Email · Phone · Company", "file")),
+            form("preview", t("Vista previa", "Preview"), assignee + field("file", "Name · Email · Phone · Company", "file")),
           )
         : "") +
       form(
@@ -348,6 +424,14 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       section(
         c.firstName,
         `<p>${esc(c.email)} · ${esc(c.phone)} · ${esc(c.company)}</p><div class="row">${openChat(id)}${["deals", "tasks", "calendar"].map((k) => link("/" + k + "?id=" + id, menu["/" + k]!)).join("")}</div>` +
+          manage(
+            "Contacts",
+            id,
+            field("text", t("Nombre", "Name"), "text", c.firstName) +
+              field("email", "Email", "email", c.email ?? "", false) +
+              field("phone", t("Teléfono", "Phone"), "tel", c.phone ?? "", false) +
+              field("company", t("Empresa", "Company"), "text", c.company ?? "", false),
+          ) +
           (owner
             ? details(
                 t("Reasignar ficha completa", "Reassign entire record"),
@@ -413,7 +497,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
         : "") +
       (s?.enabled.includes("whatsapp-ai-bot")
         ? details(
-            "WhatsApp · 555-01XX",
+            "WhatsApp",
             form("whatsapp", t("Recibir", "Receive"), name + field("phone", "Phone", "tel", "+15125550110") + newMessage),
           )
         : "") +
@@ -433,7 +517,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
           thread
             .map(
               (m) =>
-                `<article class="${m.direction === "out" ? "out" : ""}"><small>${esc(m.stamp)} UTC · ${m.direction === "out" ? t("Equipo", "Team") : t("Cliente", "Customer")}</small><p>${esc(m.body)}</p></article>`,
+                `<article class="${m.direction === "out" ? "out" : ""}"><small>${clock(m.stamp.replace(" ", "T") + ":00Z")} · ${m.direction === "out" ? t("Equipo", "Team") : t("Cliente", "Customer")}</small><p>${esc(m.body)}</p></article>`,
             )
             .join(""),
       ) +
