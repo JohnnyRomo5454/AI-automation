@@ -1,6 +1,13 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { Transaction } from "@electric-sql/pglite";
 
+import { businessHoursSchema } from "../core/index.ts";
+// Require an explicit named zone. A numeric offset cannot follow DST.
+export const zoneSchema = businessHoursSchema.shape.timezone
+  .unwrap()
+  .trim()
+  .regex(/^[A-Za-z]/);
+
 export class FieldError extends Error {
   constructor(
     readonly es: string,

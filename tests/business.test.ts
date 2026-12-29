@@ -22,7 +22,7 @@ const secret = randomUUID();
 const owner = "crm_owner";
 let a: string, b: string;
 beforeAll(async () => {
-  const code = await app.install({ name: "Olivo", accent: "#175249" }, "owner@olivo.test");
+  const code = await app.install({ name: "Olivo", accent: "#175249" }, "owner@olivo.test", "America/Chicago");
   expect(await app.login("owner@olivo.test", secret, "bad")).toBeUndefined();
   expect((await app.login("owner@olivo.test", secret, code))?.role).toBe("owner");
   expect(await app.login("owner@olivo.test", secret, code)).toBeUndefined();
@@ -39,6 +39,12 @@ afterAll(async () => {
 }, 30000);
 beforeEach(async () => {
   await db.exec("TRUNCATE messages,monthly,history; DELETE FROM records WHERE kind NOT IN ('Users','Stages')");
+});
+it("4 installs the selected business time zone for both roles", async () => {
+  for (const id of [a, owner])
+    expect(await app.as(id, async (_, tx) => (await tx.query("select zone from panel_zone")).rows)).toEqual([
+      { zone: "America/Chicago" },
+    ]);
 });
 crmContract("postgres", () => {
   let time = Date.parse("2026-01-05T10:00:00Z");
@@ -394,7 +400,8 @@ describe("delivery regressions", () => {
 import { createHmac, randomBytes } from "node:crypto";
 import { Webhook } from "svix";
 import { liveService } from "../src/business/live.ts";
-import { Ledger } from "../src/business/ledger.ts";
+import { DatabaseSync } from "node:sqlite";
+import { Ledger, reservation, MAX_INPUT_BYTES, MAX_OUTPUT_TOKENS, NANOS_PER_CENT } from "../src/business/ledger.ts";
 const environment = () => ({
   PANEL_MODE: "live",
   OPENAI_API_KEY: randomUUID(),
@@ -479,7 +486,7 @@ describe("signed providers with recorded responses", () => {
   });
   it("delivers after approval only once despite two signed notices and repeated clicks", async () => {
     await Promise.all([panel.webhook(url, sign(event), event), panel.webhook(url, sign(event), event)]);
-    expect(models).toEqual(["gpt-6-luna", "gpt-6.3-astra"]);
+    expect(models).toEqual(["gpt-6-luna", "gpt-6.2-sol"]);
     expect(requests).not.toContain("/emails");
     const [c] = await app.as(owner, (crm) => crm.listContacts());
     expect(c?.customFields.draft).toBe("Thank you. When can we talk?");
@@ -487,41 +494,122 @@ describe("signed providers with recorded responses", () => {
     const f = action("reply", { id: c!.id, version, mode: "approve", text: "Thank you." });
     await Promise.all([panel.change(view(owner), f), panel.change(view(owner), f)]);
     expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
-    expect(String(await panel.render(view(owner, "/reports")))).toContain("gpt-6.3-astra");
-    expect(String(await panel.render(view(a, "/reports")))).not.toContain("gpt-6.3-astra");
+    expect(String(await panel.render(view(owner, "/reports")))).toContain("gpt-6.2-sol");
+    expect(String(await panel.render(view(a, "/reports")))).not.toContain("gpt-6.2-sol");
   });
 
-  it("checks Meta signatures and number, deduplicates, blocks old windows and opt-outs", async () => {
-    const target = new URL("https://olivo.test/hooks/whatsapp");
-    const deliver = (text: string, id: string, age = 0, number = env.WA_PHONE_ID) => {
-      const raw = JSON.stringify({
-        entry: [
-          {
-            changes: [
-              {
-                value: {
-                  metadata: { phone_number_id: number },
-                  messages: [
-                    {
-                      id,
-                      from: "15125550107",
-                      timestamp: String(Math.floor(Date.now() / 1000) - age),
-                      type: "text",
-                      text: { body: text },
-                    },
-                  ],
-                },
+  const target = new URL("https://olivo.test/hooks/whatsapp");
+  const deliver = (text: string, id: string, age = 0, number = env.WA_PHONE_ID) => {
+    const raw = JSON.stringify({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                metadata: { phone_number_id: number },
+                messages: [
+                  {
+                    id,
+                    from: "15125550107",
+                    timestamp: String(Math.floor(Date.now() / 1000) - age),
+                    type: "text",
+                    text: { body: text },
+                  },
+                ],
               },
-            ],
-          },
-        ],
+            },
+          ],
+        },
+      ],
+    });
+    return panel.webhook(
+      target,
+      { "x-hub-signature-256": "sha256=" + createHmac("sha256", env.WA_APP_SECRET).update(raw).digest("hex") },
+      raw,
+    );
+  };
+
+  it.each([
+    ["email", true],
+    ["whatsapp", true],
+    ["email", false],
+    ["whatsapp", false],
+  ] as const)("1 restores archived %s for manual review, opt-out=%s", async (channel, blocked) => {
+    await db.exec(
+      `update business set settings='{"autoReply":true,"enabled":["lead-capture","instant-reply","appointments","whatsapp-ai-bot"]}'`,
+    );
+    const c = await app.as(a, (crm) =>
+      crm.createContact({
+        firstName: "Ana",
+        email: "visitor@olivo.test",
+        phone: "+15125550107",
+        ownerId: a,
+        doNotContact: blocked,
+      }),
+    );
+    await panel.change(view(a), action("archive", { kind: "Contacts", id: c.id }));
+    const key = randomUUID();
+    const body = event.replace(emailId, key);
+    const incoming = () =>
+      channel === "email" ? panel.webhook(url, sign(body), body) : deliver("I would like to book a visit", key);
+    await incoming();
+    await incoming();
+    const contacts = await app.as(a, (crm) => crm.listContacts());
+    expect(contacts).toMatchObject([
+      { id: c.id, ownerId: a, doNotContact: blocked, customFields: { human: true, pending: true } },
+    ]);
+    expect(await app.as(b, (crm) => crm.listContacts())).toEqual([]);
+    expect(await panel.render(view(a, "/inbox"))).toContain("Revisión pendiente");
+    expect(await panel.render(view(a, "/inbox?id=" + c.id))).toContain("I would like to book a visit");
+    expect((await db.query("select contact,direction,channel from messages")).rows).toEqual([
+      { contact: c.id, direction: "in", channel },
+    ]);
+    expect(requests.filter((path) => !path.startsWith("/emails/receiving/"))).toEqual([]);
+    if (blocked) {
+      const version = (await db.query<{ seq: string }>("select seq::text from messages")).rows[0]!.seq;
+      await expect(panel.change(view(a), action("reply", { id: c.id, mode: "human", version, text: "Hola" }))).rejects.toThrow();
+      await panel.change(view(a), action("reviewed", { id: c.id, version }));
+      expect(await app.as(a, (crm) => crm.getContact(c.id))).toMatchObject({
+        doNotContact: true,
+        customFields: { pending: false },
       });
-      return panel.webhook(
-        target,
-        { "x-hub-signature-256": "sha256=" + createHmac("sha256", env.WA_APP_SECRET).update(raw).digest("hex") },
-        raw,
-      );
-    };
+    }
+  });
+  it("5 treats a list removal request as an immediate stop, even with automatic replies", async () => {
+    await db.exec(
+      `update business set settings='{"autoReply":true,"enabled":["lead-capture","appointments","whatsapp-ai-bot"]}'`,
+    );
+    await deliver("quiero que me quiten de su lista", randomUUID());
+    expect(await app.as(owner, (crm) => crm.listContacts())).toMatchObject([{ doNotContact: true }]);
+    expect(requests).toEqual([]);
+  });
+  it("2 charges standard Sol rates for normal, cached, cache write and output tokens", async () => {
+    const book = new Ledger(":memory:");
+    const ai = book.ai(env.OPENAI_API_KEY, randomUUID(), optionsSchema.parse({}), recorded, () => {});
+    await ai.draft({ purpose: "lead_reply", language: "en", context: { name: "Ana" } });
+    expect(models).toEqual(["gpt-6.2-sol"]);
+    expect(book.report()).toMatchObject([{ operation: "draft", nanodollars: 35 * 2000 + 100 * 100 + 20 * 2500 + 20 * 10000 }]);
+    book.db.close();
+  });
+  it("3 funds 500 classifications and replies and keeps fractions of a cent", async () => {
+    const book = new Ledger(":memory:");
+    const defaults = optionsSchema.parse({});
+    for (let i = 0; i < 500; i++) {
+      const ai = book.ai(env.OPENAI_API_KEY, "hook:" + i, defaults, recorded, () => {});
+      await ai.classify({ text: "Visit", labels: ["warm", "cold"] });
+      await ai.draft({ purpose: "lead_reply", language: "en", context: { name: "Ana" } });
+    }
+    expect(models).toHaveLength(1000);
+    const worst =
+      reservation("gpt-6-luna", MAX_INPUT_BYTES, MAX_OUTPUT_TOKENS) +
+      reservation("gpt-6.2-sol", MAX_INPUT_BYTES, MAX_OUTPUT_TOKENS);
+    expect(defaults.monthly * NANOS_PER_CENT).toBeGreaterThanOrEqual(worst * 500);
+    expect(defaults.daily * NANOS_PER_CENT).toBeGreaterThanOrEqual(worst * 50);
+    expect(book.totals().monthly).toBe((330000 + 17000) * 500);
+    expect(book.totals().daily).toBe(book.totals().monthly);
+    book.db.close();
+  }, 30000);
+  it("checks Meta signatures and number, deduplicates, blocks old windows and opt-outs", async () => {
     await expect(panel.webhook(target, {}, "{}")).rejects.toThrow();
     await expect(deliver("Hola", "one", 0, "987")).rejects.toThrow();
     const reply = async () => {
@@ -565,8 +653,10 @@ describe("signed providers with recorded responses", () => {
     const work = () => model("repeat").summarize(input);
     expect((await Promise.allSettled([work(), work()])).filter((x) => x.status === "fulfilled")).toHaveLength(1);
     await expect(work()).rejects.toThrow();
-    await expect(model("cap", 1).summarize(input)).rejects.toThrow();
-    await expect(model("cap", 100, 1).summarize(input)).rejects.toThrow();
+    // A short summary now fits within a cent. A draft reservation still exceeds it.
+    const draft = { purpose: "lead_reply", language: "en" as const, context: { name: "Ana" } };
+    await expect(model("cap", 1).draft(draft)).rejects.toThrow();
+    await expect(model("cap", 100, 1).draft(draft)).rejects.toThrow();
     expect(calls).toBe(1);
     for (let n = 0; n < 2; n++) await expect(model("lost").summarize(input)).rejects.toThrow();
     expect(calls).toBe(2);
@@ -589,7 +679,7 @@ describe("signed providers with recorded responses", () => {
     expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
     await db.exec(`update business set settings='{"autoReply":true,"daily":0}'`);
     await send();
-    expect(models).toEqual(["gpt-6-luna", "gpt-6.3-astra"]);
+    expect(models).toEqual(["gpt-6-luna", "gpt-6.2-sol"]);
     expect(requests.filter((p) => p === "/emails")).toHaveLength(1);
     expect((await app.as(owner, (crm) => crm.listContacts()))[0]?.customFields.human).toBe(true);
     expect(String(await panel.render(view(owner)))).toContain("80 %");
@@ -719,4 +809,22 @@ it("skips an archived address without losing valid imports or undoing the opt-ou
   expect(preview).toContain("Duplicado");
   await panel.change({ ...view(owner), file }, action("import"));
   expect(await app.as(owner, (crm) => crm.listContacts())).toMatchObject([{ firstName: "Ana" }]);
+});
+
+it("3 migrates old ledger files and backups once without dropping pending charges", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "old-spend-")), "usage.sqlite");
+  const old = new DatabaseSync(file);
+  old.exec(
+    "create table charges(id text primary key,event text,day text,operation text,model text,cents integer,input integer,output integer,pending integer)",
+  );
+  old.exec("insert into charges values('old','e',date('now'),'draft','legacy',3,0,0,1)");
+  const rows = old.prepare("select * from charges").all();
+  old.close();
+  for (let pass = 0; pass < 3; pass++) {
+    const book = new Ledger(pass === 2 ? ":memory:" : file);
+    if (pass === 2) book.restore({ id: randomUUID(), rows });
+    expect(book.report()).toMatchObject([{ nanodollars: 30000000, pending: 1 }]);
+    expect(book.totals().monthly).toBe(30000000);
+    book.db.close();
+  }
 });

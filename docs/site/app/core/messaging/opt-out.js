@@ -64,6 +64,7 @@ const OPT_OUT_REQUESTS = [
     /\bdej(?:a|e|en)me en paz\b/u,
     new RegExp(String.raw `\bno quiero (?:recibir )?${THINGS}${END}`, "u"),
     new RegExp(String.raw `\bno quiero que me (?:escriban?|contacten?|llamen?|manden ${THINGS}|envien ${THINGS})${END}`, "u"),
+    /(?<!\bno )\bquiero que me quiten de (?:su|la|tu|esta) lista\b/u,
     /\b(?:borr|quit|saqu|elimin)(?:enme|eme|ame) de (?:su|la|tu|esta) lista\b/u,
 ];
 /** "Not at night", "not before 9", "write to me here instead": a limit, not a goodbye. */

@@ -1,3 +1,5 @@
+import { createInterface } from "node:readline";
+import { zoneSchema } from "../src/business/fields.ts";
 import { tick } from "../src/business/engine.ts";
 import { PGlite } from "@electric-sql/pglite";
 import { acquire } from "../src/business/lock.ts";
@@ -11,8 +13,31 @@ import { saveExternal, loadExternal } from "../src/business/backup.ts";
 import { Ledger } from "../src/business/ledger.ts";
 import { liveService } from "../src/business/live.ts";
 
+async function installationZone(value?: string) {
+  if (value === undefined) {
+    const reader = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      process.stdout.write("Zona horaria del negocio (IANA, por ejemplo America/Chicago o UTC) / Business time zone: ");
+      for await (const line of reader) {
+        value = line;
+        break;
+      }
+    } finally {
+      reader.close();
+    }
+  }
+  const zone = zoneSchema.safeParse(value);
+  if (!zone.success) {
+    console.error("Zona horaria inválida. Usa --zone America/Chicago u otra zona IANA. / Enter a valid IANA time zone.");
+    throw new Error("Time zone required");
+  }
+  return zone.data;
+}
 async function run() {
-  const [action, slug, name, email, accent = "#176155", logo] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const flag = args[0] === "install" ? args.indexOf("--zone") : -1;
+  const selected = flag === -1 ? undefined : (args.splice(flag, 2)[1] ?? "");
+  const [action, slug, name, email, accent = "#176155", logo] = args;
   if (!slug || !/^[a-z][a-z0-9-]{1,50}$/.test(slug)) throw new Error();
   const root = join(".panel", "companies", slug);
   const env = process.env,
@@ -24,6 +49,7 @@ async function run() {
   if ((action === "restore" || action === "install") && name) {
     const temp = root + ".installing";
     if (existsSync(root) || existsSync(temp)) throw new Error();
+    const zone = action === "install" ? await installationZone(selected) : undefined;
     mkdirSync(temp, { recursive: true, mode: 0o700 });
     if (action === "restore" && !name.endsWith(".crm")) {
       if (address) throw new Error();
@@ -38,7 +64,7 @@ async function run() {
           writeFileSync(join(temp, "review-restore"), "Revisar bajas, cobros, entregas y gasto antes de arrancar.");
         } else {
           const png = logo ? readFileSync(logo) : undefined;
-          if (!email || (png && (png.length > 150000 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")))
+          if (!zone || !email || (png && (png.length > 150000 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")))
             throw new Error();
           const brand = brandSchema.parse({
             name,
@@ -48,7 +74,7 @@ async function run() {
           const live = liveService(env, ledger, name);
           if ((address || live) && (!external || !secret || !existsSync(external) || Buffer.from(secret, "base64").length !== 32))
             throw new Error("Backup required");
-          const code = await app.install(brand, email);
+          const code = await app.install(brand, email, zone);
           await app.db.query("update business set mode=$1,ledger_id=$2,tenant_slug=$3,channels_id=$4", [
             live ? "live" : "test",
             ledger.id,

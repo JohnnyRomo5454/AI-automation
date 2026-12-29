@@ -1,3 +1,4 @@
+import { NANOS_PER_CENT } from "./ledger.ts";
 import { contexts } from "./live.ts";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "@electric-sql/pglite";
@@ -102,7 +103,14 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
   const s = owner ? await options(tx) : undefined;
   const totals = live?.ledger.totals() ?? { daily: 0, monthly: 0 };
   const usd = (c: number) => "US$" + (c / 100).toFixed(2);
-  const warn = s && live && (totals.daily * 5 >= s.daily * 4 || totals.monthly * 5 >= s.monthly * 4);
+  const spend = (nano: number) =>
+    "US$" +
+    (nano / (100 * NANOS_PER_CENT)).toLocaleString(en ? "en-US" : "es-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 9,
+    });
+  const warn =
+    s && live && (totals.daily * 5 >= s.daily * NANOS_PER_CENT * 4 || totals.monthly * 5 >= s.monthly * NANOS_PER_CENT * 4);
   const header = `<input type="checkbox" id="mobile-menu" aria-label="${t("Menú", "Menu")}"><label for="mobile-menu" class="mobile-menu">☰ &nbsp;${t("Menú", "Menu")}</label><nav>${Object.entries(
     menu,
   )
@@ -490,9 +498,10 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
     );
   }
   const chats = contacts
+    .sort((a, b) => Number(!!b.customFields.pending) - Number(!!a.customFields.pending))
     .map(
       (c) =>
-        `<article>${link("/inbox?id=" + c.id, c.firstName)}<p>${esc(rows.findLast((r) => r.contact === c.id)?.body)}</p></article>`,
+        `<article>${link("/inbox?id=" + c.id, c.firstName)}${c.customFields.pending ? `<small> · ${t("Revisión pendiente", "Pending review")}</small>` : ""}<p>${esc(rows.findLast((r) => r.contact === c.id)?.body)}</p></article>`,
     )
     .join("");
   if (path === "/inbox" && !id)
@@ -531,7 +540,8 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
             .join(""),
       ) +
       (c.doNotContact
-        ? t("Baja · envíos bloqueados", "Opted out · delivery blocked")
+        ? t("Baja · envíos bloqueados", "Opted out · delivery blocked") +
+          (c.customFields.pending ? form("reviewed", t("Marcar como revisado", "Mark as reviewed"), version, id) : "")
         : used >= 500
           ? t("Límite mensual alcanzado", "Monthly limit reached")
           : section(
@@ -573,11 +583,11 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
       (s
         ? section(
             t("Gasto de IA · estimación y reservas", "AI spend · estimate and reservations"),
-            `<p>UTC · ${t("Hoy", "Today")} ${usd(totals.daily)} / ${usd(s.daily)} · ${t("Mes", "Month")} ${usd(totals.monthly)} / ${usd(s.monthly)}</p>` +
+            `<p>UTC · ${t("Hoy", "Today")} ${spend(totals.daily)} / ${usd(s.daily)} · ${t("Mes", "Month")} ${spend(totals.monthly)} / ${usd(s.monthly)}</p>` +
               (live?.ledger.report() ?? [])
                 .map(
                   (r) =>
-                    `<article><b>${esc(String(r.day))} · ${esc(String(r.operation))}</b> · ${esc(String(r.model))}<p>${t("Tokens de entrada / salida", "Input / output tokens")} · ${Number(r.incoming)} / ${Number(r.outgoing)} · ${usd(Number(r.cents))} · ${t("Sin confirmar", "Unconfirmed")} ${Number(r.pending)}</p></article>`,
+                    `<article><b>${esc(String(r.day))} · ${esc(String(r.operation))}</b> · ${esc(String(r.model))}<p>${t("Tokens de entrada / salida", "Input / output tokens")} · ${Number(r.incoming)} / ${Number(r.outgoing)} · ${spend(Number(r.nanodollars))} · ${t("Sin confirmar", "Unconfirmed")} ${Number(r.pending)}</p></article>`,
                 )
                 .join(""),
           )
@@ -601,7 +611,7 @@ export async function page(crm: PostgresCrm, tx: Transaction, p: Person, v: View
   return (
     header +
     stats +
-    `<div class="grid">${section(t("Esperan respuesta", "Waiting for a reply"), pending.map((c) => `<article>${link("/inbox?id=" + c.id, c.firstName)}<p>${esc(rows.findLast((r) => r.contact === c.id)?.body)}</p></article>`).join(""))}${section(menu["/tasks"]!, taskRows)}</div>` +
+    `<div class="grid">${section(t("Revisión pendiente", "Pending review"), pending.map((c) => `<article>${link("/inbox?id=" + c.id, c.firstName)}<p>${esc(rows.findLast((r) => r.contact === c.id)?.body)}</p></article>`).join(""))}${section(menu["/tasks"]!, taskRows)}</div>` +
     section(menu["/calendar"]!, calendar)
   );
 }

@@ -16,7 +16,7 @@ Write like a customer and watch every step: the first answer, the visit in the c
 
 El paquete incluye los 15 módulos, con US$349 de instalación y US$69 al mes por empresa para hasta 500 mensajes salientes. La instalación usa invitaciones y permisos por registro. Sin credenciales se inicia en simulación con PostgreSQL integrado (PGlite). El [informe de operación](docs/panel-real-report.md) explica la instalación alojada, HTTPS y los requisitos de OpenAI, Resend y WhatsApp. El panel registra pagos y no procesa cargos bancarios.
 
-Con Node 24, desde la rama `panel-real`, ejecuta `npm ci` una vez. Instala la empresa y arranca el servicio local.
+Con Node 24, desde la rama `panel-real`, ejecuta `npm ci` una vez. Al instalar, indica la zona horaria del negocio cuando se solicite o añade `--zone America/Chicago` con la zona IANA correspondiente. Después arranca el servicio local.
 
 ```sh
 npm run business -- install olivo "Taller Olivo" owner@olivo.test "#175249"

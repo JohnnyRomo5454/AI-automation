@@ -8,7 +8,11 @@ from openpyxl import Workbook
 slug='demo-'+token_hex(5)
 def command(*args):
  return ['node','--import','tsx','scripts/business.ts',*args]
-subprocess.run(command('install',slug,'Taller Olivo','owner@olivo.test'),check=True)
+install=command('install',slug,'Taller Olivo','owner@olivo.test')
+invalid=subprocess.run(install+['--zone','Invalid/City'],capture_output=True,text=True)
+assert invalid.returncode!=0 and not Path('.panel/companies/'+slug+'.installing').exists()
+created=subprocess.run(install,input="America/Chicago\n",text=True,capture_output=True,check=True)
+assert 'Zona horaria' in created.stdout
 s=subprocess.Popen(command('start',slug),stdout=subprocess.PIPE)
 try:
  origin=s.stdout.readline().decode().strip()
@@ -26,6 +30,7 @@ try:
    assert p.locator('h1').count(),p.url
   login('owner',Path('.panel/companies/'+slug+'/invitation.txt').read_text())
   p.goto(origin+'/settings')
+  assert p.locator('[name=zone]').input_value()=='America/Chicago'
   p.get_by_text('Invitar empleado',exact=True).click()
   p.fill('[name=name]','Emma')
   p.fill('[name=email]','emma@olivo.test')

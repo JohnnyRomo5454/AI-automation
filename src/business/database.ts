@@ -2,7 +2,7 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { randomBytes, scryptSync, createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FieldError } from "./fields.ts";
+import { FieldError, zoneSchema } from "./fields.ts";
 import { z } from "zod";
 import { PostgresCrm, DEMO_STAGES, createLogger } from "../core/index.ts";
 
@@ -67,10 +67,14 @@ export class Business {
       });
     }
   }
-  async install(brand: Brand, email: string) {
+  async install(brand: Brand, email: string, zone: string) {
+    const settings = { zone: zoneSchema.parse(zone) };
     await this.migrate();
     return this.db.transaction(async (tx) => {
-      await tx.query("INSERT INTO business(brand) VALUES($1)", [JSON.stringify(brandSchema.parse(brand))]);
+      await tx.query("INSERT INTO business(brand,settings) VALUES($1,$2)", [
+        JSON.stringify(brandSchema.parse(brand)),
+        JSON.stringify(settings),
+      ]);
       for (const s of DEMO_STAGES)
         await tx.query("INSERT INTO records(kind,id,data) VALUES('Stages',$1,$2)", [
           s.id,

@@ -90,6 +90,7 @@ export class CompanyPanel implements Panel {
           "deal",
           "stage",
           "reply",
+          "reviewed",
           "control",
         ].includes(op)
       )
@@ -334,60 +335,55 @@ export class CompanyPanel implements Panel {
           }
           let leadId: string | undefined;
           let draft = "";
-          const manual = signed && (get("media") === "1" || get("text").length > 2000);
+          if (op !== "incoming" && op !== "whatsapp") throw new Error("Module disabled");
+          const whatsapp = op === "whatsapp";
+          const address = whatsapp ? normalizePhone(get("phone")) : z.email().parse(get("email")).toLowerCase();
+          if (!address) throw new FieldError("Teléfono · usa el prefijo internacional", "Phone · include country code");
+          // Reopen the original record under the same RLS, consent and delivery transaction.
+          const restored = await tx.query<{ id: string }>(
+            `update records set data=data-'_archived' where kind='Contacts' and data ? '_archived'
+              and ${whatsapp ? "data->>'Phone'" : "lower(data->>'Email')"}=$1 returning id`,
+            [address],
+          );
+          const reopened = restored.rows[0]?.id;
+          const manual = !!reopened || (signed && (get("media") === "1" || get("text").length > 2000));
+          const lookup = whatsapp ? { phone: address } : { email: address };
+          const [known] = await crm.listContacts(lookup);
           if (
-            signed &&
-            (manual || isOptOut(text()) || (op === "whatsapp" && !m.whatsAppBot) || (op === "incoming" && !m.leadCapture))
+            manual ||
+            (signed && (isOptOut(text()) || (whatsapp ? !m.whatsAppBot : !m.leadCapture))) ||
+            known?.customFields.human ||
+            known?.doNotContact ||
+            (!whatsapp && known)
           ) {
-            const address = op === "whatsapp" ? { phone: get("phone") } : { email: get("email") };
-            const [known] = await crm.listContacts(address);
-            const c = known ?? (await crm.createContact({ ...address, firstName: get("name"), ownerId: user }));
+            const c = known ?? (await crm.createContact({ ...lookup, firstName: get("name"), ownerId: user }));
             leadId =
               (await crm.listLeads({ contactId: c.id })).at(-1)?.id ??
               (await crm.createLead({ contactId: c.id, ownerId: c.ownerId })).id;
             await recordReply(crm, leadId, { channel: op === "whatsapp" ? "whatsapp" : "email", text: text() }, new Date());
-          } else if (op === "whatsapp" && m.whatsAppBot) {
-            const from = normalizePhone(get("phone"));
-            if (!from) throw new FieldError("Teléfono · usa el prefijo internacional", "Phone · include country code");
-            const [known] = await crm.listContacts({ phone: from });
-            if (known?.customFields.human || known?.doNotContact) {
-              leadId =
-                (await crm.listLeads({ contactId: known.id })).at(-1)?.id ??
-                (await crm.createLead({ contactId: known.id, ownerId: known.ownerId })).id;
-              await recordReply(crm, leadId, { channel: "whatsapp", text: text() }, new Date());
-            } else {
-              const result = await m.whatsAppBot.handleMessage({
-                id: key,
-                from,
-                text: text(),
-                name: get("name"),
-                at: signed ? new Date(get("received")) : undefined,
-              });
-              leadId = result.leadId;
-              draft = result.reply ?? "";
-              await log(tx, "whatsapp-ai-bot", result.status);
-            }
-          } else if (op === "incoming") {
-            const email = z.email().parse(get("email"));
-            const [known] = await crm.listContacts({ email });
-            if (known) {
-              leadId =
-                (await crm.listLeads({ contactId: known.id })).at(-1)?.id ??
-                (await crm.createLead({ contactId: known.id, ownerId: known.ownerId })).id;
-              await recordReply(crm, leadId, { channel: "email", text: text() }, new Date());
-            } else if (m.leadCapture) {
-              const result = await m.leadCapture.capture({
-                source: "email",
-                externalId: key,
-                email,
-                firstName: get("name"),
-                message: text(),
-                extra: {},
-              });
-              if (result.status === "rejected") throw new Error();
-              leadId = result.leadId;
-              await log(tx, "lead-capture", result.status);
-            }
+          } else if (whatsapp && m.whatsAppBot) {
+            const result = await m.whatsAppBot.handleMessage({
+              id: key,
+              from: address,
+              text: text(),
+              name: get("name"),
+              at: signed ? new Date(get("received")) : undefined,
+            });
+            leadId = result.leadId;
+            draft = result.reply ?? "";
+            await log(tx, "whatsapp-ai-bot", result.status);
+          } else if (!whatsapp && m.leadCapture) {
+            const result = await m.leadCapture.capture({
+              source: "email",
+              externalId: key,
+              email: address,
+              firstName: get("name"),
+              message: text(),
+              extra: {},
+            });
+            if (result.status === "rejected") throw new Error();
+            leadId = result.leadId;
+            await log(tx, "lead-capture", result.status);
           }
           if (!leadId) throw new Error();
           const l = await crm.getLead(leadId),
@@ -418,11 +414,12 @@ export class CompanyPanel implements Panel {
             draft &&
             (await usage(tx)) < 500
           );
+          const pending = !!reopened || (!blocked && !send) || (blocked && !!c.customFields.human && !!c.customFields.pending);
           if (send) await message(tx, c, "out", draft, "auto:" + key, channel);
           await crm.updateContact(c.id, {
             doNotContact: blocked,
             customFields: {
-              pending: !blocked && !send,
+              pending,
               ...(review && { human: true }),
               draft: blocked || send || review ? "" : draft,
               draft_delivery: null,
@@ -431,7 +428,7 @@ export class CompanyPanel implements Panel {
             },
           });
           await crm.updateLead(l.id, {
-            customFields: { panel_waiting: !blocked && !send, ...(review && { panel_human: true }) },
+            customFields: { panel_waiting: pending, ...(review && { panel_human: true }) },
           });
           return "/inbox?id=" + c.id;
         });
@@ -464,11 +461,27 @@ export class CompanyPanel implements Panel {
         });
         return "/deals";
       }
+      if (op === "reviewed") {
+        if (!c.doNotContact || !c.customFields.pending) throw new Error("No review pending");
+        const [latest] = (
+          await tx.query<{ seq: string }>("select seq::text from messages where contact=$1 order by messages.seq desc limit 1", [
+            id,
+          ])
+        ).rows;
+        if (!latest || latest.seq !== get("version")) throw new Error("Refresh");
+        await crm.updateContact(id, { customFields: { pending: false } });
+        for (const lead of await crm.listLeads({ contactId: id }))
+          await crm.updateLead(lead.id, { customFields: { panel_waiting: false } });
+        return "/inbox?id=" + id;
+      }
       if (op === "reply" || op === "control") {
         const human = get("mode") === "human";
         if (op === "reply") {
           const [latest] = (
-            await tx.query<{ seq: string }>("select seq::text from messages where contact=$1 order by seq desc limit 1", [id])
+            await tx.query<{ seq: string }>(
+              "select seq::text from messages where contact=$1 order by messages.seq desc limit 1",
+              [id],
+            )
           ).rows;
           if ((latest?.seq ?? "") !== get("version") || (!human && (!c.customFields.draft || c.customFields.human)))
             throw new Error();

@@ -158,6 +158,8 @@ describe("guard", () => {
     "no quiero recibir más mensajes",
     "no quiero que me contacten",
     "bórrenme de su lista",
+    "quiero que me quiten de su lista",
+    "¡Quiero que me quiten de su lista, por favor!",
     "déjenme en paz",
     "No me escriba más, por favor",
     "I do not want any more messages from you",
@@ -167,6 +169,8 @@ describe("guard", () => {
 
   it.each([
     "no me mandaron la cotización",
+    "No quiero que me quiten de su lista",
+    "Gracias\n> quiero que me quiten de su lista",
     "No me han llamado todavía",
     "¿Por qué no me escriben?",
     "no me manden la factura a este correo, usen el otro",

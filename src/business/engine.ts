@@ -1,3 +1,4 @@
+import { zoneSchema } from "./fields.ts";
 import { contexts } from "./live.ts";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,15 +12,15 @@ import type { Business } from "./database.ts";
 
 export const optionsSchema = z.object({
   autoReply: z.boolean().default(false),
-  daily: z.int().min(0).max(10000000).default(100),
-  monthly: z.int().min(0).max(10000000).default(1000),
+  daily: z.int().min(0).max(10000000).default(500),
+  monthly: z.int().min(0).max(10000000).default(5000),
   enabled: z
     .array(z.enum(MODULE_NAMES))
     .default(["lead-capture", "instant-reply", "follow-up", "appointments", "weekly-report", "deal-to-invoice", "collections"]),
   language: z.enum(["es", "en"]).default("es"),
   start: z.string().default("09:00"),
   end: z.string().default("18:00"),
-  zone: z.string().default("UTC"),
+  zone: zoneSchema.default("UTC"),
   days: z.array(z.int().min(1).max(365)).min(1).max(10).default([1, 3, 7]),
   config: z.partialRecord(z.enum(MODULE_NAMES), z.record(z.string(), z.unknown())).default({}),
 });

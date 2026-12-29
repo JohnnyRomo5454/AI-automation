@@ -8,7 +8,9 @@ Usa Node 24 y una copia de la rama `panel-real`. En la raíz instala dependencia
 npm run business -- install olivo "Taller Olivo" owner@olivo.test "#175249" ./logo.png
 ```
 
-El último argumento es un PNG opcional de hasta 150 000 bytes. El color también es opcional. Usa un identificador único de letras minúsculas, números y guiones. El nombre, logo y color se guardan en PostgreSQL. Para probar sin archivo omite `./logo.png`.
+El instalador pide la zona horaria del negocio. Escribe un nombre IANA, por ejemplo `America/Mexico_City`. Para una instalación sin preguntas, añade `--zone America/Mexico_City` al final del comando. Una zona inválida detiene el proceso antes de crear los datos.
+
+El logo es un PNG opcional de hasta 150 000 bytes. El color también es opcional. Usa un identificador único de letras minúsculas, números y guiones. El nombre, logo y color se guardan en PostgreSQL. Para probar sin archivo omite `./logo.png`.
 
 1. Ejecuta `npm run business -- start olivo`. Abre http://127.0.0.1:4380 en el mismo equipo. El instalador deja la invitación del dueño en `.panel/companies/olivo/invitation.txt`. Entrégala en privado y elimina el archivo después de activarla. No subas la carpeta de datos a Git.
 2. En el primer acceso usa el correo invitado, el código de un solo uso y una contraseña nueva de 14 a 200 caracteres. La invitación dura 48 horas. Después entra sin código. Desde Ajustes invita al equipo. Entrega a cada persona su código por un canal privado. Si caduca un código de empleado, vuelve a invitarlo. Desactiva accesos al terminar una relación laboral.
